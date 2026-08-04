@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "data:sync": "node tools/extract-data.mjs --write && node tools/verify-samples.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.10.2",

@@ -1,0 +1,59 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "planets": {
+    "aquilo": {
+      "icon": "/images/icons/planets/aquilo.png",
+      "id": "aquilo",
+      "name": {
+        "de": "Aquilo",
+        "en": "Aquilo"
+      }
+    },
+    "fulgora": {
+      "icon": "/images/icons/planets/fulgora.png",
+      "id": "fulgora",
+      "name": {
+        "de": "Fulgora",
+        "en": "Fulgora"
+      }
+    },
+    "gleba": {
+      "icon": "/images/icons/planets/gleba.png",
+      "id": "gleba",
+      "name": {
+        "de": "Gleba",
+        "en": "Gleba"
+      }
+    },
+    "nauvis": {
+      "icon": "/images/icons/planets/nauvis.png",
+      "id": "nauvis",
+      "name": {
+        "de": "Nauvis",
+        "en": "Nauvis"
+      }
+    },
+    "vulcanus": {
+      "icon": "/images/icons/planets/vulcanus.png",
+      "id": "vulcanus",
+      "name": {
+        "de": "Vulcanus",
+        "en": "Vulcanus"
+      }
+    }
+  }
+}

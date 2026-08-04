@@ -1,0 +1,4193 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "items": {
+    "accumulator": {
+      "icon": "/images/icons/items/accumulator.png",
+      "id": "accumulator",
+      "kind": "item",
+      "name": {
+        "de": "Akkumulator",
+        "en": "Accumulator"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy"
+    },
+    "active-provider-chest": {
+      "icon": "/images/icons/items/active-provider-chest.png",
+      "id": "active-provider-chest",
+      "kind": "item",
+      "name": {
+        "de": "Aktive Anbieterkiste",
+        "en": "Active provider chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "advanced-circuit": {
+      "icon": "/images/icons/items/advanced-circuit.png",
+      "id": "advanced-circuit",
+      "kind": "item",
+      "name": {
+        "de": "Integrierter Schaltkreis",
+        "en": "Advanced circuit"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "intermediate-product"
+    },
+    "agricultural-science-pack": {
+      "icon": "/images/icons/items/agricultural-science-pack.png",
+      "id": "agricultural-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Landwirtschaft",
+        "en": "Agricultural science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "agricultural-tower": {
+      "icon": "/images/icons/items/agricultural-tower.png",
+      "id": "agricultural-tower",
+      "kind": "item",
+      "name": {
+        "de": "Landwirtschaftsturm",
+        "en": "Agricultural tower"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "agriculture"
+    },
+    "ammonia": {
+      "default_temperature": -35,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/ammonia.png",
+      "id": "ammonia",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Ammoniak",
+        "en": "Ammonia"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "ammoniacal-solution": {
+      "default_temperature": -50,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/ammoniacal-solution.png",
+      "id": "ammoniacal-solution",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Ammoniakhaltige Lösung",
+        "en": "Ammoniacal solution"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "arithmetic-combinator": {
+      "icon": "/images/icons/items/arithmetic-combinator.png",
+      "id": "arithmetic-combinator",
+      "kind": "item",
+      "name": {
+        "de": "Kombinator für Berechnungen",
+        "en": "Arithmetic combinator"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "circuit-network"
+    },
+    "artificial-jellynut-soil": {
+      "icon": "/images/icons/items/artificial-jellynut-soil.png",
+      "id": "artificial-jellynut-soil",
+      "kind": "item",
+      "name": {
+        "de": "Künstliche Erde für Geleenuss",
+        "en": "Artificial jellynut soil"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "artificial-yumako-soil": {
+      "icon": "/images/icons/items/artificial-yumako-soil.png",
+      "id": "artificial-yumako-soil",
+      "kind": "item",
+      "name": {
+        "de": "Künstliche Erde für Yumako",
+        "en": "Artificial yumako soil"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "artillery-shell": {
+      "icon": "/images/icons/items/artillery-shell.png",
+      "id": "artillery-shell",
+      "kind": "item",
+      "name": {
+        "de": "Artilleriegranate",
+        "en": "Artillery shell"
+      },
+      "proto_type": "ammo",
+      "stack_size": 1,
+      "subgroup": "ammo"
+    },
+    "artillery-targeting-remote": {
+      "icon": "/images/icons/items/artillery-targeting-remote.png",
+      "id": "artillery-targeting-remote",
+      "kind": "item",
+      "name": {
+        "de": "Fernsteuerung für Artillerie",
+        "en": "Artillery targeting remote"
+      },
+      "proto_type": "capsule",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "artillery-turret": {
+      "icon": "/images/icons/items/artillery-turret.png",
+      "id": "artillery-turret",
+      "kind": "item",
+      "name": {
+        "de": "Artillerie-Geschützturm",
+        "en": "Artillery turret"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "turret"
+    },
+    "artillery-wagon": {
+      "icon": "/images/icons/items/artillery-wagon.png",
+      "id": "artillery-wagon",
+      "kind": "item",
+      "name": {
+        "de": "Artilleriewaggon",
+        "en": "Artillery wagon"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 5,
+      "subgroup": "train-transport"
+    },
+    "artillery-wagon-cannon": {
+      "icon": "/images/icons/items/artillery-wagon-cannon.png",
+      "id": "artillery-wagon-cannon",
+      "kind": "item",
+      "name": {
+        "de": "Artilleriekanone",
+        "en": "Artillery cannon"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "assembling-machine-1": {
+      "icon": "/images/icons/items/assembling-machine-1.png",
+      "id": "assembling-machine-1",
+      "kind": "item",
+      "name": {
+        "de": "Montagemaschine 1",
+        "en": "Assembling machine 1"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "production-machine"
+    },
+    "assembling-machine-2": {
+      "icon": "/images/icons/items/assembling-machine-2.png",
+      "id": "assembling-machine-2",
+      "kind": "item",
+      "name": {
+        "de": "Montagemaschine 2",
+        "en": "Assembling machine 2"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "production-machine"
+    },
+    "assembling-machine-3": {
+      "icon": "/images/icons/items/assembling-machine-3.png",
+      "id": "assembling-machine-3",
+      "kind": "item",
+      "name": {
+        "de": "Montagemaschine 3",
+        "en": "Assembling machine 3"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "production-machine"
+    },
+    "asteroid-chunk-unknown": {
+      "icon": "/images/icons/items/asteroid-chunk-unknown.png",
+      "id": "asteroid-chunk-unknown",
+      "kind": "item",
+      "name": {
+        "de": "asteroid-chunk-unknown",
+        "en": "asteroid-chunk-unknown"
+      },
+      "proto_type": "asteroid-chunk",
+      "stack_size": 1,
+      "subgroup": "other"
+    },
+    "asteroid-collector": {
+      "icon": "/images/icons/items/asteroid-collector.png",
+      "id": "asteroid-collector",
+      "kind": "item",
+      "name": {
+        "de": "Asteroidensammler",
+        "en": "Asteroid collector"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "space-platform"
+    },
+    "atomic-bomb": {
+      "icon": "/images/icons/items/atomic-bomb.png",
+      "id": "atomic-bomb",
+      "kind": "item",
+      "name": {
+        "de": "Atombombe",
+        "en": "Atomic bomb"
+      },
+      "proto_type": "ammo",
+      "stack_size": 10,
+      "subgroup": "ammo"
+    },
+    "automation-science-pack": {
+      "icon": "/images/icons/items/automation-science-pack.png",
+      "id": "automation-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Automatisierung",
+        "en": "Automation science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "barrel": {
+      "icon": "/images/icons/items/barrel.png",
+      "id": "barrel",
+      "kind": "item",
+      "name": {
+        "de": "Fass",
+        "en": "Barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "intermediate-product"
+    },
+    "battery": {
+      "icon": "/images/icons/items/battery.png",
+      "id": "battery",
+      "kind": "item",
+      "name": {
+        "de": "Batterie",
+        "en": "Battery"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "raw-material"
+    },
+    "battery-equipment": {
+      "icon": "/images/icons/items/battery-equipment.png",
+      "id": "battery-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbarer Akku",
+        "en": "Personal battery"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "battery-mk2-equipment": {
+      "icon": "/images/icons/items/battery-mk2-equipment.png",
+      "id": "battery-mk2-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbarer Akku 2",
+        "en": "Personal battery MK2"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "battery-mk3-equipment": {
+      "icon": "/images/icons/items/battery-mk3-equipment.png",
+      "id": "battery-mk3-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbarer Akku 3",
+        "en": "Personal battery MK3"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "beacon": {
+      "icon": "/images/icons/items/beacon.png",
+      "id": "beacon",
+      "kind": "item",
+      "name": {
+        "de": "Effektverteiler",
+        "en": "Beacon"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "module"
+    },
+    "belt-immunity-equipment": {
+      "icon": "/images/icons/items/belt-immunity-equipment.png",
+      "id": "belt-immunity-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Fließbandimmunitäts-Ausrüstung",
+        "en": "Belt immunity equipment"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "big-electric-pole": {
+      "icon": "/images/icons/items/big-electric-pole.png",
+      "id": "big-electric-pole",
+      "kind": "item",
+      "name": {
+        "de": "Großer Strommast",
+        "en": "Big electric pole"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "big-mining-drill": {
+      "icon": "/images/icons/items/big-mining-drill.png",
+      "id": "big-mining-drill",
+      "kind": "item",
+      "name": {
+        "de": "Großer Erzförderer",
+        "en": "Big mining drill"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "extraction-machine"
+    },
+    "biochamber": {
+      "icon": "/images/icons/items/biochamber.png",
+      "id": "biochamber",
+      "kind": "item",
+      "name": {
+        "de": "Biokammer",
+        "en": "Biochamber"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "agriculture"
+    },
+    "bioflux": {
+      "icon": "/images/icons/items/bioflux.png",
+      "id": "bioflux",
+      "kind": "item",
+      "name": {
+        "de": "Bioflux",
+        "en": "Bioflux"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "agriculture-products"
+    },
+    "biolab": {
+      "icon": "/images/icons/items/biolab.png",
+      "id": "biolab",
+      "kind": "item",
+      "name": {
+        "de": "Biolabor",
+        "en": "Biolab"
+      },
+      "proto_type": "item",
+      "stack_size": 5,
+      "subgroup": "production-machine"
+    },
+    "biter-egg": {
+      "icon": "/images/icons/items/biter-egg.png",
+      "id": "biter-egg",
+      "kind": "item",
+      "name": {
+        "de": "Beißer-Ei",
+        "en": "Biter egg"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "agriculture-products"
+    },
+    "blueprint": {
+      "icon": "/images/icons/items/blueprint.png",
+      "id": "blueprint",
+      "kind": "item",
+      "name": {
+        "de": "Blaupause",
+        "en": "Blueprint"
+      },
+      "proto_type": "blueprint",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "blueprint-book": {
+      "icon": "/images/icons/items/blueprint-book.png",
+      "id": "blueprint-book",
+      "kind": "item",
+      "name": {
+        "de": "Blaupausenbuch",
+        "en": "Blueprint book"
+      },
+      "proto_type": "blueprint-book",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "boiler": {
+      "icon": "/images/icons/items/boiler.png",
+      "id": "boiler",
+      "kind": "item",
+      "name": {
+        "de": "Heizkessel",
+        "en": "Boiler"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy"
+    },
+    "bottomless-chest": {
+      "icon": "/images/icons/items/bottomless-chest.png",
+      "id": "bottomless-chest",
+      "kind": "item",
+      "name": {
+        "de": "Endlose Kiste",
+        "en": "Bottomless chest"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "buffer-chest": {
+      "icon": "/images/icons/items/buffer-chest.png",
+      "id": "buffer-chest",
+      "kind": "item",
+      "name": {
+        "de": "Pufferkiste",
+        "en": "Buffer chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "bulk-inserter": {
+      "icon": "/images/icons/items/bulk-inserter.png",
+      "id": "bulk-inserter",
+      "kind": "item",
+      "name": {
+        "de": "Massengreifarm",
+        "en": "Bulk inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "burner-generator": {
+      "icon": "/images/icons/items/burner-generator.png",
+      "id": "burner-generator",
+      "kind": "item",
+      "name": {
+        "de": "Befeuerter Generator",
+        "en": "Burner generator"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "burner-inserter": {
+      "icon": "/images/icons/items/burner-inserter.png",
+      "id": "burner-inserter",
+      "kind": "item",
+      "name": {
+        "de": "Befeuerter Greifarm",
+        "en": "Burner inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "burner-mining-drill": {
+      "icon": "/images/icons/items/burner-mining-drill.png",
+      "id": "burner-mining-drill",
+      "kind": "item",
+      "name": {
+        "de": "Befeuerter Erzförderer",
+        "en": "Burner mining drill"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "extraction-machine"
+    },
+    "calcite": {
+      "icon": "/images/icons/items/calcite.png",
+      "id": "calcite",
+      "kind": "item",
+      "name": {
+        "de": "Kalzit",
+        "en": "Calcite"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "vulcanus-processes"
+    },
+    "cannon-shell": {
+      "icon": "/images/icons/items/cannon-shell.png",
+      "id": "cannon-shell",
+      "kind": "item",
+      "name": {
+        "de": "Kanonengeschoss",
+        "en": "Cannon shell"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "captive-biter-spawner": {
+      "icon": "/images/icons/items/captive-biter-spawner.png",
+      "id": "captive-biter-spawner",
+      "kind": "item",
+      "name": {
+        "de": "Gefangenes Beißernest",
+        "en": "Captive biter spawner"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "agriculture"
+    },
+    "capture-robot-rocket": {
+      "icon": "/images/icons/items/capture-robot-rocket.png",
+      "id": "capture-robot-rocket",
+      "kind": "item",
+      "name": {
+        "de": "Rakete für Gefangennahme",
+        "en": "Capture bot rocket"
+      },
+      "proto_type": "ammo",
+      "stack_size": 10,
+      "subgroup": "ammo"
+    },
+    "car": {
+      "icon": "/images/icons/items/car.png",
+      "id": "car",
+      "kind": "item",
+      "name": {
+        "de": "Auto",
+        "en": "Car"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 1,
+      "subgroup": "transport"
+    },
+    "carbon": {
+      "icon": "/images/icons/items/carbon.png",
+      "id": "carbon",
+      "kind": "item",
+      "name": {
+        "de": "Kohlenstoff",
+        "en": "Carbon"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-material"
+    },
+    "carbon-fiber": {
+      "icon": "/images/icons/items/carbon-fiber.png",
+      "id": "carbon-fiber",
+      "kind": "item",
+      "name": {
+        "de": "Kohlenstofffasern",
+        "en": "Carbon fiber"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "agriculture-products"
+    },
+    "carbonic-asteroid-chunk": {
+      "icon": "/images/icons/items/carbonic-asteroid-chunk.png",
+      "id": "carbonic-asteroid-chunk",
+      "kind": "item",
+      "name": {
+        "de": "Kohlenstoffhaltiger Asteroidenbrocken",
+        "en": "Carbonic asteroid chunk"
+      },
+      "proto_type": "asteroid-chunk",
+      "stack_size": 1,
+      "subgroup": "space-material"
+    },
+    "cargo-bay": {
+      "icon": "/images/icons/items/cargo-bay.png",
+      "id": "cargo-bay",
+      "kind": "item",
+      "name": {
+        "de": "Frachtraum",
+        "en": "Cargo bay"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "space-platform"
+    },
+    "cargo-landing-pad": {
+      "icon": "/images/icons/items/cargo-landing-pad.png",
+      "id": "cargo-landing-pad",
+      "kind": "item",
+      "name": {
+        "de": "Frachtlandeplatz",
+        "en": "Cargo landing pad"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "space-interactors"
+    },
+    "cargo-wagon": {
+      "icon": "/images/icons/items/cargo-wagon.png",
+      "id": "cargo-wagon",
+      "kind": "item",
+      "name": {
+        "de": "Güterwaggon",
+        "en": "Cargo wagon"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 5,
+      "subgroup": "train-transport"
+    },
+    "centrifuge": {
+      "icon": "/images/icons/items/centrifuge.png",
+      "id": "centrifuge",
+      "kind": "item",
+      "name": {
+        "de": "Zentrifuge",
+        "en": "Centrifuge"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "production-machine"
+    },
+    "chemical-plant": {
+      "icon": "/images/icons/items/chemical-plant.png",
+      "id": "chemical-plant",
+      "kind": "item",
+      "name": {
+        "de": "Chemiefabrik",
+        "en": "Chemical plant"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "production-machine"
+    },
+    "chemical-science-pack": {
+      "icon": "/images/icons/items/chemical-science-pack.png",
+      "id": "chemical-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Chemie",
+        "en": "Chemical science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "cliff-explosives": {
+      "icon": "/images/icons/items/cliff-explosives.png",
+      "id": "cliff-explosives",
+      "kind": "item",
+      "name": {
+        "de": "Klippensprengstoff",
+        "en": "Cliff explosives"
+      },
+      "proto_type": "capsule",
+      "stack_size": 20,
+      "subgroup": "terrain"
+    },
+    "cluster-grenade": {
+      "icon": "/images/icons/items/cluster-grenade.png",
+      "id": "cluster-grenade",
+      "kind": "item",
+      "name": {
+        "de": "Splittergranate",
+        "en": "Cluster grenade"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "coal": {
+      "icon": "/images/icons/items/coal.png",
+      "id": "coal",
+      "kind": "item",
+      "name": {
+        "de": "Kohle",
+        "en": "Coal"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "coin": {
+      "icon": "/images/icons/items/coin.png",
+      "id": "coin",
+      "kind": "item",
+      "name": {
+        "de": "Münze",
+        "en": "Coin"
+      },
+      "proto_type": "item",
+      "stack_size": 100000,
+      "subgroup": "science-pack"
+    },
+    "combat-shotgun": {
+      "icon": "/images/icons/items/combat-shotgun.png",
+      "id": "combat-shotgun",
+      "kind": "item",
+      "name": {
+        "de": "Kampfschrotflinte",
+        "en": "Combat shotgun"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "concrete": {
+      "icon": "/images/icons/items/concrete.png",
+      "id": "concrete",
+      "kind": "item",
+      "name": {
+        "de": "Beton",
+        "en": "Concrete"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "constant-combinator": {
+      "icon": "/images/icons/items/constant-combinator.png",
+      "id": "constant-combinator",
+      "kind": "item",
+      "name": {
+        "de": "Kombinator für Konstanten",
+        "en": "Constant combinator"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "circuit-network"
+    },
+    "construction-robot": {
+      "icon": "/images/icons/items/construction-robot.png",
+      "id": "construction-robot",
+      "kind": "item",
+      "name": {
+        "de": "Bauroboter",
+        "en": "Construction robot"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "copper-bacteria": {
+      "icon": "/images/icons/items/copper-bacteria.png",
+      "id": "copper-bacteria",
+      "kind": "item",
+      "name": {
+        "de": "Kupferbakterien",
+        "en": "Copper bacteria"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "agriculture-processes"
+    },
+    "copper-cable": {
+      "icon": "/images/icons/items/copper-cable.png",
+      "id": "copper-cable",
+      "kind": "item",
+      "name": {
+        "de": "Kupferkabel",
+        "en": "Copper cable"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "intermediate-product"
+    },
+    "copper-ore": {
+      "icon": "/images/icons/items/copper-ore.png",
+      "id": "copper-ore",
+      "kind": "item",
+      "name": {
+        "de": "Kupfererz",
+        "en": "Copper ore"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "copper-plate": {
+      "icon": "/images/icons/items/copper-plate.png",
+      "id": "copper-plate",
+      "kind": "item",
+      "name": {
+        "de": "Kupferplatte",
+        "en": "Copper plate"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "raw-material"
+    },
+    "copper-wire": {
+      "icon": "/images/icons/items/copper-wire.png",
+      "id": "copper-wire",
+      "kind": "item",
+      "name": {
+        "de": "Stromkabel",
+        "en": "Copper wire"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "copy-paste-tool": {
+      "icon": "/images/icons/items/copy-paste-tool.png",
+      "id": "copy-paste-tool",
+      "kind": "item",
+      "name": {
+        "de": "Kopieren-Einfügen-Werkzeug",
+        "en": "Copy paste tool"
+      },
+      "proto_type": "copy-paste-tool",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "crude-oil": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/crude-oil.png",
+      "id": "crude-oil",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Rohöl",
+        "en": "Crude oil"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "crude-oil-barrel": {
+      "icon": "/images/icons/items/crude-oil-barrel.png",
+      "id": "crude-oil-barrel",
+      "kind": "item",
+      "name": {
+        "de": "Rohöl im Fass",
+        "en": "Crude oil barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "crusher": {
+      "icon": "/images/icons/items/crusher.png",
+      "id": "crusher",
+      "kind": "item",
+      "name": {
+        "de": "Zerkleinerer",
+        "en": "Crusher"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "space-platform"
+    },
+    "cryogenic-plant": {
+      "icon": "/images/icons/items/cryogenic-plant.png",
+      "id": "cryogenic-plant",
+      "kind": "item",
+      "name": {
+        "de": "Tieftemperaturanlage",
+        "en": "Cryogenic plant"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "production-machine"
+    },
+    "cryogenic-science-pack": {
+      "icon": "/images/icons/items/cryogenic-science-pack.png",
+      "id": "cryogenic-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Kryotechnik",
+        "en": "Cryogenic science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "cut-paste-tool": {
+      "icon": "/images/icons/items/cut-paste-tool.png",
+      "id": "cut-paste-tool",
+      "kind": "item",
+      "name": {
+        "de": "Ausschneiden-Einfügen-Werkzeug",
+        "en": "Cut paste tool"
+      },
+      "proto_type": "copy-paste-tool",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "decider-combinator": {
+      "icon": "/images/icons/items/decider-combinator.png",
+      "id": "decider-combinator",
+      "kind": "item",
+      "name": {
+        "de": "Kombinator für Vergleiche",
+        "en": "Decider combinator"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "circuit-network"
+    },
+    "deconstruction-planner": {
+      "icon": "/images/icons/items/deconstruction-planner.png",
+      "id": "deconstruction-planner",
+      "kind": "item",
+      "name": {
+        "de": "Abrissplan",
+        "en": "Deconstruction planner"
+      },
+      "proto_type": "deconstruction-item",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "defender-capsule": {
+      "icon": "/images/icons/items/defender-capsule.png",
+      "id": "defender-capsule",
+      "kind": "item",
+      "name": {
+        "de": "Verteidiger-Kapsel",
+        "en": "Defender capsule"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "depleted-uranium-fuel-cell": {
+      "icon": "/images/icons/items/depleted-uranium-fuel-cell.png",
+      "id": "depleted-uranium-fuel-cell",
+      "kind": "item",
+      "name": {
+        "de": "Verbrauchtes Uran-Brennelement",
+        "en": "Depleted uranium fuel cell"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "uranium-processing"
+    },
+    "destroyer-capsule": {
+      "icon": "/images/icons/items/destroyer-capsule.png",
+      "id": "destroyer-capsule",
+      "kind": "item",
+      "name": {
+        "de": "Zerstörer-Kapsel",
+        "en": "Destroyer capsule"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "discharge-defense-equipment": {
+      "icon": "/images/icons/items/discharge-defense-equipment.png",
+      "id": "discharge-defense-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Entladungsverteidigung",
+        "en": "Discharge defense"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "military-equipment"
+    },
+    "discharge-defense-remote": {
+      "icon": "/images/icons/items/discharge-defense-remote.png",
+      "id": "discharge-defense-remote",
+      "kind": "item",
+      "name": {
+        "de": "Fernbedienung für Entladungsverteidigung",
+        "en": "Discharge defense remote"
+      },
+      "proto_type": "capsule",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "display-panel": {
+      "icon": "/images/icons/items/display-panel.png",
+      "id": "display-panel",
+      "kind": "item",
+      "name": {
+        "de": "Anzeigefeld",
+        "en": "Display panel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "circuit-network"
+    },
+    "distractor-capsule": {
+      "icon": "/images/icons/items/distractor-capsule.png",
+      "id": "distractor-capsule",
+      "kind": "item",
+      "name": {
+        "de": "Ablenker-Kapsel",
+        "en": "Distractor capsule"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "electric-energy-interface": {
+      "icon": "/images/icons/items/electric-energy-interface.png",
+      "id": "electric-energy-interface",
+      "kind": "item",
+      "name": {
+        "de": "Schnittstelle für elektrischen Strom",
+        "en": "Electric energy interface"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "other"
+    },
+    "electric-energy-interface-equipment": {
+      "icon": "/images/icons/items/electric-energy-interface-equipment.png",
+      "id": "electric-energy-interface-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Schnittstelle für elektrischen Strom (Ausrüstung)",
+        "en": "Electric energy interface equipment"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "other"
+    },
+    "electric-engine-unit": {
+      "icon": "/images/icons/items/electric-engine-unit.png",
+      "id": "electric-engine-unit",
+      "kind": "item",
+      "name": {
+        "de": "Elektromotor",
+        "en": "Electric engine unit"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "intermediate-product"
+    },
+    "electric-furnace": {
+      "icon": "/images/icons/items/electric-furnace.png",
+      "id": "electric-furnace",
+      "kind": "item",
+      "name": {
+        "de": "Lichtbogenofen",
+        "en": "Electric furnace"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "smelting-machine"
+    },
+    "electric-mining-drill": {
+      "icon": "/images/icons/items/electric-mining-drill.png",
+      "id": "electric-mining-drill",
+      "kind": "item",
+      "name": {
+        "de": "Elektrischer Erzförderer",
+        "en": "Electric mining drill"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "extraction-machine"
+    },
+    "electrolyte": {
+      "default_temperature": 15,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/electrolyte.png",
+      "id": "electrolyte",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Elektrolyt",
+        "en": "Electrolyte"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "electromagnetic-plant": {
+      "icon": "/images/icons/items/electromagnetic-plant.png",
+      "id": "electromagnetic-plant",
+      "kind": "item",
+      "name": {
+        "de": "Elektromagnetische Fabrik",
+        "en": "Electromagnetic plant"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "production-machine"
+    },
+    "electromagnetic-science-pack": {
+      "icon": "/images/icons/items/electromagnetic-science-pack.png",
+      "id": "electromagnetic-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Elektromagnetismus",
+        "en": "Electromagnetic science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "electronic-circuit": {
+      "icon": "/images/icons/items/electronic-circuit.png",
+      "id": "electronic-circuit",
+      "kind": "item",
+      "name": {
+        "de": "Elektronischer Schaltkreis",
+        "en": "Electronic circuit"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "intermediate-product"
+    },
+    "empty-module-slot": {
+      "icon": "/images/icons/items/empty-module-slot.png",
+      "id": "empty-module-slot",
+      "kind": "item",
+      "name": {
+        "de": "Leerer Modulsteckplatz",
+        "en": "Empty module slot"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "module"
+    },
+    "energy-shield-equipment": {
+      "icon": "/images/icons/items/energy-shield-equipment.png",
+      "id": "energy-shield-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Energieschild",
+        "en": "Energy shield"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "military-equipment"
+    },
+    "energy-shield-mk2-equipment": {
+      "icon": "/images/icons/items/energy-shield-mk2-equipment.png",
+      "id": "energy-shield-mk2-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Energieschild 2",
+        "en": "Energy shield MK2"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "military-equipment"
+    },
+    "engine-unit": {
+      "icon": "/images/icons/items/engine-unit.png",
+      "id": "engine-unit",
+      "kind": "item",
+      "name": {
+        "de": "Motor",
+        "en": "Engine unit"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "intermediate-product"
+    },
+    "exoskeleton-equipment": {
+      "icon": "/images/icons/items/exoskeleton-equipment.png",
+      "id": "exoskeleton-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Exoskelett",
+        "en": "Exoskeleton"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "explosive-cannon-shell": {
+      "icon": "/images/icons/items/explosive-cannon-shell.png",
+      "id": "explosive-cannon-shell",
+      "kind": "item",
+      "name": {
+        "de": "Explosives Kanonengeschoss",
+        "en": "Explosive cannon shell"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "explosive-rocket": {
+      "icon": "/images/icons/items/explosive-rocket.png",
+      "id": "explosive-rocket",
+      "kind": "item",
+      "name": {
+        "de": "Explosive Rakete",
+        "en": "Explosive rocket"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "explosive-uranium-cannon-shell": {
+      "icon": "/images/icons/items/explosive-uranium-cannon-shell.png",
+      "id": "explosive-uranium-cannon-shell",
+      "kind": "item",
+      "name": {
+        "de": "Explosives uranversetztes Kanonengeschoss",
+        "en": "Explosive uranium cannon shell"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "explosives": {
+      "icon": "/images/icons/items/explosives.png",
+      "id": "explosives",
+      "kind": "item",
+      "name": {
+        "de": "Sprengstoff",
+        "en": "Explosives"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-material"
+    },
+    "express-loader": {
+      "icon": "/images/icons/items/express-loader.png",
+      "id": "express-loader",
+      "kind": "item",
+      "name": {
+        "de": "Express-Belader",
+        "en": "Express loader"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "express-splitter": {
+      "icon": "/images/icons/items/express-splitter.png",
+      "id": "express-splitter",
+      "kind": "item",
+      "name": {
+        "de": "Express-Teilerfließband",
+        "en": "Express splitter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "express-transport-belt": {
+      "icon": "/images/icons/items/express-transport-belt.png",
+      "id": "express-transport-belt",
+      "kind": "item",
+      "name": {
+        "de": "Express-Fließband",
+        "en": "Express transport belt"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "belt"
+    },
+    "express-underground-belt": {
+      "icon": "/images/icons/items/express-underground-belt.png",
+      "id": "express-underground-belt",
+      "kind": "item",
+      "name": {
+        "de": "Unterirdisches Express-Fließband",
+        "en": "Express underground belt"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "fast-inserter": {
+      "icon": "/images/icons/items/fast-inserter.png",
+      "id": "fast-inserter",
+      "kind": "item",
+      "name": {
+        "de": "Schneller Greifarm",
+        "en": "Fast inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "fast-loader": {
+      "icon": "/images/icons/items/fast-loader.png",
+      "id": "fast-loader",
+      "kind": "item",
+      "name": {
+        "de": "Schneller Belader",
+        "en": "Fast loader"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "fast-splitter": {
+      "icon": "/images/icons/items/fast-splitter.png",
+      "id": "fast-splitter",
+      "kind": "item",
+      "name": {
+        "de": "Schnelles Teilerfließband",
+        "en": "Fast splitter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "fast-transport-belt": {
+      "icon": "/images/icons/items/fast-transport-belt.png",
+      "id": "fast-transport-belt",
+      "kind": "item",
+      "name": {
+        "de": "Schnelles Fließband",
+        "en": "Fast transport belt"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "belt"
+    },
+    "fast-underground-belt": {
+      "icon": "/images/icons/items/fast-underground-belt.png",
+      "id": "fast-underground-belt",
+      "kind": "item",
+      "name": {
+        "de": "Schnelles unterirdisches Fließband",
+        "en": "Fast underground belt"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "firearm-magazine": {
+      "icon": "/images/icons/items/firearm-magazine.png",
+      "id": "firearm-magazine",
+      "kind": "item",
+      "name": {
+        "de": "Schusswaffen-Munition",
+        "en": "Firearm magazine"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "fission-reactor-equipment": {
+      "icon": "/images/icons/items/fission-reactor-equipment.png",
+      "id": "fission-reactor-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbarer Kernreaktor",
+        "en": "Portable fission reactor"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "flamethrower": {
+      "icon": "/images/icons/items/flamethrower.png",
+      "id": "flamethrower",
+      "kind": "item",
+      "name": {
+        "de": "Flammenwerfer",
+        "en": "Flamethrower"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "flamethrower-ammo": {
+      "icon": "/images/icons/items/flamethrower-ammo.png",
+      "id": "flamethrower-ammo",
+      "kind": "item",
+      "name": {
+        "de": "Brennstoff für Flammenwerfer",
+        "en": "Flamethrower ammo"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "flamethrower-turret": {
+      "icon": "/images/icons/items/flamethrower-turret.png",
+      "id": "flamethrower-turret",
+      "kind": "item",
+      "name": {
+        "de": "Flammenwerfer-Geschützturm",
+        "en": "Flamethrower turret"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "turret"
+    },
+    "fluid-unknown": {
+      "default_temperature": 0,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/fluid-unknown.png",
+      "id": "fluid-unknown",
+      "kind": "fluid",
+      "max_temperature": 0,
+      "name": {
+        "de": "fluid-unknown",
+        "en": "fluid-unknown"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "fluid-wagon": {
+      "icon": "/images/icons/items/fluid-wagon.png",
+      "id": "fluid-wagon",
+      "kind": "item",
+      "name": {
+        "de": "Tankwaggon",
+        "en": "Fluid wagon"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 5,
+      "subgroup": "train-transport"
+    },
+    "fluorine": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/fluorine.png",
+      "id": "fluorine",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Fluorgas",
+        "en": "Fluorine"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "fluoroketone-cold": {
+      "default_temperature": -150,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/fluoroketone-cold.png",
+      "id": "fluoroketone-cold",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Fluorketon (Kalt)",
+        "en": "Fluoroketone (Cold)"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "fluoroketone-cold-barrel": {
+      "icon": "/images/icons/items/fluoroketone-cold-barrel.png",
+      "id": "fluoroketone-cold-barrel",
+      "kind": "item",
+      "name": {
+        "de": "fluoroketone-cold-barrel",
+        "en": "fluoroketone-cold-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "fluoroketone-hot": {
+      "default_temperature": 180,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/fluoroketone-hot.png",
+      "id": "fluoroketone-hot",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Fluorketon (Heiß)",
+        "en": "Fluoroketone (Hot)"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "fluoroketone-hot-barrel": {
+      "icon": "/images/icons/items/fluoroketone-hot-barrel.png",
+      "id": "fluoroketone-hot-barrel",
+      "kind": "item",
+      "name": {
+        "de": "fluoroketone-hot-barrel",
+        "en": "fluoroketone-hot-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "flying-robot-frame": {
+      "icon": "/images/icons/items/flying-robot-frame.png",
+      "id": "flying-robot-frame",
+      "kind": "item",
+      "name": {
+        "de": "Flugrobotergestell",
+        "en": "Flying robot frame"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "intermediate-product"
+    },
+    "foundation": {
+      "icon": "/images/icons/items/foundation.png",
+      "id": "foundation",
+      "kind": "item",
+      "name": {
+        "de": "Fundament",
+        "en": "Foundation"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "terrain"
+    },
+    "foundry": {
+      "icon": "/images/icons/items/foundry.png",
+      "id": "foundry",
+      "kind": "item",
+      "name": {
+        "de": "Gießerei",
+        "en": "Foundry"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "smelting-machine"
+    },
+    "fusion-generator": {
+      "icon": "/images/icons/items/fusion-generator.png",
+      "id": "fusion-generator",
+      "kind": "item",
+      "name": {
+        "de": "Fusionsgenerator",
+        "en": "Fusion generator"
+      },
+      "proto_type": "item",
+      "stack_size": 5,
+      "subgroup": "energy"
+    },
+    "fusion-plasma": {
+      "default_temperature": 1000000,
+      "heat_capacity_kj_per_k": 0.025,
+      "icon": "/images/icons/fluids/fusion-plasma.png",
+      "id": "fusion-plasma",
+      "kind": "fluid",
+      "max_temperature": 10000000,
+      "name": {
+        "de": "Plasma",
+        "en": "Plasma"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "fusion-power-cell": {
+      "icon": "/images/icons/items/fusion-power-cell.png",
+      "id": "fusion-power-cell",
+      "kind": "item",
+      "name": {
+        "de": "Fusionsbrennstoff",
+        "en": "Fusion power cell"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "aquilo-processes"
+    },
+    "fusion-reactor": {
+      "icon": "/images/icons/items/fusion-reactor.png",
+      "id": "fusion-reactor",
+      "kind": "item",
+      "name": {
+        "de": "Fusionsreaktor",
+        "en": "Fusion reactor"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "energy"
+    },
+    "fusion-reactor-equipment": {
+      "icon": "/images/icons/items/fusion-reactor-equipment.png",
+      "id": "fusion-reactor-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbarer Fusionsreaktor",
+        "en": "Portable fusion reactor"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "gate": {
+      "icon": "/images/icons/items/gate.png",
+      "id": "gate",
+      "kind": "item",
+      "name": {
+        "de": "Tor",
+        "en": "Gate"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "defensive-structure"
+    },
+    "green-wire": {
+      "icon": "/images/icons/items/green-wire.png",
+      "id": "green-wire",
+      "kind": "item",
+      "name": {
+        "de": "Grünes Signalkabel",
+        "en": "Green wire"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "grenade": {
+      "icon": "/images/icons/items/grenade.png",
+      "id": "grenade",
+      "kind": "item",
+      "name": {
+        "de": "Granate",
+        "en": "Grenade"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "gun-turret": {
+      "icon": "/images/icons/items/gun-turret.png",
+      "id": "gun-turret",
+      "kind": "item",
+      "name": {
+        "de": "Geschützturm",
+        "en": "Gun turret"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "turret"
+    },
+    "hazard-concrete": {
+      "icon": "/images/icons/items/hazard-concrete.png",
+      "id": "hazard-concrete",
+      "kind": "item",
+      "name": {
+        "de": "Beton mit Warnmarkierung",
+        "en": "Hazard concrete"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "heat-exchanger": {
+      "icon": "/images/icons/items/heat-exchanger.png",
+      "id": "heat-exchanger",
+      "kind": "item",
+      "name": {
+        "de": "Wärmetauscher",
+        "en": "Heat exchanger"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy"
+    },
+    "heat-interface": {
+      "icon": "/images/icons/items/heat-interface.png",
+      "id": "heat-interface",
+      "kind": "item",
+      "name": {
+        "de": "Schnittstelle für Wärme",
+        "en": "Heat interface"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "other"
+    },
+    "heat-pipe": {
+      "icon": "/images/icons/items/heat-pipe.png",
+      "id": "heat-pipe",
+      "kind": "item",
+      "name": {
+        "de": "Wärmerohr",
+        "en": "Heat pipe"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy"
+    },
+    "heating-tower": {
+      "icon": "/images/icons/items/heating-tower.png",
+      "id": "heating-tower",
+      "kind": "item",
+      "name": {
+        "de": "Heizturm",
+        "en": "Heating tower"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "environmental-protection"
+    },
+    "heavy-armor": {
+      "icon": "/images/icons/items/heavy-armor.png",
+      "id": "heavy-armor",
+      "kind": "item",
+      "name": {
+        "de": "Schwere Rüstung",
+        "en": "Heavy armor"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "heavy-oil": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/heavy-oil.png",
+      "id": "heavy-oil",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Schweröl",
+        "en": "Heavy oil"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "heavy-oil-barrel": {
+      "icon": "/images/icons/items/heavy-oil-barrel.png",
+      "id": "heavy-oil-barrel",
+      "kind": "item",
+      "name": {
+        "de": "heavy-oil-barrel",
+        "en": "heavy-oil-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "holmium-ore": {
+      "icon": "/images/icons/items/holmium-ore.png",
+      "id": "holmium-ore",
+      "kind": "item",
+      "name": {
+        "de": "Holmiumerz",
+        "en": "Holmium ore"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "fulgora-processes"
+    },
+    "holmium-plate": {
+      "icon": "/images/icons/items/holmium-plate.png",
+      "id": "holmium-plate",
+      "kind": "item",
+      "name": {
+        "de": "Holmiumplatte",
+        "en": "Holmium plate"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "fulgora-processes"
+    },
+    "holmium-solution": {
+      "default_temperature": 15,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/holmium-solution.png",
+      "id": "holmium-solution",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Holmium-Lösung",
+        "en": "Holmium solution"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "ice": {
+      "icon": "/images/icons/items/ice.png",
+      "id": "ice",
+      "kind": "item",
+      "name": {
+        "de": "Eis",
+        "en": "Ice"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "ice-platform": {
+      "icon": "/images/icons/items/ice-platform.png",
+      "id": "ice-platform",
+      "kind": "item",
+      "name": {
+        "de": "Eisplattform",
+        "en": "Ice platform"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "infinity-cargo-wagon": {
+      "icon": "/images/icons/items/infinity-cargo-wagon.png",
+      "id": "infinity-cargo-wagon",
+      "kind": "item",
+      "name": {
+        "de": "Unendlicher Güterwaggon",
+        "en": "Infinity cargo wagon"
+      },
+      "proto_type": "item",
+      "stack_size": 5,
+      "subgroup": "other"
+    },
+    "infinity-chest": {
+      "icon": "/images/icons/items/infinity-chest.png",
+      "id": "infinity-chest",
+      "kind": "item",
+      "name": {
+        "de": "Unendlichkeitskiste",
+        "en": "Infinity chest"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "infinity-pipe": {
+      "icon": "/images/icons/items/infinity-pipe.png",
+      "id": "infinity-pipe",
+      "kind": "item",
+      "name": {
+        "de": "Unendlichkeitsrohr",
+        "en": "Infinity pipe"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "inserter": {
+      "icon": "/images/icons/items/inserter.png",
+      "id": "inserter",
+      "kind": "item",
+      "name": {
+        "de": "Greifarm",
+        "en": "Inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "iron-bacteria": {
+      "icon": "/images/icons/items/iron-bacteria.png",
+      "id": "iron-bacteria",
+      "kind": "item",
+      "name": {
+        "de": "Eisenbakterien",
+        "en": "Iron bacteria"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "agriculture-processes"
+    },
+    "iron-chest": {
+      "icon": "/images/icons/items/iron-chest.png",
+      "id": "iron-chest",
+      "kind": "item",
+      "name": {
+        "de": "Eisenkiste",
+        "en": "Iron chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "storage"
+    },
+    "iron-gear-wheel": {
+      "icon": "/images/icons/items/iron-gear-wheel.png",
+      "id": "iron-gear-wheel",
+      "kind": "item",
+      "name": {
+        "de": "Eisenzahnrad",
+        "en": "Iron gear wheel"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "intermediate-product"
+    },
+    "iron-ore": {
+      "icon": "/images/icons/items/iron-ore.png",
+      "id": "iron-ore",
+      "kind": "item",
+      "name": {
+        "de": "Eisenerz",
+        "en": "Iron ore"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "iron-plate": {
+      "icon": "/images/icons/items/iron-plate.png",
+      "id": "iron-plate",
+      "kind": "item",
+      "name": {
+        "de": "Eisenplatte",
+        "en": "Iron plate"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "raw-material"
+    },
+    "iron-stick": {
+      "icon": "/images/icons/items/iron-stick.png",
+      "id": "iron-stick",
+      "kind": "item",
+      "name": {
+        "de": "Eisenstange",
+        "en": "Iron stick"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "intermediate-product"
+    },
+    "item-unknown": {
+      "icon": "/images/icons/items/item-unknown.png",
+      "id": "item-unknown",
+      "kind": "item",
+      "name": {
+        "de": "item-unknown",
+        "en": "item-unknown"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "other"
+    },
+    "jelly": {
+      "icon": "/images/icons/items/jelly.png",
+      "id": "jelly",
+      "kind": "item",
+      "name": {
+        "de": "Gelee",
+        "en": "Jelly"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "agriculture-products"
+    },
+    "jellynut": {
+      "icon": "/images/icons/items/jellynut.png",
+      "id": "jellynut",
+      "kind": "item",
+      "name": {
+        "de": "Geleenuss",
+        "en": "Jellynut"
+      },
+      "proto_type": "capsule",
+      "stack_size": 50,
+      "subgroup": "agriculture-processes"
+    },
+    "jellynut-seed": {
+      "icon": "/images/icons/items/jellynut-seed.png",
+      "id": "jellynut-seed",
+      "kind": "item",
+      "name": {
+        "de": "Geleenuss-Samen",
+        "en": "Jellynut seed"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "agriculture-processes"
+    },
+    "lab": {
+      "icon": "/images/icons/items/lab.png",
+      "id": "lab",
+      "kind": "item",
+      "name": {
+        "de": "Labor",
+        "en": "Lab"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "production-machine"
+    },
+    "land-mine": {
+      "icon": "/images/icons/items/land-mine.png",
+      "id": "land-mine",
+      "kind": "item",
+      "name": {
+        "de": "Landmine",
+        "en": "Land mine"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "defensive-structure"
+    },
+    "landfill": {
+      "icon": "/images/icons/items/landfill.png",
+      "id": "landfill",
+      "kind": "item",
+      "name": {
+        "de": "Landaufschüttung",
+        "en": "Landfill"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "landing-pad-unloading-bay": {
+      "icon": "/images/icons/items/landing-pad-unloading-bay.png",
+      "id": "landing-pad-unloading-bay",
+      "kind": "item",
+      "name": {
+        "de": "Landeplatz-Entladeraum",
+        "en": "Landing pad unloading bay"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "space-platform"
+    },
+    "lane-splitter": {
+      "icon": "/images/icons/items/lane-splitter.png",
+      "id": "lane-splitter",
+      "kind": "item",
+      "name": {
+        "de": "Fließbandseiten-Teiler",
+        "en": "Lane splitter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "other"
+    },
+    "laser-turret": {
+      "icon": "/images/icons/items/laser-turret.png",
+      "id": "laser-turret",
+      "kind": "item",
+      "name": {
+        "de": "Laser-Geschützturm",
+        "en": "Laser turret"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "turret"
+    },
+    "lava": {
+      "default_temperature": 1500,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/lava.png",
+      "id": "lava",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Lava",
+        "en": "Lava"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "light-armor": {
+      "icon": "/images/icons/items/light-armor.png",
+      "id": "light-armor",
+      "kind": "item",
+      "name": {
+        "de": "Leichte Rüstung",
+        "en": "Light armor"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "light-oil": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/light-oil.png",
+      "id": "light-oil",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Leichtöl",
+        "en": "Light oil"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "light-oil-barrel": {
+      "icon": "/images/icons/items/light-oil-barrel.png",
+      "id": "light-oil-barrel",
+      "kind": "item",
+      "name": {
+        "de": "light-oil-barrel",
+        "en": "light-oil-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "lightning-collector": {
+      "icon": "/images/icons/items/lightning-collector.png",
+      "id": "lightning-collector",
+      "kind": "item",
+      "name": {
+        "de": "Blitzkollektor",
+        "en": "Lightning collector"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "environmental-protection"
+    },
+    "lightning-rod": {
+      "icon": "/images/icons/items/lightning-rod.png",
+      "id": "lightning-rod",
+      "kind": "item",
+      "name": {
+        "de": "Blitzableiter",
+        "en": "Lightning rod"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "environmental-protection"
+    },
+    "linked-belt": {
+      "icon": "/images/icons/items/linked-belt.png",
+      "id": "linked-belt",
+      "kind": "item",
+      "name": {
+        "de": "Verbundenes Fließband",
+        "en": "Linked belt"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "linked-chest": {
+      "icon": "/images/icons/items/linked-chest.png",
+      "id": "linked-chest",
+      "kind": "item",
+      "name": {
+        "de": "Verbundene Kiste",
+        "en": "Linked chest"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "lithium": {
+      "icon": "/images/icons/items/lithium.png",
+      "id": "lithium",
+      "kind": "item",
+      "name": {
+        "de": "Lithium",
+        "en": "Lithium"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "aquilo-processes"
+    },
+    "lithium-brine": {
+      "default_temperature": 15,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/lithium-brine.png",
+      "id": "lithium-brine",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Lithiumsole",
+        "en": "Lithium brine"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "lithium-plate": {
+      "icon": "/images/icons/items/lithium-plate.png",
+      "id": "lithium-plate",
+      "kind": "item",
+      "name": {
+        "de": "Lithiumplatte",
+        "en": "Lithium plate"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "aquilo-processes"
+    },
+    "loader": {
+      "icon": "/images/icons/items/loader.png",
+      "id": "loader",
+      "kind": "item",
+      "name": {
+        "de": "Belader",
+        "en": "Loader"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "locomotive": {
+      "icon": "/images/icons/items/locomotive.png",
+      "id": "locomotive",
+      "kind": "item",
+      "name": {
+        "de": "Lokomotive",
+        "en": "Locomotive"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 5,
+      "subgroup": "train-transport"
+    },
+    "logistic-robot": {
+      "icon": "/images/icons/items/logistic-robot.png",
+      "id": "logistic-robot",
+      "kind": "item",
+      "name": {
+        "de": "Logistikroboter",
+        "en": "Logistic robot"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "logistic-science-pack": {
+      "icon": "/images/icons/items/logistic-science-pack.png",
+      "id": "logistic-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Logistik",
+        "en": "Logistic science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "long-handed-inserter": {
+      "icon": "/images/icons/items/long-handed-inserter.png",
+      "id": "long-handed-inserter",
+      "kind": "item",
+      "name": {
+        "de": "Langer Greifarm",
+        "en": "Long-handed inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "low-density-structure": {
+      "icon": "/images/icons/items/low-density-structure.png",
+      "id": "low-density-structure",
+      "kind": "item",
+      "name": {
+        "de": "Leichtbauteil",
+        "en": "Low density structure"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "intermediate-product"
+    },
+    "lubricant": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/lubricant.png",
+      "id": "lubricant",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Schmiermittel",
+        "en": "Lubricant"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "lubricant-barrel": {
+      "icon": "/images/icons/items/lubricant-barrel.png",
+      "id": "lubricant-barrel",
+      "kind": "item",
+      "name": {
+        "de": "lubricant-barrel",
+        "en": "lubricant-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "mech-armor": {
+      "icon": "/images/icons/items/mech-armor.png",
+      "id": "mech-armor",
+      "kind": "item",
+      "name": {
+        "de": "Mechrüstung",
+        "en": "Mech armor"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "medium-electric-pole": {
+      "icon": "/images/icons/items/medium-electric-pole.png",
+      "id": "medium-electric-pole",
+      "kind": "item",
+      "name": {
+        "de": "Mittelgroßer Strommast",
+        "en": "Medium electric pole"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "metallic-asteroid-chunk": {
+      "icon": "/images/icons/items/metallic-asteroid-chunk.png",
+      "id": "metallic-asteroid-chunk",
+      "kind": "item",
+      "name": {
+        "de": "Metallischer Asteroidenbrocken",
+        "en": "Metallic asteroid chunk"
+      },
+      "proto_type": "asteroid-chunk",
+      "stack_size": 1,
+      "subgroup": "space-material"
+    },
+    "metallurgic-science-pack": {
+      "icon": "/images/icons/items/metallurgic-science-pack.png",
+      "id": "metallurgic-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Metallurgie",
+        "en": "Metallurgic science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "military-science-pack": {
+      "icon": "/images/icons/items/military-science-pack.png",
+      "id": "military-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Militär",
+        "en": "Military science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "modular-armor": {
+      "icon": "/images/icons/items/modular-armor.png",
+      "id": "modular-armor",
+      "kind": "item",
+      "name": {
+        "de": "Modulare Rüstung",
+        "en": "Modular armor"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "molten-copper": {
+      "default_temperature": 1100,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/molten-copper.png",
+      "id": "molten-copper",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Geschmolzenes Kupfer",
+        "en": "Molten copper"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "molten-iron": {
+      "default_temperature": 1500,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/molten-iron.png",
+      "id": "molten-iron",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Geschmolzenes Eisen",
+        "en": "Molten iron"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "night-vision-equipment": {
+      "icon": "/images/icons/items/night-vision-equipment.png",
+      "id": "night-vision-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Nachtsichtgerät",
+        "en": "Nightvision"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "no-item": {
+      "icon": "/images/icons/items/no-item.png",
+      "id": "no-item",
+      "kind": "item",
+      "name": {
+        "de": "Kein Gegenstand",
+        "en": "No item"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "other"
+    },
+    "nuclear-fuel": {
+      "icon": "/images/icons/items/nuclear-fuel.png",
+      "id": "nuclear-fuel",
+      "kind": "item",
+      "name": {
+        "de": "Uranversetzter Brennstoff",
+        "en": "Nuclear fuel"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "uranium-processing"
+    },
+    "nuclear-reactor": {
+      "icon": "/images/icons/items/nuclear-reactor.png",
+      "id": "nuclear-reactor",
+      "kind": "item",
+      "name": {
+        "de": "Kernreaktor",
+        "en": "Nuclear reactor"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "energy"
+    },
+    "nutrients": {
+      "icon": "/images/icons/items/nutrients.png",
+      "id": "nutrients",
+      "kind": "item",
+      "name": {
+        "de": "Nährstoffe",
+        "en": "Nutrients"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "agriculture-processes"
+    },
+    "offshore-pump": {
+      "icon": "/images/icons/items/offshore-pump.png",
+      "id": "offshore-pump",
+      "kind": "item",
+      "name": {
+        "de": "Pumpwerk",
+        "en": "Offshore pump"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "extraction-machine"
+    },
+    "oil-refinery": {
+      "icon": "/images/icons/items/oil-refinery.png",
+      "id": "oil-refinery",
+      "kind": "item",
+      "name": {
+        "de": "Ölraffinerie",
+        "en": "Oil refinery"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "production-machine"
+    },
+    "one-way-valve": {
+      "icon": "/images/icons/items/one-way-valve.png",
+      "id": "one-way-valve",
+      "kind": "item",
+      "name": {
+        "de": "Einwegventil",
+        "en": "One-way valve"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "overflow-valve": {
+      "icon": "/images/icons/items/overflow-valve.png",
+      "id": "overflow-valve",
+      "kind": "item",
+      "name": {
+        "de": "Überlaufventil",
+        "en": "Overflow valve"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "overgrowth-jellynut-soil": {
+      "icon": "/images/icons/items/overgrowth-jellynut-soil.png",
+      "id": "overgrowth-jellynut-soil",
+      "kind": "item",
+      "name": {
+        "de": "Wuchernde Erde für Geleenuss",
+        "en": "Overgrowth jellynut soil"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "overgrowth-yumako-soil": {
+      "icon": "/images/icons/items/overgrowth-yumako-soil.png",
+      "id": "overgrowth-yumako-soil",
+      "kind": "item",
+      "name": {
+        "de": "Wuchernde Erde für Yumako",
+        "en": "Overgrowth yumako soil"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "oxide-asteroid-chunk": {
+      "icon": "/images/icons/items/oxide-asteroid-chunk.png",
+      "id": "oxide-asteroid-chunk",
+      "kind": "item",
+      "name": {
+        "de": "Sauerstoffhaltiger Asteroidenbrocken",
+        "en": "Oxide asteroid chunk"
+      },
+      "proto_type": "asteroid-chunk",
+      "stack_size": 1,
+      "subgroup": "space-material"
+    },
+    "passive-provider-chest": {
+      "icon": "/images/icons/items/passive-provider-chest.png",
+      "id": "passive-provider-chest",
+      "kind": "item",
+      "name": {
+        "de": "Passive Anbieterkiste",
+        "en": "Passive provider chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "pentapod-egg": {
+      "icon": "/images/icons/items/pentapod-egg.png",
+      "id": "pentapod-egg",
+      "kind": "item",
+      "name": {
+        "de": "Fünfbein-Ei",
+        "en": "Pentapod egg"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "agriculture-products"
+    },
+    "personal-laser-defense-equipment": {
+      "icon": "/images/icons/items/personal-laser-defense-equipment.png",
+      "id": "personal-laser-defense-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Persönliche Laserverteidigung",
+        "en": "Personal laser defense"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "military-equipment"
+    },
+    "personal-roboport-equipment": {
+      "icon": "/images/icons/items/personal-roboport-equipment.png",
+      "id": "personal-roboport-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Persönlicher Roboterhangar",
+        "en": "Personal roboport"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "personal-roboport-mk2-equipment": {
+      "icon": "/images/icons/items/personal-roboport-mk2-equipment.png",
+      "id": "personal-roboport-mk2-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Persönlicher Roboterhangar 2",
+        "en": "Personal roboport MK2"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "petroleum-gas": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/petroleum-gas.png",
+      "id": "petroleum-gas",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Flüssiggas",
+        "en": "Petroleum gas"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "petroleum-gas-barrel": {
+      "icon": "/images/icons/items/petroleum-gas-barrel.png",
+      "id": "petroleum-gas-barrel",
+      "kind": "item",
+      "name": {
+        "de": "petroleum-gas-barrel",
+        "en": "petroleum-gas-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "piercing-rounds-magazine": {
+      "icon": "/images/icons/items/piercing-rounds-magazine.png",
+      "id": "piercing-rounds-magazine",
+      "kind": "item",
+      "name": {
+        "de": "Panzerbrechende Munition",
+        "en": "Piercing rounds magazine"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "piercing-shotgun-shell": {
+      "icon": "/images/icons/items/piercing-shotgun-shell.png",
+      "id": "piercing-shotgun-shell",
+      "kind": "item",
+      "name": {
+        "de": "Panzerbrechende Schrotpatronen",
+        "en": "Piercing shotgun shells"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "pipe": {
+      "icon": "/images/icons/items/pipe.png",
+      "id": "pipe",
+      "kind": "item",
+      "name": {
+        "de": "Rohr",
+        "en": "Pipe"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "pipe-to-ground": {
+      "icon": "/images/icons/items/pipe-to-ground.png",
+      "id": "pipe-to-ground",
+      "kind": "item",
+      "name": {
+        "de": "Unterirdisches Rohr",
+        "en": "Pipe to ground"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "pistol": {
+      "icon": "/images/icons/items/pistol.png",
+      "id": "pistol",
+      "kind": "item",
+      "name": {
+        "de": "Pistole",
+        "en": "Pistol"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "plastic-bar": {
+      "icon": "/images/icons/items/plastic-bar.png",
+      "id": "plastic-bar",
+      "kind": "item",
+      "name": {
+        "de": "Kunststoffstange",
+        "en": "Plastic bar"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "raw-material"
+    },
+    "poison-capsule": {
+      "icon": "/images/icons/items/poison-capsule.png",
+      "id": "poison-capsule",
+      "kind": "item",
+      "name": {
+        "de": "Gift-Kapsel",
+        "en": "Poison capsule"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "power-armor": {
+      "icon": "/images/icons/items/power-armor.png",
+      "id": "power-armor",
+      "kind": "item",
+      "name": {
+        "de": "Hochleistungsrüstung",
+        "en": "Power armor"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "power-armor-mk2": {
+      "icon": "/images/icons/items/power-armor-mk2.png",
+      "id": "power-armor-mk2",
+      "kind": "item",
+      "name": {
+        "de": "Hochleistungsrüstung 2",
+        "en": "Power armor MK2"
+      },
+      "proto_type": "armor",
+      "stack_size": 1,
+      "subgroup": "armor"
+    },
+    "power-switch": {
+      "icon": "/images/icons/items/power-switch.png",
+      "id": "power-switch",
+      "kind": "item",
+      "name": {
+        "de": "Stromschalter",
+        "en": "Power switch"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "circuit-network"
+    },
+    "processing-unit": {
+      "icon": "/images/icons/items/processing-unit.png",
+      "id": "processing-unit",
+      "kind": "item",
+      "name": {
+        "de": "Mikroprozessor",
+        "en": "Processing unit"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "intermediate-product"
+    },
+    "production-science-pack": {
+      "icon": "/images/icons/items/production-science-pack.png",
+      "id": "production-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Produktion",
+        "en": "Production science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "programmable-speaker": {
+      "icon": "/images/icons/items/programmable-speaker.png",
+      "id": "programmable-speaker",
+      "kind": "item",
+      "name": {
+        "de": "Programmierbarer Lautsprecher",
+        "en": "Programmable speaker"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "circuit-network"
+    },
+    "promethium-asteroid-chunk": {
+      "icon": "/images/icons/items/promethium-asteroid-chunk.png",
+      "id": "promethium-asteroid-chunk",
+      "kind": "item",
+      "name": {
+        "de": "Promethiumhaltiger Asteroidenbrocken",
+        "en": "Promethium asteroid chunk"
+      },
+      "proto_type": "asteroid-chunk",
+      "stack_size": 1,
+      "subgroup": "space-material"
+    },
+    "promethium-science-pack": {
+      "icon": "/images/icons/items/promethium-science-pack.png",
+      "id": "promethium-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket aus Promethium",
+        "en": "Promethium science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "proxy-container": {
+      "icon": "/images/icons/items/proxy-container.png",
+      "id": "proxy-container",
+      "kind": "item",
+      "name": {
+        "de": "Proxy-Container",
+        "en": "Proxy container"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "pump": {
+      "icon": "/images/icons/items/pump.png",
+      "id": "pump",
+      "kind": "item",
+      "name": {
+        "de": "Pumpe",
+        "en": "Pump"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "pumpjack": {
+      "icon": "/images/icons/items/pumpjack.png",
+      "id": "pumpjack",
+      "kind": "item",
+      "name": {
+        "de": "Förderpumpe",
+        "en": "Pumpjack"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "extraction-machine"
+    },
+    "quantum-processor": {
+      "icon": "/images/icons/items/quantum-processor.png",
+      "id": "quantum-processor",
+      "kind": "item",
+      "name": {
+        "de": "Quantenprozessor",
+        "en": "Quantum processor"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "aquilo-processes"
+    },
+    "radar": {
+      "icon": "/images/icons/items/radar.png",
+      "id": "radar",
+      "kind": "item",
+      "name": {
+        "de": "Radar",
+        "en": "Radar"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "defensive-structure"
+    },
+    "rail": {
+      "icon": "/images/icons/items/rail.png",
+      "id": "rail",
+      "kind": "item",
+      "name": {
+        "de": "Gleis",
+        "en": "Rail"
+      },
+      "proto_type": "rail-planner",
+      "stack_size": 100,
+      "subgroup": "train-transport"
+    },
+    "rail-chain-signal": {
+      "icon": "/images/icons/items/rail-chain-signal.png",
+      "id": "rail-chain-signal",
+      "kind": "item",
+      "name": {
+        "de": "Zug-Kettensignal",
+        "en": "Rail chain signal"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "train-transport"
+    },
+    "rail-ramp": {
+      "icon": "/images/icons/items/rail-ramp.png",
+      "id": "rail-ramp",
+      "kind": "item",
+      "name": {
+        "de": "rail-ramp",
+        "en": "rail-ramp"
+      },
+      "proto_type": "rail-planner",
+      "stack_size": 10,
+      "subgroup": "train-transport"
+    },
+    "rail-signal": {
+      "icon": "/images/icons/items/rail-signal.png",
+      "id": "rail-signal",
+      "kind": "item",
+      "name": {
+        "de": "Zugsignal",
+        "en": "Rail signal"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "train-transport"
+    },
+    "rail-support": {
+      "icon": "/images/icons/items/rail-support.png",
+      "id": "rail-support",
+      "kind": "item",
+      "name": {
+        "de": "rail-support",
+        "en": "rail-support"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "train-transport"
+    },
+    "railgun": {
+      "icon": "/images/icons/items/railgun.png",
+      "id": "railgun",
+      "kind": "item",
+      "name": {
+        "de": "Schienenkanone",
+        "en": "Railgun"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "railgun-ammo": {
+      "icon": "/images/icons/items/railgun-ammo.png",
+      "id": "railgun-ammo",
+      "kind": "item",
+      "name": {
+        "de": "Schienenkanonen-Munition",
+        "en": "Railgun ammo"
+      },
+      "proto_type": "ammo",
+      "stack_size": 10,
+      "subgroup": "ammo"
+    },
+    "railgun-turret": {
+      "icon": "/images/icons/items/railgun-turret.png",
+      "id": "railgun-turret",
+      "kind": "item",
+      "name": {
+        "de": "Schienenkanonen-Geschützturm",
+        "en": "Railgun turret"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "turret"
+    },
+    "raw-fish": {
+      "icon": "/images/icons/items/raw-fish.png",
+      "id": "raw-fish",
+      "kind": "item",
+      "name": {
+        "de": "Roher Fisch",
+        "en": "Raw fish"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "raw-resource"
+    },
+    "recycler": {
+      "icon": "/images/icons/items/recycler.png",
+      "id": "recycler",
+      "kind": "item",
+      "name": {
+        "de": "recycler",
+        "en": "recycler"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "smelting-machine"
+    },
+    "red-wire": {
+      "icon": "/images/icons/items/red-wire.png",
+      "id": "red-wire",
+      "kind": "item",
+      "name": {
+        "de": "Rotes Signalkabel",
+        "en": "Red wire"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "refined-concrete": {
+      "icon": "/images/icons/items/refined-concrete.png",
+      "id": "refined-concrete",
+      "kind": "item",
+      "name": {
+        "de": "Stahlbeton",
+        "en": "Refined concrete"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "refined-hazard-concrete": {
+      "icon": "/images/icons/items/refined-hazard-concrete.png",
+      "id": "refined-hazard-concrete",
+      "kind": "item",
+      "name": {
+        "de": "Stahlbeton mit Warnmarkierung",
+        "en": "Refined hazard concrete"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "repair-pack": {
+      "icon": "/images/icons/items/repair-pack.png",
+      "id": "repair-pack",
+      "kind": "item",
+      "name": {
+        "de": "Reparaturkit",
+        "en": "Repair pack"
+      },
+      "proto_type": "repair-tool",
+      "stack_size": 100,
+      "subgroup": "tool"
+    },
+    "requester-chest": {
+      "icon": "/images/icons/items/requester-chest.png",
+      "id": "requester-chest",
+      "kind": "item",
+      "name": {
+        "de": "Anfragekiste",
+        "en": "Requester chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "roboport": {
+      "icon": "/images/icons/items/roboport.png",
+      "id": "roboport",
+      "kind": "item",
+      "name": {
+        "de": "Roboterhangar",
+        "en": "Roboport"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "logistic-network"
+    },
+    "rocket": {
+      "icon": "/images/icons/items/rocket.png",
+      "id": "rocket",
+      "kind": "item",
+      "name": {
+        "de": "Rakete",
+        "en": "Rocket"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "rocket-fuel": {
+      "icon": "/images/icons/items/rocket-fuel.png",
+      "id": "rocket-fuel",
+      "kind": "item",
+      "name": {
+        "de": "Raketenbrennstoff",
+        "en": "Rocket fuel"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "intermediate-product"
+    },
+    "rocket-launcher": {
+      "icon": "/images/icons/items/rocket-launcher.png",
+      "id": "rocket-launcher",
+      "kind": "item",
+      "name": {
+        "de": "Raketenwerfer",
+        "en": "Rocket launcher"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "rocket-part": {
+      "icon": "/images/icons/items/rocket-part.png",
+      "id": "rocket-part",
+      "kind": "item",
+      "name": {
+        "de": "Raketenbauteil",
+        "en": "Rocket part"
+      },
+      "proto_type": "item",
+      "stack_size": 5,
+      "subgroup": "space-interactors"
+    },
+    "rocket-silo": {
+      "icon": "/images/icons/items/rocket-silo.png",
+      "id": "rocket-silo",
+      "kind": "item",
+      "name": {
+        "de": "Raketensilo",
+        "en": "Rocket silo"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "space-interactors"
+    },
+    "rocket-turret": {
+      "icon": "/images/icons/items/rocket-turret.png",
+      "id": "rocket-turret",
+      "kind": "item",
+      "name": {
+        "de": "Raketen-Geschützturm",
+        "en": "Rocket turret"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "turret"
+    },
+    "science": {
+      "icon": "/images/icons/items/science.png",
+      "id": "science",
+      "kind": "item",
+      "name": {
+        "de": "Forschungsfortschritt",
+        "en": "Science"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "science-pack"
+    },
+    "scrap": {
+      "icon": "/images/icons/items/scrap.png",
+      "id": "scrap",
+      "kind": "item",
+      "name": {
+        "de": "Schrott",
+        "en": "Scrap"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "fulgora-processes"
+    },
+    "selection-tool": {
+      "icon": "/images/icons/items/selection-tool.png",
+      "id": "selection-tool",
+      "kind": "item",
+      "name": {
+        "de": "Auswahlwerkzeug",
+        "en": "Selection tool"
+      },
+      "proto_type": "selection-tool",
+      "stack_size": 1,
+      "subgroup": "other"
+    },
+    "selector-combinator": {
+      "icon": "/images/icons/items/selector-combinator.png",
+      "id": "selector-combinator",
+      "kind": "item",
+      "name": {
+        "de": "Kombinator für Auswahl",
+        "en": "Selector combinator"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "circuit-network"
+    },
+    "shotgun": {
+      "icon": "/images/icons/items/shotgun.png",
+      "id": "shotgun",
+      "kind": "item",
+      "name": {
+        "de": "Schrotflinte",
+        "en": "Shotgun"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "shotgun-shell": {
+      "icon": "/images/icons/items/shotgun-shell.png",
+      "id": "shotgun-shell",
+      "kind": "item",
+      "name": {
+        "de": "Schrotpatronen",
+        "en": "Shotgun shells"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "simple-entity-with-force": {
+      "icon": "/images/icons/items/simple-entity-with-force.png",
+      "id": "simple-entity-with-force",
+      "kind": "item",
+      "name": {
+        "de": "Einfaches Objekt mit Partei",
+        "en": "Simple entity with force"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "other"
+    },
+    "simple-entity-with-owner": {
+      "icon": "/images/icons/items/simple-entity-with-owner.png",
+      "id": "simple-entity-with-owner",
+      "kind": "item",
+      "name": {
+        "de": "Einfaches Objekt mit Besitzer",
+        "en": "Simple entity with owner"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "other"
+    },
+    "slowdown-capsule": {
+      "icon": "/images/icons/items/slowdown-capsule.png",
+      "id": "slowdown-capsule",
+      "kind": "item",
+      "name": {
+        "de": "Verlangsamungs-Kapsel",
+        "en": "Slowdown capsule"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "capsule"
+    },
+    "small-electric-pole": {
+      "icon": "/images/icons/items/small-electric-pole.png",
+      "id": "small-electric-pole",
+      "kind": "item",
+      "name": {
+        "de": "Kleiner Strommast",
+        "en": "Small electric pole"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "small-lamp": {
+      "icon": "/images/icons/items/small-lamp.png",
+      "id": "small-lamp",
+      "kind": "item",
+      "name": {
+        "de": "Lampe",
+        "en": "Lamp"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "circuit-network"
+    },
+    "solar-panel": {
+      "icon": "/images/icons/items/solar-panel.png",
+      "id": "solar-panel",
+      "kind": "item",
+      "name": {
+        "de": "Solarpanel",
+        "en": "Solar panel"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy"
+    },
+    "solar-panel-equipment": {
+      "icon": "/images/icons/items/solar-panel-equipment.png",
+      "id": "solar-panel-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Tragbares Solarpanel",
+        "en": "Portable solar panel"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "equipment"
+    },
+    "solid-fuel": {
+      "icon": "/images/icons/items/solid-fuel.png",
+      "id": "solid-fuel",
+      "kind": "item",
+      "name": {
+        "de": "Festbrennstoff",
+        "en": "Solid fuel"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-material"
+    },
+    "space-platform-foundation": {
+      "icon": "/images/icons/items/space-platform-foundation.png",
+      "id": "space-platform-foundation",
+      "kind": "item",
+      "name": {
+        "de": "Fundament für Raumplattformen",
+        "en": "Space platform foundation"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "space-platform"
+    },
+    "space-platform-hub": {
+      "icon": "/images/icons/items/space-platform-hub.png",
+      "id": "space-platform-hub",
+      "kind": "item",
+      "name": {
+        "de": "Raumplattform-Zentrale",
+        "en": "Space platform hub"
+      },
+      "proto_type": "item",
+      "stack_size": 1,
+      "subgroup": "space-related"
+    },
+    "space-platform-starter-pack": {
+      "icon": "/images/icons/items/space-platform-starter-pack.png",
+      "id": "space-platform-starter-pack",
+      "kind": "item",
+      "name": {
+        "de": "Grundgerüst für Raumplattform",
+        "en": "Space platform starter pack"
+      },
+      "proto_type": "space-platform-starter-pack",
+      "stack_size": 1,
+      "subgroup": "space-rocket"
+    },
+    "space-science-pack": {
+      "icon": "/images/icons/items/space-science-pack.png",
+      "id": "space-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Weltraumforschung",
+        "en": "Space science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "spidertron": {
+      "icon": "/images/icons/items/spidertron.png",
+      "id": "spidertron",
+      "kind": "item",
+      "name": {
+        "de": "Spidertron",
+        "en": "Spidertron"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 1,
+      "subgroup": "transport"
+    },
+    "spidertron-remote": {
+      "icon": "/images/icons/items/spidertron-remote.png",
+      "id": "spidertron-remote",
+      "kind": "item",
+      "name": {
+        "de": "Fernsteuerung für Spidertron",
+        "en": "Spidertron remote"
+      },
+      "proto_type": "spidertron-remote",
+      "stack_size": 1,
+      "subgroup": "spawnables"
+    },
+    "spidertron-rocket-launcher-1": {
+      "icon": "/images/icons/items/spidertron-rocket-launcher-1.png",
+      "id": "spidertron-rocket-launcher-1",
+      "kind": "item",
+      "name": {
+        "de": "spidertron-rocket-launcher-1",
+        "en": "spidertron-rocket-launcher-1"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "spidertron-rocket-launcher-2": {
+      "icon": "/images/icons/items/spidertron-rocket-launcher-2.png",
+      "id": "spidertron-rocket-launcher-2",
+      "kind": "item",
+      "name": {
+        "de": "spidertron-rocket-launcher-2",
+        "en": "spidertron-rocket-launcher-2"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "spidertron-rocket-launcher-3": {
+      "icon": "/images/icons/items/spidertron-rocket-launcher-3.png",
+      "id": "spidertron-rocket-launcher-3",
+      "kind": "item",
+      "name": {
+        "de": "spidertron-rocket-launcher-3",
+        "en": "spidertron-rocket-launcher-3"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "spidertron-rocket-launcher-4": {
+      "icon": "/images/icons/items/spidertron-rocket-launcher-4.png",
+      "id": "spidertron-rocket-launcher-4",
+      "kind": "item",
+      "name": {
+        "de": "spidertron-rocket-launcher-4",
+        "en": "spidertron-rocket-launcher-4"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "splitter": {
+      "icon": "/images/icons/items/splitter.png",
+      "id": "splitter",
+      "kind": "item",
+      "name": {
+        "de": "Teilerfließband",
+        "en": "Splitter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "spoilage": {
+      "icon": "/images/icons/items/spoilage.png",
+      "id": "spoilage",
+      "kind": "item",
+      "name": {
+        "de": "Unrat",
+        "en": "Spoilage"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "agriculture-processes"
+    },
+    "stack-inserter": {
+      "icon": "/images/icons/items/stack-inserter.png",
+      "id": "stack-inserter",
+      "kind": "item",
+      "name": {
+        "de": "Stapelgreifarm",
+        "en": "Stack inserter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "inserter"
+    },
+    "steam": {
+      "default_temperature": 15,
+      "heat_capacity_kj_per_k": 0.2,
+      "icon": "/images/icons/fluids/steam.png",
+      "id": "steam",
+      "kind": "fluid",
+      "max_temperature": 500,
+      "name": {
+        "de": "Dampf",
+        "en": "Steam"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "steam-engine": {
+      "icon": "/images/icons/items/steam-engine.png",
+      "id": "steam-engine",
+      "kind": "item",
+      "name": {
+        "de": "Dampfmaschine",
+        "en": "Steam engine"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "energy"
+    },
+    "steam-turbine": {
+      "icon": "/images/icons/items/steam-turbine.png",
+      "id": "steam-turbine",
+      "kind": "item",
+      "name": {
+        "de": "Dampfturbine",
+        "en": "Steam turbine"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "energy"
+    },
+    "steel-chest": {
+      "icon": "/images/icons/items/steel-chest.png",
+      "id": "steel-chest",
+      "kind": "item",
+      "name": {
+        "de": "Stahlkiste",
+        "en": "Steel chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "storage"
+    },
+    "steel-furnace": {
+      "icon": "/images/icons/items/steel-furnace.png",
+      "id": "steel-furnace",
+      "kind": "item",
+      "name": {
+        "de": "Hochofen",
+        "en": "Steel furnace"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "smelting-machine"
+    },
+    "steel-plate": {
+      "icon": "/images/icons/items/steel-plate.png",
+      "id": "steel-plate",
+      "kind": "item",
+      "name": {
+        "de": "Stahlträger",
+        "en": "Steel plate"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "raw-material"
+    },
+    "stone": {
+      "icon": "/images/icons/items/stone.png",
+      "id": "stone",
+      "kind": "item",
+      "name": {
+        "de": "Stein",
+        "en": "Stone"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "stone-brick": {
+      "icon": "/images/icons/items/stone-brick.png",
+      "id": "stone-brick",
+      "kind": "item",
+      "name": {
+        "de": "Ziegelstein",
+        "en": "Stone brick"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "terrain"
+    },
+    "stone-furnace": {
+      "icon": "/images/icons/items/stone-furnace.png",
+      "id": "stone-furnace",
+      "kind": "item",
+      "name": {
+        "de": "Schmelzofen",
+        "en": "Stone furnace"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "smelting-machine"
+    },
+    "stone-wall": {
+      "icon": "/images/icons/items/stone-wall.png",
+      "id": "stone-wall",
+      "kind": "item",
+      "name": {
+        "de": "Mauer",
+        "en": "Wall"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "defensive-structure"
+    },
+    "storage-chest": {
+      "icon": "/images/icons/items/storage-chest.png",
+      "id": "storage-chest",
+      "kind": "item",
+      "name": {
+        "de": "Lagerkiste",
+        "en": "Storage chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "logistic-network"
+    },
+    "storage-tank": {
+      "icon": "/images/icons/items/storage-tank.png",
+      "id": "storage-tank",
+      "kind": "item",
+      "name": {
+        "de": "Lagertank",
+        "en": "Storage tank"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "storage"
+    },
+    "submachine-gun": {
+      "icon": "/images/icons/items/submachine-gun.png",
+      "id": "submachine-gun",
+      "kind": "item",
+      "name": {
+        "de": "Maschinenpistole",
+        "en": "Submachine gun"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "substation": {
+      "icon": "/images/icons/items/substation.png",
+      "id": "substation",
+      "kind": "item",
+      "name": {
+        "de": "Umspannwerk",
+        "en": "Substation"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "energy-pipe-distribution"
+    },
+    "sulfur": {
+      "icon": "/images/icons/items/sulfur.png",
+      "id": "sulfur",
+      "kind": "item",
+      "name": {
+        "de": "Schwefel",
+        "en": "Sulfur"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-material"
+    },
+    "sulfuric-acid": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/sulfuric-acid.png",
+      "id": "sulfuric-acid",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Schwefelsäure",
+        "en": "Sulfuric acid"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "sulfuric-acid-barrel": {
+      "icon": "/images/icons/items/sulfuric-acid-barrel.png",
+      "id": "sulfuric-acid-barrel",
+      "kind": "item",
+      "name": {
+        "de": "sulfuric-acid-barrel",
+        "en": "sulfuric-acid-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "supercapacitor": {
+      "icon": "/images/icons/items/supercapacitor.png",
+      "id": "supercapacitor",
+      "kind": "item",
+      "name": {
+        "de": "Superkondensator",
+        "en": "Supercapacitor"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "fulgora-processes"
+    },
+    "superconductor": {
+      "icon": "/images/icons/items/superconductor.png",
+      "id": "superconductor",
+      "kind": "item",
+      "name": {
+        "de": "Supraleiter",
+        "en": "Superconductor"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "fulgora-processes"
+    },
+    "tank": {
+      "icon": "/images/icons/items/tank.png",
+      "id": "tank",
+      "kind": "item",
+      "name": {
+        "de": "Panzer",
+        "en": "Tank"
+      },
+      "proto_type": "item-with-entity-data",
+      "stack_size": 1,
+      "subgroup": "transport"
+    },
+    "tank-cannon": {
+      "icon": "/images/icons/items/tank-cannon.png",
+      "id": "tank-cannon",
+      "kind": "item",
+      "name": {
+        "de": "Panzerkanone",
+        "en": "Tank cannon"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "tank-flamethrower": {
+      "icon": "/images/icons/items/tank-flamethrower.png",
+      "id": "tank-flamethrower",
+      "kind": "item",
+      "name": {
+        "de": "Fahrzeug-Flammenwerfer",
+        "en": "Vehicle flamethrower"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "tank-machine-gun": {
+      "icon": "/images/icons/items/tank-machine-gun.png",
+      "id": "tank-machine-gun",
+      "kind": "item",
+      "name": {
+        "de": "Fahrzeug-Maschinengewehr",
+        "en": "Vehicle machine gun"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "tesla-ammo": {
+      "icon": "/images/icons/items/tesla-ammo.png",
+      "id": "tesla-ammo",
+      "kind": "item",
+      "name": {
+        "de": "Teslamunition",
+        "en": "Tesla ammo"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "tesla-turret": {
+      "icon": "/images/icons/items/tesla-turret.png",
+      "id": "tesla-turret",
+      "kind": "item",
+      "name": {
+        "de": "Tesla-Geschützturm",
+        "en": "Tesla turret"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "turret"
+    },
+    "teslagun": {
+      "icon": "/images/icons/items/teslagun.png",
+      "id": "teslagun",
+      "kind": "item",
+      "name": {
+        "de": "Teslagewehr",
+        "en": "Tesla gun"
+      },
+      "proto_type": "gun",
+      "stack_size": 5,
+      "subgroup": "gun"
+    },
+    "thruster": {
+      "icon": "/images/icons/items/thruster.png",
+      "id": "thruster",
+      "kind": "item",
+      "name": {
+        "de": "Triebwerk",
+        "en": "Thruster"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "space-platform"
+    },
+    "thruster-fuel": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/thruster-fuel.png",
+      "id": "thruster-fuel",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Treibstoff",
+        "en": "Thruster fuel"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "thruster-oxidizer": {
+      "default_temperature": 25,
+      "heat_capacity_kj_per_k": 0,
+      "icon": "/images/icons/fluids/thruster-oxidizer.png",
+      "id": "thruster-oxidizer",
+      "kind": "fluid",
+      "max_temperature": null,
+      "name": {
+        "de": "Oxidationsmittel",
+        "en": "Thruster oxidizer"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "toolbelt-equipment": {
+      "icon": "/images/icons/items/toolbelt-equipment.png",
+      "id": "toolbelt-equipment",
+      "kind": "item",
+      "name": {
+        "de": "Werkzeuggürtel-Ausrüstung",
+        "en": "Toolbelt equipment"
+      },
+      "proto_type": "item",
+      "stack_size": 20,
+      "subgroup": "utility-equipment"
+    },
+    "top-up-valve": {
+      "icon": "/images/icons/items/top-up-valve.png",
+      "id": "top-up-valve",
+      "kind": "item",
+      "name": {
+        "de": "Nachfüllventil",
+        "en": "Top-up valve"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "other"
+    },
+    "train-stop": {
+      "icon": "/images/icons/items/train-stop.png",
+      "id": "train-stop",
+      "kind": "item",
+      "name": {
+        "de": "Zughaltestelle",
+        "en": "Train stop"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "train-transport"
+    },
+    "transport-belt": {
+      "icon": "/images/icons/items/transport-belt.png",
+      "id": "transport-belt",
+      "kind": "item",
+      "name": {
+        "de": "Fließband",
+        "en": "Transport belt"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "belt"
+    },
+    "tree-seed": {
+      "icon": "/images/icons/items/tree-seed.png",
+      "id": "tree-seed",
+      "kind": "item",
+      "name": {
+        "de": "Baumsamen",
+        "en": "Tree seed"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "nauvis-agriculture"
+    },
+    "tungsten-carbide": {
+      "icon": "/images/icons/items/tungsten-carbide.png",
+      "id": "tungsten-carbide",
+      "kind": "item",
+      "name": {
+        "de": "Wolframkarbid",
+        "en": "Tungsten carbide"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "vulcanus-processes"
+    },
+    "tungsten-ore": {
+      "icon": "/images/icons/items/tungsten-ore.png",
+      "id": "tungsten-ore",
+      "kind": "item",
+      "name": {
+        "de": "Wolframerz",
+        "en": "Tungsten ore"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "vulcanus-processes"
+    },
+    "tungsten-plate": {
+      "icon": "/images/icons/items/tungsten-plate.png",
+      "id": "tungsten-plate",
+      "kind": "item",
+      "name": {
+        "de": "Wolframstahlträger",
+        "en": "Tungsten plate"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "vulcanus-processes"
+    },
+    "turbo-loader": {
+      "icon": "/images/icons/items/turbo-loader.png",
+      "id": "turbo-loader",
+      "kind": "item",
+      "name": {
+        "de": "Turbo-Belader",
+        "en": "Turbo loader"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "turbo-splitter": {
+      "icon": "/images/icons/items/turbo-splitter.png",
+      "id": "turbo-splitter",
+      "kind": "item",
+      "name": {
+        "de": "Turbo-Teilerfließband",
+        "en": "Turbo splitter"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "turbo-transport-belt": {
+      "icon": "/images/icons/items/turbo-transport-belt.png",
+      "id": "turbo-transport-belt",
+      "kind": "item",
+      "name": {
+        "de": "Turbo-Fließband",
+        "en": "Turbo transport belt"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "belt"
+    },
+    "turbo-underground-belt": {
+      "icon": "/images/icons/items/turbo-underground-belt.png",
+      "id": "turbo-underground-belt",
+      "kind": "item",
+      "name": {
+        "de": "Unterirdisches Turbo-Fließband",
+        "en": "Turbo underground belt"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "underground-belt": {
+      "icon": "/images/icons/items/underground-belt.png",
+      "id": "underground-belt",
+      "kind": "item",
+      "name": {
+        "de": "Unterirdisches Fließband",
+        "en": "Underground belt"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "belt"
+    },
+    "upgrade-planner": {
+      "icon": "/images/icons/items/upgrade-planner.png",
+      "id": "upgrade-planner",
+      "kind": "item",
+      "name": {
+        "de": "Upgradeplan",
+        "en": "Upgrade planner"
+      },
+      "proto_type": "upgrade-item",
+      "stack_size": 1,
+      "subgroup": "tool"
+    },
+    "uranium-235": {
+      "icon": "/images/icons/items/uranium-235.png",
+      "id": "uranium-235",
+      "kind": "item",
+      "name": {
+        "de": "Uran-235",
+        "en": "Uranium-235"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "uranium-processing"
+    },
+    "uranium-238": {
+      "icon": "/images/icons/items/uranium-238.png",
+      "id": "uranium-238",
+      "kind": "item",
+      "name": {
+        "de": "Uran-238",
+        "en": "Uranium-238"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "uranium-processing"
+    },
+    "uranium-cannon-shell": {
+      "icon": "/images/icons/items/uranium-cannon-shell.png",
+      "id": "uranium-cannon-shell",
+      "kind": "item",
+      "name": {
+        "de": "Uranversetztes Kanonengeschoss",
+        "en": "Uranium cannon shell"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "uranium-fuel-cell": {
+      "icon": "/images/icons/items/uranium-fuel-cell.png",
+      "id": "uranium-fuel-cell",
+      "kind": "item",
+      "name": {
+        "de": "Uran-Brennelement",
+        "en": "Uranium fuel cell"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "uranium-processing"
+    },
+    "uranium-ore": {
+      "icon": "/images/icons/items/uranium-ore.png",
+      "id": "uranium-ore",
+      "kind": "item",
+      "name": {
+        "de": "Uranerz",
+        "en": "Uranium ore"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "raw-resource"
+    },
+    "uranium-rounds-magazine": {
+      "icon": "/images/icons/items/uranium-rounds-magazine.png",
+      "id": "uranium-rounds-magazine",
+      "kind": "item",
+      "name": {
+        "de": "Uranversetzte Munition",
+        "en": "Uranium rounds magazine"
+      },
+      "proto_type": "ammo",
+      "stack_size": 100,
+      "subgroup": "ammo"
+    },
+    "utility-science-pack": {
+      "icon": "/images/icons/items/utility-science-pack.png",
+      "id": "utility-science-pack",
+      "kind": "item",
+      "name": {
+        "de": "Wissenschaftspaket für Zubehör",
+        "en": "Utility science pack"
+      },
+      "proto_type": "item",
+      "stack_size": 200,
+      "subgroup": "science-pack"
+    },
+    "vehicle-machine-gun": {
+      "icon": "/images/icons/items/vehicle-machine-gun.png",
+      "id": "vehicle-machine-gun",
+      "kind": "item",
+      "name": {
+        "de": "Fahrzeug-Maschinengewehr",
+        "en": "Vehicle machine gun"
+      },
+      "proto_type": "gun",
+      "stack_size": 1,
+      "subgroup": "gun"
+    },
+    "water": {
+      "default_temperature": 15,
+      "heat_capacity_kj_per_k": 2,
+      "icon": "/images/icons/fluids/water.png",
+      "id": "water",
+      "kind": "fluid",
+      "max_temperature": 100,
+      "name": {
+        "de": "Wasser",
+        "en": "Water"
+      },
+      "proto_type": "fluid",
+      "subgroup": "fluid"
+    },
+    "water-barrel": {
+      "icon": "/images/icons/items/water-barrel.png",
+      "id": "water-barrel",
+      "kind": "item",
+      "name": {
+        "de": "water-barrel",
+        "en": "water-barrel"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "barrel"
+    },
+    "wood": {
+      "icon": "/images/icons/items/wood.png",
+      "id": "wood",
+      "kind": "item",
+      "name": {
+        "de": "Holz",
+        "en": "Wood"
+      },
+      "proto_type": "item",
+      "stack_size": 100,
+      "subgroup": "raw-resource"
+    },
+    "wooden-chest": {
+      "icon": "/images/icons/items/wooden-chest.png",
+      "id": "wooden-chest",
+      "kind": "item",
+      "name": {
+        "de": "Holzkiste",
+        "en": "Wooden chest"
+      },
+      "proto_type": "item",
+      "stack_size": 50,
+      "subgroup": "storage"
+    },
+    "yumako": {
+      "icon": "/images/icons/items/yumako.png",
+      "id": "yumako",
+      "kind": "item",
+      "name": {
+        "de": "Yumako",
+        "en": "Yumako"
+      },
+      "proto_type": "capsule",
+      "stack_size": 50,
+      "subgroup": "agriculture-processes"
+    },
+    "yumako-mash": {
+      "icon": "/images/icons/items/yumako-mash.png",
+      "id": "yumako-mash",
+      "kind": "item",
+      "name": {
+        "de": "Yumako-Brei",
+        "en": "Yumako mash"
+      },
+      "proto_type": "capsule",
+      "stack_size": 100,
+      "subgroup": "agriculture-products"
+    },
+    "yumako-seed": {
+      "icon": "/images/icons/items/yumako-seed.png",
+      "id": "yumako-seed",
+      "kind": "item",
+      "name": {
+        "de": "Yumako-Samen",
+        "en": "Yumako seed"
+      },
+      "proto_type": "item",
+      "stack_size": 10,
+      "subgroup": "agriculture-processes"
+    }
+  }
+}

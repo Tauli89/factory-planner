@@ -1,0 +1,94 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "quality": {
+    "epic": {
+      "color": [
+        137,
+        0,
+        178
+      ],
+      "id": "epic",
+      "level": 3,
+      "name": {
+        "de": "Episch",
+        "en": "Epic"
+      },
+      "next": "legendary",
+      "next_probability": 1
+    },
+    "legendary": {
+      "color": [
+        178,
+        104,
+        0
+      ],
+      "id": "legendary",
+      "level": 5,
+      "name": {
+        "de": "Legendär",
+        "en": "Legendary"
+      },
+      "next": null,
+      "next_probability": null
+    },
+    "normal": {
+      "color": {
+        "b": 178.5,
+        "g": 178.5,
+        "r": 178.5
+      },
+      "id": "normal",
+      "level": 0,
+      "name": {
+        "de": "Normal",
+        "en": "Normal"
+      },
+      "next": "uncommon",
+      "next_probability": 1
+    },
+    "rare": {
+      "color": [
+        25,
+        104,
+        178
+      ],
+      "id": "rare",
+      "level": 2,
+      "name": {
+        "de": "Selten",
+        "en": "Rare"
+      },
+      "next": "epic",
+      "next_probability": 1
+    },
+    "uncommon": {
+      "color": [
+        43,
+        165,
+        61
+      ],
+      "id": "uncommon",
+      "level": 1,
+      "name": {
+        "de": "Ungewöhnlich",
+        "en": "Uncommon"
+      },
+      "next": "rare",
+      "next_probability": 1
+    }
+  }
+}

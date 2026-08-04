@@ -1,0 +1,205 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "modules": {
+    "efficiency-module": {
+      "category": "efficiency",
+      "effect": {
+        "consumption": -0.3
+      },
+      "icon": "/images/icons/modules/efficiency-module.png",
+      "id": "efficiency-module",
+      "limitations": [],
+      "name": {
+        "de": "Effizienzmodul",
+        "en": "Efficiency module"
+      },
+      "tier": 1
+    },
+    "efficiency-module-2": {
+      "category": "efficiency",
+      "effect": {
+        "consumption": -0.4
+      },
+      "icon": "/images/icons/modules/efficiency-module-2.png",
+      "id": "efficiency-module-2",
+      "limitations": [],
+      "name": {
+        "de": "Effizienzmodul 2",
+        "en": "Efficiency module 2"
+      },
+      "tier": 2
+    },
+    "efficiency-module-3": {
+      "category": "efficiency",
+      "effect": {
+        "consumption": -0.5
+      },
+      "icon": "/images/icons/modules/efficiency-module-3.png",
+      "id": "efficiency-module-3",
+      "limitations": [],
+      "name": {
+        "de": "Effizienzmodul 3",
+        "en": "Efficiency module 3"
+      },
+      "tier": 3
+    },
+    "productivity-module": {
+      "category": "productivity",
+      "effect": {
+        "consumption": 0.4,
+        "pollution": 0.05,
+        "productivity": 0.04,
+        "speed": -0.05
+      },
+      "icon": "/images/icons/modules/productivity-module.png",
+      "id": "productivity-module",
+      "limitations": [],
+      "name": {
+        "de": "Produktivitätsmodul",
+        "en": "Productivity module"
+      },
+      "tier": 1
+    },
+    "productivity-module-2": {
+      "category": "productivity",
+      "effect": {
+        "consumption": 0.6,
+        "pollution": 0.07,
+        "productivity": 0.06,
+        "speed": -0.1
+      },
+      "icon": "/images/icons/modules/productivity-module-2.png",
+      "id": "productivity-module-2",
+      "limitations": [],
+      "name": {
+        "de": "Produktivitätsmodul 2",
+        "en": "Productivity module 2"
+      },
+      "tier": 2
+    },
+    "productivity-module-3": {
+      "category": "productivity",
+      "effect": {
+        "consumption": 0.8,
+        "pollution": 0.1,
+        "productivity": 0.1,
+        "speed": -0.15
+      },
+      "icon": "/images/icons/modules/productivity-module-3.png",
+      "id": "productivity-module-3",
+      "limitations": [],
+      "name": {
+        "de": "Produktivitätsmodul 3",
+        "en": "Productivity module 3"
+      },
+      "tier": 3
+    },
+    "quality-module": {
+      "category": "quality",
+      "effect": {
+        "quality": 0.01,
+        "speed": -0.05
+      },
+      "icon": "/images/icons/modules/quality-module.png",
+      "id": "quality-module",
+      "limitations": [],
+      "name": {
+        "de": "Qualitätsmodul",
+        "en": "Quality module"
+      },
+      "tier": 1
+    },
+    "quality-module-2": {
+      "category": "quality",
+      "effect": {
+        "quality": 0.02,
+        "speed": -0.05
+      },
+      "icon": "/images/icons/modules/quality-module-2.png",
+      "id": "quality-module-2",
+      "limitations": [],
+      "name": {
+        "de": "Qualitätsmodul 2",
+        "en": "Quality module 2"
+      },
+      "tier": 2
+    },
+    "quality-module-3": {
+      "category": "quality",
+      "effect": {
+        "quality": 0.025,
+        "speed": -0.05
+      },
+      "icon": "/images/icons/modules/quality-module-3.png",
+      "id": "quality-module-3",
+      "limitations": [],
+      "name": {
+        "de": "Qualitätsmodul 3",
+        "en": "Quality module 3"
+      },
+      "tier": 3
+    },
+    "speed-module": {
+      "category": "speed",
+      "effect": {
+        "consumption": 0.5,
+        "quality": -0.01,
+        "speed": 0.2
+      },
+      "icon": "/images/icons/modules/speed-module.png",
+      "id": "speed-module",
+      "limitations": [],
+      "name": {
+        "de": "Tempomodul",
+        "en": "Speed module"
+      },
+      "tier": 1
+    },
+    "speed-module-2": {
+      "category": "speed",
+      "effect": {
+        "consumption": 0.6,
+        "quality": -0.015,
+        "speed": 0.3
+      },
+      "icon": "/images/icons/modules/speed-module-2.png",
+      "id": "speed-module-2",
+      "limitations": [],
+      "name": {
+        "de": "Tempomodul 2",
+        "en": "Speed module 2"
+      },
+      "tier": 2
+    },
+    "speed-module-3": {
+      "category": "speed",
+      "effect": {
+        "consumption": 0.7,
+        "quality": -0.025,
+        "speed": 0.5
+      },
+      "icon": "/images/icons/modules/speed-module-3.png",
+      "id": "speed-module-3",
+      "limitations": [],
+      "name": {
+        "de": "Tempomodul 3",
+        "en": "Speed module 3"
+      },
+      "tier": 3
+    }
+  }
+}

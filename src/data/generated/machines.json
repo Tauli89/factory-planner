@@ -1,0 +1,526 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "machines": {
+    "assembling-machine-1": {
+      "allowed_effects": [
+        "speed",
+        "consumption",
+        "pollution"
+      ],
+      "crafting_categories": [
+        "crafting",
+        "advanced-crafting"
+      ],
+      "crafting_speed": 0.5,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 4
+      },
+      "energy_usage_kw": 75,
+      "icon": "/images/icons/machines/assembling-machine-1.png",
+      "id": "assembling-machine-1",
+      "module_slots": 0,
+      "name": {
+        "de": "Montagemaschine 1",
+        "en": "Assembling machine 1"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "assembling-machine-2": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "crafting",
+        "advanced-crafting",
+        "crafting-with-fluid"
+      ],
+      "crafting_speed": 0.75,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 3
+      },
+      "energy_usage_kw": 150,
+      "icon": "/images/icons/machines/assembling-machine-2.png",
+      "id": "assembling-machine-2",
+      "module_slots": 2,
+      "name": {
+        "de": "Montagemaschine 2",
+        "en": "Assembling machine 2"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "assembling-machine-3": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "crafting",
+        "advanced-crafting",
+        "crafting-with-fluid"
+      ],
+      "crafting_speed": 1.25,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 2
+      },
+      "energy_usage_kw": 375,
+      "icon": "/images/icons/machines/assembling-machine-3.png",
+      "id": "assembling-machine-3",
+      "module_slots": 4,
+      "name": {
+        "de": "Montagemaschine 3",
+        "en": "Assembling machine 3"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "big-mining-drill": {
+      "allowed_effects": [],
+      "crafting_categories": [],
+      "crafting_speed": 2.5,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 40
+      },
+      "energy_usage_kw": 300,
+      "icon": "/images/icons/machines/big-mining-drill.png",
+      "id": "big-mining-drill",
+      "module_slots": 4,
+      "name": {
+        "de": "Großer Erzförderer",
+        "en": "Big mining drill"
+      },
+      "proto_type": "mining-drill"
+    },
+    "biochamber": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "organic"
+      ],
+      "crafting_speed": 2,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": -1
+      },
+      "energy_usage_kw": 500,
+      "icon": "/images/icons/machines/biochamber.png",
+      "id": "biochamber",
+      "module_slots": 4,
+      "name": {
+        "de": "Biokammer",
+        "en": "Biochamber"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "burner-mining-drill": {
+      "allowed_effects": {},
+      "crafting_categories": [],
+      "crafting_speed": 0.25,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 12
+      },
+      "energy_usage_kw": 150,
+      "icon": "/images/icons/machines/burner-mining-drill.png",
+      "id": "burner-mining-drill",
+      "module_slots": 0,
+      "name": {
+        "de": "Befeuerter Erzförderer",
+        "en": "Burner mining drill"
+      },
+      "proto_type": "mining-drill"
+    },
+    "captive-biter-spawner": {
+      "allowed_effects": {},
+      "crafting_categories": [
+        "captive-spawner-process"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": -1
+      },
+      "energy_usage_kw": 100,
+      "icon": "/images/icons/machines/captive-biter-spawner.png",
+      "id": "captive-biter-spawner",
+      "module_slots": 0,
+      "name": {
+        "de": "Gefangenes Beißernest",
+        "en": "Captive biter spawner"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "centrifuge": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "centrifuging"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 4
+      },
+      "energy_usage_kw": 350,
+      "icon": "/images/icons/machines/centrifuge.png",
+      "id": "centrifuge",
+      "module_slots": 2,
+      "name": {
+        "de": "Zentrifuge",
+        "en": "Centrifuge"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "chemical-plant": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "chemistry"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 4
+      },
+      "energy_usage_kw": 210,
+      "icon": "/images/icons/machines/chemical-plant.png",
+      "id": "chemical-plant",
+      "module_slots": 3,
+      "name": {
+        "de": "Chemiefabrik",
+        "en": "Chemical plant"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "crusher": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "crushing"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 1
+      },
+      "energy_usage_kw": 540,
+      "icon": "/images/icons/machines/crusher.png",
+      "id": "crusher",
+      "module_slots": 2,
+      "name": {
+        "de": "Zerkleinerer",
+        "en": "Crusher"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "cryogenic-plant": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "cryogenics"
+      ],
+      "crafting_speed": 2,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 6
+      },
+      "energy_usage_kw": 1500,
+      "icon": "/images/icons/machines/cryogenic-plant.png",
+      "id": "cryogenic-plant",
+      "module_slots": 8,
+      "name": {
+        "de": "Tieftemperaturanlage",
+        "en": "Cryogenic plant"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "electric-furnace": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "smelting"
+      ],
+      "crafting_speed": 2,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 1
+      },
+      "energy_usage_kw": 180,
+      "icon": "/images/icons/machines/electric-furnace.png",
+      "id": "electric-furnace",
+      "module_slots": 2,
+      "name": {
+        "de": "Lichtbogenofen",
+        "en": "Electric furnace"
+      },
+      "proto_type": "furnace"
+    },
+    "electric-mining-drill": {
+      "allowed_effects": [],
+      "crafting_categories": [],
+      "crafting_speed": 0.5,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 10
+      },
+      "energy_usage_kw": 90,
+      "icon": "/images/icons/machines/electric-mining-drill.png",
+      "id": "electric-mining-drill",
+      "module_slots": 3,
+      "name": {
+        "de": "Elektrischer Erzförderer",
+        "en": "Electric mining drill"
+      },
+      "proto_type": "mining-drill"
+    },
+    "electromagnetic-plant": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "electromagnetics"
+      ],
+      "crafting_speed": 2,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 4
+      },
+      "energy_usage_kw": 2000,
+      "icon": "/images/icons/machines/electromagnetic-plant.png",
+      "id": "electromagnetic-plant",
+      "module_slots": 5,
+      "name": {
+        "de": "Elektromagnetische Fabrik",
+        "en": "Electromagnetic plant"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "foundry": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "metallurgy"
+      ],
+      "crafting_speed": 4,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 6
+      },
+      "energy_usage_kw": 2500,
+      "icon": "/images/icons/machines/foundry.png",
+      "id": "foundry",
+      "module_slots": 4,
+      "name": {
+        "de": "Gießerei",
+        "en": "Foundry"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "oil-refinery": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution"
+      ],
+      "crafting_categories": [
+        "oil-processing"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 6
+      },
+      "energy_usage_kw": 420,
+      "icon": "/images/icons/machines/oil-refinery.png",
+      "id": "oil-refinery",
+      "module_slots": 3,
+      "name": {
+        "de": "Ölraffinerie",
+        "en": "Oil refinery"
+      },
+      "proto_type": "assembling-machine"
+    },
+    "pumpjack": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution"
+      ],
+      "crafting_categories": [],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 10
+      },
+      "energy_usage_kw": 90,
+      "icon": "/images/icons/machines/pumpjack.png",
+      "id": "pumpjack",
+      "module_slots": 2,
+      "name": {
+        "de": "Förderpumpe",
+        "en": "Pumpjack"
+      },
+      "proto_type": "mining-drill"
+    },
+    "recycler": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "pollution",
+        "quality"
+      ],
+      "crafting_categories": [
+        "recycling"
+      ],
+      "crafting_speed": 0.5,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 2
+      },
+      "energy_usage_kw": 180,
+      "icon": "/images/icons/machines/recycler.png",
+      "id": "recycler",
+      "module_slots": 4,
+      "name": {
+        "de": "recycler",
+        "en": "recycler"
+      },
+      "proto_type": "furnace"
+    },
+    "rocket-silo": {
+      "allowed_effects": [
+        "consumption",
+        "speed",
+        "productivity",
+        "pollution"
+      ],
+      "crafting_categories": [
+        "rocket-building"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {},
+      "energy_usage_kw": 250,
+      "icon": "/images/icons/machines/rocket-silo.png",
+      "id": "rocket-silo",
+      "module_slots": 4,
+      "name": {
+        "de": "Raketensilo",
+        "en": "Rocket silo"
+      },
+      "proto_type": "rocket-silo"
+    },
+    "steel-furnace": {
+      "allowed_effects": [
+        "speed",
+        "consumption",
+        "pollution"
+      ],
+      "crafting_categories": [
+        "smelting"
+      ],
+      "crafting_speed": 2,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 4
+      },
+      "energy_usage_kw": 90,
+      "icon": "/images/icons/machines/steel-furnace.png",
+      "id": "steel-furnace",
+      "module_slots": 0,
+      "name": {
+        "de": "Hochofen",
+        "en": "Steel furnace"
+      },
+      "proto_type": "furnace"
+    },
+    "stone-furnace": {
+      "allowed_effects": [
+        "speed",
+        "consumption",
+        "pollution"
+      ],
+      "crafting_categories": [
+        "smelting"
+      ],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {
+        "pollution": 2
+      },
+      "energy_usage_kw": 90,
+      "icon": "/images/icons/machines/stone-furnace.png",
+      "id": "stone-furnace",
+      "module_slots": 0,
+      "name": {
+        "de": "Schmelzofen",
+        "en": "Stone furnace"
+      },
+      "proto_type": "furnace"
+    }
+  }
+}

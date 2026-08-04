@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "technologies": 277
+    }
+  },
+  "energy_sources": {
+    "solar-panel": {
+      "icon": "/images/icons/items/solar-panel.png",
+      "id": "solar-panel",
+      "max_power_kw": 60,
+      "name": {
+        "de": "Solarpanel",
+        "en": "Solar panel"
+      },
+      "type": "solar"
+    },
+    "steam-engine": {
+      "fluid_usage_per_tick": 0.5,
+      "icon": "/images/icons/items/steam-engine.png",
+      "id": "steam-engine",
+      "max_power_kw": 900,
+      "maximum_temperature": 165,
+      "name": {
+        "de": "Dampfmaschine",
+        "en": "Steam engine"
+      },
+      "type": "generator"
+    },
+    "steam-turbine": {
+      "fluid_usage_per_tick": 1,
+      "icon": "/images/icons/items/steam-turbine.png",
+      "id": "steam-turbine",
+      "max_power_kw": 5820,
+      "maximum_temperature": 500,
+      "name": {
+        "de": "Dampfturbine",
+        "en": "Steam turbine"
+      },
+      "type": "generator"
+    }
+  }
+}
