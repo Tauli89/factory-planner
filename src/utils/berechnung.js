@@ -16,15 +16,16 @@ export const BEACON_MODUL_EFFEKTE = {
 };
 
 const MASCHINENGESCHWINDIGKEIT = {
+  [MASCHINEN.BERGBAU]:      0.5,  // electric-mining-drill (2.1 dump: mining_speed 0.5)
   [MASCHINEN.ASSEMBLER]:    0.75, // assembling-machine-2
   [MASCHINEN.SCHMELZOFEN]:  2.0,  // electric-furnace
   [MASCHINEN.CHEMIEANLAGE]: 1.0,  // chemical-plant
   [MASCHINEN.OELRAFFINERIE]:1.0,  // oil-refinery
   [MASCHINEN.ZENTRIFUGE]:   1.0,  // centrifuge
-  [MASCHINEN.HOCHOFEN]:     4.0,  // foundry (gamedata: 4.0, was 2.0)
+  [MASCHINEN.HOCHOFEN]:     4.0,  // foundry
   [MASCHINEN.EM_ANLAGE]:    2.0,  // electromagnetic-plant
-  [MASCHINEN.BIOKAMMER]:    2.0,  // biochamber (gamedata: 2.0, was 1.0)
-  [MASCHINEN.KRYOGENANLAGE]:2.0,  // cryogenic-plant (gamedata: 2.0, was 1.0)
+  [MASCHINEN.BIOKAMMER]:    2.0,  // biochamber
+  [MASCHINEN.KRYOGENANLAGE]:2.0,  // cryogenic-plant
   [MASCHINEN.RECYCLER]:     0.5,  // recycler
   [MASCHINEN.RAUMPLATTFORM]:1.0,  // space-platform-hub
   [MASCHINEN.CRUSHER]:      1.0,  // crusher

@@ -1,29 +1,29 @@
 import { MASCHINEN } from './recipes';
 
-// Factorio 2.0 + Space Age module stats
-// speedBonus:     multiplicative factor per module (stacked additively per machine)
-// produktivitaet: output bonus per module (stacked additively)
-// qualityBonus:   quality upgrade chance per module (stacked additively)
+// Factorio 2.1 module stats (Werte 1:1 aus data-raw-dump.json übernommen)
+// speedBonus:     speed effect per module (stacked additively per machine)
+// produktivitaet: productivity effect per module (stacked additively)
+// qualityBonus:   quality upgrade chance per module (stacked additively; kann negativ sein)
 // energyBonus:    energy consumption change per module (e.g. +0.50 = +50%)
 export const MODULE_TYPEN = [
-  { id: 'keins',              name: 'Kein Modul',              nameEn: 'No Module',              speedBonus:  0,     produktivitaet: 0,    qualityBonus: 0,     energyBonus:  0     },
+  { id: 'keins',              name: 'Kein Modul',              nameEn: 'No Module',              speedBonus:  0,     produktivitaet: 0,    qualityBonus:  0,      energyBonus:  0     },
 
-  { id: 'geschwindigkeit-1',  name: 'Geschwindigkeitsmodul',   nameEn: 'Speed Module',           speedBonus:  0.20,  produktivitaet: 0,    qualityBonus: 0,     energyBonus:  0.50  },
-  { id: 'geschwindigkeit-2',  name: 'Geschwindigkeitsmodul 2', nameEn: 'Speed Module 2',         speedBonus:  0.30,  produktivitaet: 0,    qualityBonus: 0,     energyBonus:  0.60  },
-  { id: 'geschwindigkeit-3',  name: 'Geschwindigkeitsmodul 3', nameEn: 'Speed Module 3',         speedBonus:  0.50,  produktivitaet: 0,    qualityBonus: 0,     energyBonus:  0.70  },
+  { id: 'geschwindigkeit-1',  name: 'Geschwindigkeitsmodul',   nameEn: 'Speed Module',           speedBonus:  0.20,  produktivitaet: 0,    qualityBonus: -0.010,  energyBonus:  0.50  },
+  { id: 'geschwindigkeit-2',  name: 'Geschwindigkeitsmodul 2', nameEn: 'Speed Module 2',         speedBonus:  0.30,  produktivitaet: 0,    qualityBonus: -0.015,  energyBonus:  0.60  },
+  { id: 'geschwindigkeit-3',  name: 'Geschwindigkeitsmodul 3', nameEn: 'Speed Module 3',         speedBonus:  0.50,  produktivitaet: 0,    qualityBonus: -0.025,  energyBonus:  0.70  },
 
-  { id: 'produktivitaet-1',   name: 'Produktivitätsmodul',    nameEn: 'Productivity Module',    speedBonus: -0.05,  produktivitaet: 0.04, qualityBonus: 0,     energyBonus:  0.40  },
-  { id: 'produktivitaet-2',   name: 'Produktivitätsmodul 2',  nameEn: 'Productivity Module 2',  speedBonus: -0.10,  produktivitaet: 0.06, qualityBonus: 0,     energyBonus:  0.60  },
-  { id: 'produktivitaet-3',   name: 'Produktivitätsmodul 3',  nameEn: 'Productivity Module 3',  speedBonus: -0.15,  produktivitaet: 0.10, qualityBonus: 0,     energyBonus:  0.80  },
+  { id: 'produktivitaet-1',   name: 'Produktivitätsmodul',    nameEn: 'Productivity Module',    speedBonus: -0.05,  produktivitaet: 0.04, qualityBonus:  0,      energyBonus:  0.40  },
+  { id: 'produktivitaet-2',   name: 'Produktivitätsmodul 2',  nameEn: 'Productivity Module 2',  speedBonus: -0.10,  produktivitaet: 0.06, qualityBonus:  0,      energyBonus:  0.60  },
+  { id: 'produktivitaet-3',   name: 'Produktivitätsmodul 3',  nameEn: 'Productivity Module 3',  speedBonus: -0.15,  produktivitaet: 0.10, qualityBonus:  0,      energyBonus:  0.80  },
 
-  { id: 'effizienz-1',        name: 'Effizienzmodul',         nameEn: 'Efficiency Module',      speedBonus:  0,     produktivitaet: 0,    qualityBonus: 0,     energyBonus: -0.30  },
-  { id: 'effizienz-2',        name: 'Effizienzmodul 2',       nameEn: 'Efficiency Module 2',    speedBonus:  0,     produktivitaet: 0,    qualityBonus: 0,     energyBonus: -0.40  },
-  { id: 'effizienz-3',        name: 'Effizienzmodul 3',       nameEn: 'Efficiency Module 3',    speedBonus:  0,     produktivitaet: 0,    qualityBonus: 0,     energyBonus: -0.50  },
+  { id: 'effizienz-1',        name: 'Effizienzmodul',         nameEn: 'Efficiency Module',      speedBonus:  0,     produktivitaet: 0,    qualityBonus:  0,      energyBonus: -0.30  },
+  { id: 'effizienz-2',        name: 'Effizienzmodul 2',       nameEn: 'Efficiency Module 2',    speedBonus:  0,     produktivitaet: 0,    qualityBonus:  0,      energyBonus: -0.40  },
+  { id: 'effizienz-3',        name: 'Effizienzmodul 3',       nameEn: 'Efficiency Module 3',    speedBonus:  0,     produktivitaet: 0,    qualityBonus:  0,      energyBonus: -0.50  },
 
-  // [SA] Qualitätsmodule – Space Age
-  { id: 'qualitaet-1',        name: 'Qualitätsmodul',         nameEn: 'Quality Module',         speedBonus: -0.05,  produktivitaet: 0,    qualityBonus: 0.10,  energyBonus:  0.25  },
-  { id: 'qualitaet-2',        name: 'Qualitätsmodul 2',       nameEn: 'Quality Module 2',       speedBonus: -0.05,  produktivitaet: 0,    qualityBonus: 0.20,  energyBonus:  0.35  },
-  { id: 'qualitaet-3',        name: 'Qualitätsmodul 3',       nameEn: 'Quality Module 3',       speedBonus: -0.05,  produktivitaet: 0,    qualityBonus: 0.25,  energyBonus:  0.45  },
+  // [SA] Qualitätsmodule – 2.1 Werte 0.010 / 0.020 / 0.025 (vorher x10 zu hoch), consumption 0
+  { id: 'qualitaet-1',        name: 'Qualitätsmodul',         nameEn: 'Quality Module',         speedBonus: -0.05,  produktivitaet: 0,    qualityBonus:  0.010,  energyBonus:  0     },
+  { id: 'qualitaet-2',        name: 'Qualitätsmodul 2',       nameEn: 'Quality Module 2',       speedBonus: -0.05,  produktivitaet: 0,    qualityBonus:  0.020,  energyBonus:  0     },
+  { id: 'qualitaet-3',        name: 'Qualitätsmodul 3',       nameEn: 'Quality Module 3',       speedBonus: -0.05,  produktivitaet: 0,    qualityBonus:  0.025,  energyBonus:  0     },
 ];
 
 export const MODULE_MAP = Object.fromEntries(MODULE_TYPEN.map(m => [m.id, m]));

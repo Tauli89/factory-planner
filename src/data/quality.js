@@ -1,15 +1,19 @@
 /**
- * Factorio Space Age – Quality System
- * Quelle: wiki.factorio.com/Quality
+ * Factorio 2.1 Space Age – Quality System
+ * Quelle: data-raw-dump.json (Quality-Prototypen: next_probability = 1)
  *
  * Maschinen höherer Qualität haben:
  *   - Höhere Basisgeschwindigkeit (maschinenMulti)
  *   - Multiplikator für Qualitätsmodule (qualityModulMulti)
  *
- * Wahrscheinlichkeitsmodell:
- *   P(genau Tier T) = q^T * (1-q)  für T < 4
- *   P(Tier 4 = Legendary)          = q^4
- *   wobei q = Gesamt-Qualitätschance (Modulboni × Maschinenqualitäts-Multiplikator)
+ * Wahrscheinlichkeitsmodell (Factorio 2.1, next_probability=1 → 10% Weiter-Roll):
+ *   P(Tier 0 = normal)  = 1 - q
+ *   P(Tier k, k=1..3)   = q * 0.9 * 0.1^(k-1)
+ *   P(Tier 4 = legendary) = q * 0.001
+ *   wobei q = Gesamt-Qualitätschance (Summe Modulboni × qualityModulMulti der Maschine, geclampt 0..1).
+ *
+ * Kontrolle: 4× Quality-Modul-3 in Normal-Maschine → q = 4 * 0.025 * 1.0 = 0.10
+ *   → P(normal/uncommon/rare/epic/legendary) = 90 / 9 / 0.9 / 0.09 / 0.01 %
  */
 
 export const QUALITAETEN = [
@@ -75,12 +79,13 @@ export const QUALITAETEN_MAP = Object.fromEntries(QUALITAETEN.map(q => [q.id, q]
 /**
  * Gibt die Wahrscheinlichkeit zurück, bei einem Crafting-Vorgang genau Qualitätsstufe
  * `tierIndex` (0=Normal … 4=Legendary) zu erhalten.
+ * Factorio 2.1: Verteilung mit next_probability=1 (10% Weiter-Roll je Stufe).
  */
 export function qualityWahrscheinlichkeit(gesamtChance, tierIndex) {
-  if (tierIndex === 0) return 1;
-  const q = Math.min(Math.max(gesamtChance, 0), 0.9999);
-  if (tierIndex >= 4) return Math.pow(q, 4);
-  return Math.pow(q, tierIndex) * (1 - q);
+  const q = Math.min(Math.max(gesamtChance, 0), 1);
+  if (tierIndex <= 0) return 1 - q;
+  if (tierIndex >= 4) return q * 0.001;
+  return q * 0.9 * Math.pow(0.1, tierIndex - 1);
 }
 
 /**

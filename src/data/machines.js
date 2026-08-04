@@ -46,48 +46,49 @@ export const MASCHINEN_DETAIL_NAME = {
 };
 
 // ---------------------------------------------------------------------------
-// Verschmutzung pro Maschinen-Typ in Einheiten/Minute (Vanilla 2.0-Werte)
-// Quelle: wiki.factorio.com/Pollution  (verified April 2026)
-// Für ASSEMBLER gilt der Montageautomat 2 als Standard (3.6/min).
-// Space-Age-Maschinen ohne Verbrennung (Kryogen, Crusher) emittieren 0.
+// Verschmutzung pro Maschinen-Typ in Einheiten/Minute
+// Quelle: data-raw-dump.json aus Factorio 2.1.12 (energy_source.emissions_per_minute.pollution)
+// Für ASSEMBLER gilt der Montageautomat 2 als Standard.
+// Biokammer emittiert NEGATIV (saugt Pollution ab).
 // ---------------------------------------------------------------------------
 export const MASCHINEN_VERSCHMUTZUNG = {
-  [MASCHINEN.ASSEMBLER]:      3.6,  // Montageautomat 2
-  [MASCHINEN.SCHMELZOFEN]:    1.0,  // Elektrischer Ofen
-  [MASCHINEN.CHEMIEANLAGE]:   4.0,  // Chemieanlage
+  [MASCHINEN.ASSEMBLER]:      3.0,  // Montagemaschine 2
+  [MASCHINEN.SCHMELZOFEN]:    1.0,  // Lichtbogenofen (Electric Furnace)
+  [MASCHINEN.CHEMIEANLAGE]:   4.0,  // Chemiefabrik
   [MASCHINEN.OELRAFFINERIE]:  6.0,  // Ölraffinerie
   [MASCHINEN.ZENTRIFUGE]:     4.0,  // Zentrifuge
-  [MASCHINEN.BERGBAU]:       10.0,  // Elektrischer Bergbaubohrer
-  [MASCHINEN.HOCHOFEN]:      20.0,  // Hochofen [SA]
-  [MASCHINEN.EM_ANLAGE]:      2.0,  // Elektromagnetische Anlage [SA]
-  [MASCHINEN.BIOKAMMER]:      4.0,  // Biokammer [SA]
-  [MASCHINEN.KRYOGENANLAGE]:  0.0,  // Kryogenanlage [SA] — kein Ausstoß
+  [MASCHINEN.BERGBAU]:       10.0,  // Elektrischer Erzförderer
+  [MASCHINEN.HOCHOFEN]:       6.0,  // Gießerei (Foundry) [SA]
+  [MASCHINEN.EM_ANLAGE]:      4.0,  // Elektromagnetische Fabrik [SA]
+  [MASCHINEN.BIOKAMMER]:     -1.0,  // Biokammer [SA] — saugt Pollution AB
+  [MASCHINEN.KRYOGENANLAGE]:  6.0,  // Tieftemperaturanlage [SA]
   [MASCHINEN.RECYCLER]:       2.0,  // Recycler [SA]
-  [MASCHINEN.RAUMPLATTFORM]:  0.0,  // Raumplattform-Hub — im Weltraum
-  [MASCHINEN.CRUSHER]:        0.0,  // Asteroid-Zerkleinerer [SA] — kein Ausstoß
+  [MASCHINEN.RAUMPLATTFORM]:  0.0,  // Raumplattform-Zentrale — im Weltraum
+  [MASCHINEN.CRUSHER]:        1.0,  // Zerkleinerer [SA]
 };
 
 // Pollution für konkrete Maschinen-IDs (relevant bei Maschinenauswahl-Override)
+// 1:1 aus data-raw-dump.json (energy_source.emissions_per_minute.pollution)
 export const MACHINE_ID_VERSCHMUTZUNG = {
-  'assembling-machine-1':    2.4,
-  'assembling-machine-2':    3.6,
-  'assembling-machine-3':    1.8,
-  'stone-furnace':           4.0,
+  'assembling-machine-1':    4.0,
+  'assembling-machine-2':    3.0,
+  'assembling-machine-3':    2.0,
+  'stone-furnace':           2.0,
   'steel-furnace':           4.0,
   'electric-furnace':        1.0,
   'chemical-plant':          4.0,
   'oil-refinery':            6.0,
   'centrifuge':              4.0,
   'electric-mining-drill':  10.0,
-  'burner-mining-drill':    20.0,
+  'burner-mining-drill':    12.0,
   'pumpjack':               10.0,
-  'rocket-silo':            10.0,
-  'foundry':                20.0,
-  'electromagnetic-plant':   2.0,
-  'biochamber':              4.0,
-  'cryogenic-plant':         0.0,
+  'rocket-silo':             0.0, // kein energy_source.emissions in 2.1
+  'foundry':                 6.0,
+  'electromagnetic-plant':   4.0,
+  'biochamber':             -1.0,
+  'cryogenic-plant':         6.0,
   'recycler':                2.0,
-  'crusher':                 0.0,
+  'crusher':                 1.0,
   'big-mining-drill':       40.0,
 };
 
