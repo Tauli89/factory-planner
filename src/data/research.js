@@ -1,7 +1,7 @@
 /**
  * Factorio Technologie-Datenbank – generiert aus gamedata.json (271 Technologien)
  */
-import gamedata from './gamedata.json';
+import gamedata from './gamedata.json' with { type: 'json' };
 
 // ── Science pack item ID → kurzer Display-Key ─────────────────────────────────
 const PACK_ID_TO_KEY = {

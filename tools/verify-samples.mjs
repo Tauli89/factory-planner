@@ -16,6 +16,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { TECH, TECH_LAYOUT, LEVEL_GRUPPE_VON_TECH, zaehleTechStats } from '../src/data/research.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const gd = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src/data/gamedata.json'), 'utf8'));
@@ -188,10 +189,68 @@ console.log(`  ↳ EC-Rate der Assembler unverändert 1/sec (Prod erhöht Output
 console.log(`     nicht Zyklen/sec).`);
 line();
 
+// ═══════════════════════ Stichprobe 4: Tech-Zähl-Invariante ═══════════════════
+line();
+console.log('STICHPROBE 4 — zaehleTechStats: einzige Zählquelle für Header-Badge,');
+console.log('  Baum-Toolbar und Filterleiste. Jede Änderung an dieser Funktion muss');
+console.log('  in ALLEN drei Anzeigen ankommen.');
+line();
+
+function assertEq(label, actual, expected) {
+  const ok = actual === expected;
+  if (!ok) failures.push(`${label}: expected ${expected}, got ${actual}`);
+  return ok;
+}
+
+// Anti-Regressions-Grep: keine Datei außer research.js darf noch eine eigene
+// Filter-Zählung auf erforscht ausführen (IMMER_ERFORSCHT_IDS / IMMER_SICHTBAR
+// waren die zwei Kopien, die auseinandergelaufen sind).
+const CONSUMERS = ['src/App.jsx', 'src/components/ForschungsBaum.jsx', 'src/components/ForschungsGrid.jsx'];
+for (const rel of CONSUMERS) {
+  const src = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+  const importsFn = /zaehleTechStats\b/.test(src);
+  const eigeneFilterCopie = /IMMER_ERFORSCHT_IDS|IMMER_SICHTBAR/.test(src);
+  const eigenerLengthFilter = /\[\.\.\.erforscht\]\.filter/.test(src);
+  const ok = importsFn && !eigeneFilterCopie && !eigenerLengthFilter;
+  console.log(`  ${rel.padEnd(42)} zaehleTechStats:${importsFn ? '✓' : '✗'}  eigene-copy:${eigeneFilterCopie ? '✗' : '✓'}  ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push(`${rel}: Konsument darf nur zaehleTechStats nutzen (keine Ad-hoc-Zählung)`);
+}
+
+// Numerische Invariante: verfuegbar + erforscht + gesperrt === gesamt
+console.log();
+console.log('  Summen-Invariante (verfuegbar + erforscht + gesperrt === gesamt):');
+for (const [label, erforschtSet, infMap] of [
+  ['leeres Set',            new Set(),                                                         new Map()],
+  ['Init (IMMER_ERFORSCHT)', new Set(['automation-science-pack', 'steam-power', 'military']), new Map()],
+  ['alle TECH-IDs',          new Set(TECH.map(t => t.id)),                                     new Map()],
+]) {
+  const s = zaehleTechStats(erforschtSet, infMap);
+  const sum = s.verfuegbar + s.erforscht + s.gesperrt;
+  const ok = assertEq(`Summe (${label})`, sum, s.gesamt);
+  console.log(`    ${label.padEnd(24)} verf=${String(s.verfuegbar).padStart(3)} erf=${String(s.erforscht).padStart(3)} gesp=${String(s.gesperrt).padStart(3)} gesamt=${s.gesamt}  ${ok ? '✓' : '✗ FAIL'}`);
+}
+
+// Level-Gruppen-Semantik: Sub-Level einer Gruppe darf erforscht-Zähler nicht
+// mehrfach hochzählen (das war die 117-vs-115-Ursache).
+console.log();
+console.log('  Level-Gruppe zählt als 1 Einheit, unabhängig vom erforschten Level:');
+const gruppe = Object.values(LEVEL_GRUPPE_VON_TECH).find(g => g.gruppe.ids.length >= 3)?.gruppe;
+if (gruppe) {
+  const nurLevel1 = zaehleTechStats(new Set([gruppe.ids[0]]), new Map());
+  const bisLevel3 = zaehleTechStats(new Set(gruppe.ids.slice(0, 3)), new Map());
+  const okLvl = assertEq(`Level-1 vs Level-3 (${gruppe.id})`, nurLevel1.erforscht, bisLevel3.erforscht);
+  console.log(`    Level 1 erforscht → erforscht=${nurLevel1.erforscht}`);
+  console.log(`    Level 3 erforscht → erforscht=${bisLevel3.erforscht}   ${okLvl ? '✓ identisch' : '✗ FAIL (Level dürfen nicht extra zählen)'}`);
+} else {
+  console.log('    (keine Level-Gruppe mit >=3 Stufen gefunden — skipped)');
+}
+
+line();
+
 if (failures.length) {
   console.error(`\nFAILED (${failures.length} assertion${failures.length > 1 ? 's' : ''}):`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Quality-Invarianten bestanden.');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech-Zählung).');
 }

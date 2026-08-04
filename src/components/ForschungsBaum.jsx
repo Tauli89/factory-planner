@@ -12,12 +12,14 @@ import {
 import {
   TECH,
   TECH_MAP,
+  TECH_LAYOUT,
   PRESETS,
   LEVEL_GRUPPE_VON_TECH,
   LEVEL_GRUPPE_NICHT_ERSTE,
   KATEGORIEN,
   TECH_KATEGORIEN,
   PACK_META,
+  zaehleTechStats,
 } from '../data/research';
 import gamedata from '../data/gamedata.json';
 import Icon from './Icon';
@@ -52,7 +54,9 @@ class BaumFehlerGrenze extends Component {
   }
 }
 
-const IMMER_SICHTBAR = new Set(['automation-science-pack', 'steam-power', 'military']);
+// Die frühere Ad-hoc-Zählung mit lokaler Ausschlussliste wurde entfernt —
+// die Anzeigezählung nutzt jetzt zaehleTechStats aus data/research.js,
+// damit Header-Badge, Filterleiste und Baum-Toolbar dieselbe Zahl zeigen.
 
 // ── Layout-Konstanten ─────────────────────────────────────────────────────────
 const KARTE_B     = 240;
@@ -75,13 +79,7 @@ const PACK_KEY_TO_ITEM_ID = {
   promethium: 'promethium-science-pack',
 };
 
-const _TECH_MIT_NACHFOLGER = new Set(TECH.flatMap(t => t.prerequisites));
-
-// Nicht-erste Gruppen-Mitglieder und Orphans ausblenden
-const TECH_LAYOUT = TECH.filter(t =>
-  !LEVEL_GRUPPE_NICHT_ERSTE.has(t.id) &&
-  (t.prerequisites.length > 0 || _TECH_MIT_NACHFOLGER.has(t.id))
-);
+// TECH_LAYOUT wird aus data/research.js importiert (einzige Quelle).
 const TECH_LAYOUT_MAP = Object.fromEntries(TECH_LAYOUT.map(t => [t.id, t]));
 
 // Statische Topologie für ELK — nach Factorio-Deklarationsreihenfolge sortiert
@@ -794,26 +792,14 @@ export default function ForschungsBaum() {
     pfadPlanModus, handlePfadKlick,
   ]);
 
-  // Summe aller Stufen: Level-Gruppen zählen als aktuellesLevel, reguläre Techs als 0 oder 1
-  const anzahlErforscht = useMemo(() => {
-    let summe = 0;
-    for (const tech of TECH_LAYOUT) {
-      if (IMMER_SICHTBAR.has(tech.id)) continue;
-      const gruppenInfo = LEVEL_GRUPPE_VON_TECH[tech.id];
-      if (gruppenInfo && gruppenInfo.index === 0) {
-        let level = 0;
-        for (const id of gruppenInfo.gruppe.ids) {
-          if (erforscht.has(id)) level++;
-          else break;
-        }
-        summe += level + (infiniteLevels.get(gruppenInfo.gruppe.id) ?? 0);
-      } else if (!gruppenInfo) {
-        if (erforscht.has(tech.id)) summe++;
-      }
-    }
-    return summe;
-  }, [erforscht, infiniteLevels]);
-  const anzahlGesamt = TECH_LAYOUT.length;
+  // Gemeinsame Quelle mit Header-Badge und ForschungsGrid-Filterleiste.
+  // Level-Gruppen zählen als 1 Einheit — dieselbe Semantik wie die anderen Anzeigen.
+  const techStats = useMemo(
+    () => zaehleTechStats(erforscht, infiniteLevels),
+    [erforscht, infiniteLevels],
+  );
+  const anzahlErforscht = techStats.erforscht;
+  const anzahlGesamt    = techStats.gesamt;
 
   const suchPlaceholder = sprache === 'de' ? 'Technologie suchen…' : 'Search technology…';
   const allesReset      = sprache === 'de' ? 'Alles zurücksetzen' : 'Reset all';
