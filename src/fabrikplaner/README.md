@@ -87,6 +87,19 @@ Aus `memory/project_status.md` (Stand 2026-08-04): echtes Tile-Grid (32×32 px)
 nicht implementiert, Inserter/Belt-Tiles fehlen, kein Undo/Redo, kein
 Copy/Paste. Für den kommenden Rewrite Ausgangspunkt statt Fortsetzung.
 
+## Persistenz-Status
+
+Der Fabrikplaner hatte **keinen eigenen localStorage-Zustand** — weder das
+Canvas-Layout (Node-Positionen, Edges) noch die importierten Maschinen
+wurden persistiert. Der Zustand lebte nur im React-State und wurde bei
+jedem App-Reload aus `BerechnungContext.maschinenListe` neu aufgebaut.
+Der Rewrite fängt hier bei null an; es gibt keine Legacy-Daten zu
+migrieren.
+
+Falls die Neuentwicklung Storage einführt: eigene `factoryplanner_*_v2`
+oder ähnliche Keys nutzen, damit ein späterer Downgrade den alten Zustand
+nicht falsch interpretiert.
+
 ## Bundle-Effekt
 
 Mit `FEATURES.fabrikplaner = false` (Stand des Deaktivierungs-Commits):

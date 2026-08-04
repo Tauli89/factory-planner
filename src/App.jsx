@@ -685,7 +685,12 @@ function AppInner({ onReset }) {
   const erforschtLabel = sprache === 'de' ? 'Technologien erforscht' : 'technologies researched';
   const subtitle = sprache === 'de' ? 'Factorio Produktionsrechner' : 'Factorio Production Calculator';
 
-  const isFullscreen = FULLSCREEN_TABS.has(aktuellerTab);
+  // Robustheits-Guard: falls aktuellerTab aus irgendeiner Quelle (Storage-
+  // Migration, Deep-Link, deaktiviertes Feature-Flag wie fabrikplaner) einen
+  // Wert enthält, den die aktuelle Nav nicht mehr kennt, fallen wir auf
+  // 'rechner' zurück statt einen leeren Screen zu rendern.
+  const wirksamerTab = tabs.some(t => t.id === aktuellerTab) ? aktuellerTab : 'rechner';
+  const isFullscreen = FULLSCREEN_TABS.has(wirksamerTab);
 
   return (
     <div className="h-screen flex flex-col bg-gray-950 text-white font-sans">
@@ -710,7 +715,7 @@ function AppInner({ onReset }) {
               onClick={() => setAktuellerTab(tab.id)}
               className={`
                 px-4 py-2 rounded-lg text-sm font-medium transition-colors
-                ${aktuellerTab === tab.id
+                ${wirksamerTab === tab.id
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800'}
               `}
@@ -772,11 +777,11 @@ function AppInner({ onReset }) {
             : 'overflow-auto py-8'
         }`}
       >
-        {aktuellerTab === 'rechner'      && <RechnerTab      sprache={sprache} onReset={onReset} />}
-        {aktuellerTab === 'optimierung'  && <ModulOptimierung />}
-        {aktuellerTab === 'qualitaet'   && <QualityRechner />}
-        {aktuellerTab === 'forschung'    && <ForschungsTab    sprache={sprache} />}
-        {FEATURES.fabrikplaner && aktuellerTab === 'fabrikplaner' && <FabrikPlanerTab sprache={sprache} />}
+        {wirksamerTab === 'rechner'      && <RechnerTab      sprache={sprache} onReset={onReset} />}
+        {wirksamerTab === 'optimierung'  && <ModulOptimierung />}
+        {wirksamerTab === 'qualitaet'   && <QualityRechner />}
+        {wirksamerTab === 'forschung'    && <ForschungsTab    sprache={sprache} />}
+        {FEATURES.fabrikplaner && wirksamerTab === 'fabrikplaner' && <FabrikPlanerTab sprache={sprache} />}
 
         {!isFullscreen && (
           <footer className="mt-12 pt-4 border-t border-gray-800 text-center text-xs text-gray-500 flex flex-wrap items-center justify-center gap-4">
