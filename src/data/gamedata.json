@@ -3699,6 +3699,11 @@
           "item": "processing-unit",
           "amount": 5,
           "type": "item"
+        },
+        {
+          "item": "tungsten-carbide",
+          "amount": 1,
+          "type": "item"
         }
       ],
       "results": [
@@ -3817,6 +3822,11 @@
           "item": "processing-unit",
           "amount": 5,
           "type": "item"
+        },
+        {
+          "item": "biter-egg",
+          "amount": 1,
+          "type": "item"
         }
       ],
       "results": [
@@ -3933,6 +3943,11 @@
         },
         {
           "item": "processing-unit",
+          "amount": 5,
+          "type": "item"
+        },
+        {
+          "item": "spoilage",
           "amount": 5,
           "type": "item"
         }
@@ -4936,12 +4951,12 @@
         },
         {
           "item": "processing-unit",
-          "amount": 100,
+          "amount": 50,
           "type": "item"
         },
         {
-          "item": "low-density-structure",
-          "amount": 20,
+          "item": "superconductor",
+          "amount": 50,
           "type": "item"
         }
       ],
@@ -5058,12 +5073,12 @@
       "energy_required": 40,
       "ingredients": [
         {
-          "item": "steel-plate",
+          "item": "tungsten-plate",
           "amount": 60,
           "type": "item"
         },
         {
-          "item": "concrete",
+          "item": "refined-concrete",
           "amount": 60,
           "type": "item"
         },
@@ -5073,8 +5088,8 @@
           "type": "item"
         },
         {
-          "item": "advanced-circuit",
-          "amount": 20,
+          "item": "processing-unit",
+          "amount": 10,
           "type": "item"
         }
       ],
@@ -8087,7 +8102,12 @@
           "type": "item"
         },
         {
-          "item": "speed-module",
+          "item": "steel-plate",
+          "amount": 4,
+          "type": "item"
+        },
+        {
+          "item": "processing-unit",
           "amount": 1,
           "type": "item"
         }
@@ -8119,6 +8139,11 @@
       "ingredients": [
         {
           "item": "explosives",
+          "amount": 10,
+          "type": "item"
+        },
+        {
+          "item": "calcite",
           "amount": 10,
           "type": "item"
         },
@@ -8278,7 +8303,7 @@
         },
         {
           "item": "uranium-235",
-          "amount": 30,
+          "amount": 100,
           "type": "item"
         }
       ],
@@ -8314,19 +8339,19 @@
         },
         {
           "item": "copper-plate",
-          "amount": 5,
+          "amount": 2,
           "type": "item"
         },
         {
           "item": "steel-plate",
-          "amount": 2,
+          "amount": 1,
           "type": "item"
         }
       ],
       "results": [
         {
           "item": "piercing-shotgun-shell",
-          "amount": 1,
+          "amount": 2,
           "type": "item"
         }
       ],
@@ -8503,13 +8528,18 @@
       "energy_required": 15,
       "ingredients": [
         {
-          "item": "explosive-cannon-shell",
-          "amount": 4,
+          "item": "radar",
+          "amount": 1,
           "type": "item"
         },
         {
-          "item": "radar",
+          "item": "calcite",
           "amount": 1,
+          "type": "item"
+        },
+        {
+          "item": "tungsten-plate",
+          "amount": 4,
           "type": "item"
         },
         {
@@ -8710,27 +8740,12 @@
           "type": "item"
         },
         {
-          "item": "rocket-launcher",
-          "amount": 4,
-          "type": "item"
-        },
-        {
-          "item": "processing-unit",
-          "amount": 16,
-          "type": "item"
-        },
-        {
-          "item": "low-density-structure",
-          "amount": 150,
+          "item": "rocket-turret",
+          "amount": 1,
           "type": "item"
         },
         {
           "item": "radar",
-          "amount": 2,
-          "type": "item"
-        },
-        {
-          "item": "efficiency-module-3",
           "amount": 2,
           "type": "item"
         },
@@ -8813,27 +8828,27 @@
       "ingredients": [
         {
           "item": "engine-unit",
-          "amount": 64,
+          "amount": 60,
+          "type": "item"
+        },
+        {
+          "item": "tungsten-plate",
+          "amount": 60,
+          "type": "item"
+        },
+        {
+          "item": "refined-concrete",
+          "amount": 60,
           "type": "item"
         },
         {
           "item": "iron-gear-wheel",
-          "amount": 10,
-          "type": "item"
-        },
-        {
-          "item": "steel-plate",
           "amount": 40,
           "type": "item"
         },
         {
-          "item": "pipe",
-          "amount": 16,
-          "type": "item"
-        },
-        {
-          "item": "advanced-circuit",
-          "amount": 20,
+          "item": "processing-unit",
+          "amount": 10,
           "type": "item"
         }
       ],
@@ -8940,13 +8955,13 @@
       "energy_required": 25,
       "ingredients": [
         {
-          "item": "efficiency-module-2",
-          "amount": 25,
+          "item": "efficiency-module",
+          "amount": 100,
           "type": "item"
         },
         {
-          "item": "speed-module-2",
-          "amount": 25,
+          "item": "speed-module",
+          "amount": 100,
           "type": "item"
         },
         {
@@ -10586,17 +10601,17 @@
       "ingredients": [
         {
           "item": "processing-unit",
-          "amount": 10,
+          "amount": 1,
           "type": "item"
         },
         {
           "item": "low-density-structure",
-          "amount": 10,
+          "amount": 1,
           "type": "item"
         },
         {
           "item": "rocket-fuel",
-          "amount": 10,
+          "amount": 1,
           "type": "item"
         }
       ],
@@ -10612,62 +10627,6 @@
       ],
       "made_in": [
         "rocket-silo"
-      ]
-    },
-    "satellite": {
-      "id": "satellite",
-      "name": {
-        "de": "Satellit",
-        "en": "Satellite"
-      },
-      "category": "crafting",
-      "energy_required": 5,
-      "ingredients": [
-        {
-          "item": "low-density-structure",
-          "amount": 100,
-          "type": "item"
-        },
-        {
-          "item": "solar-panel",
-          "amount": 100,
-          "type": "item"
-        },
-        {
-          "item": "accumulator",
-          "amount": 100,
-          "type": "item"
-        },
-        {
-          "item": "radar",
-          "amount": 5,
-          "type": "item"
-        },
-        {
-          "item": "processing-unit",
-          "amount": 100,
-          "type": "item"
-        },
-        {
-          "item": "rocket-fuel",
-          "amount": 50,
-          "type": "item"
-        }
-      ],
-      "results": [
-        {
-          "item": "satellite",
-          "amount": 1,
-          "type": "item"
-        }
-      ],
-      "enabled_by": [
-        "rocket-silo"
-      ],
-      "made_in": [
-        "assembling-machine-1",
-        "assembling-machine-2",
-        "assembling-machine-3"
       ]
     },
     "nuclear-reactor": {
@@ -13041,7 +13000,7 @@
         "en": "Acid neutralisation"
       },
       "category": "chemistry-or-cryogenics",
-      "energy_required": 5,
+      "energy_required": 0.5,
       "ingredients": [
         {
           "item": "calcite",
@@ -13050,14 +13009,14 @@
         },
         {
           "item": "sulfuric-acid",
-          "amount": 1000,
+          "amount": 100,
           "type": "fluid"
         }
       ],
       "results": [
         {
           "item": "steam",
-          "amount": 10000,
+          "amount": 1000,
           "type": "fluid"
         }
       ],
@@ -13289,74 +13248,6 @@
           "item": "stone",
           "amount": 15,
           "type": "item"
-        }
-      ],
-      "enabled_by": [
-        "foundry"
-      ],
-      "made_in": [
-        "foundry"
-      ]
-    },
-    "molten-iron": {
-      "id": "molten-iron",
-      "name": {
-        "de": "Geschmolzenes Eisen",
-        "en": "Molten iron"
-      },
-      "category": "metallurgy",
-      "energy_required": 32,
-      "ingredients": [
-        {
-          "item": "iron-ore",
-          "amount": 50,
-          "type": "item"
-        },
-        {
-          "item": "calcite",
-          "amount": 1,
-          "type": "item"
-        }
-      ],
-      "results": [
-        {
-          "item": "molten-iron",
-          "amount": 500,
-          "type": "fluid"
-        }
-      ],
-      "enabled_by": [
-        "foundry"
-      ],
-      "made_in": [
-        "foundry"
-      ]
-    },
-    "molten-copper": {
-      "id": "molten-copper",
-      "name": {
-        "de": "Geschmolzenes Kupfer",
-        "en": "Molten copper"
-      },
-      "category": "metallurgy",
-      "energy_required": 32,
-      "ingredients": [
-        {
-          "item": "copper-ore",
-          "amount": 50,
-          "type": "item"
-        },
-        {
-          "item": "calcite",
-          "amount": 1,
-          "type": "item"
-        }
-      ],
-      "results": [
-        {
-          "item": "molten-copper",
-          "amount": 500,
-          "type": "fluid"
         }
       ],
       "enabled_by": [
@@ -15759,35 +15650,6 @@
         "cryogenic-plant"
       ]
     },
-    "wood-processing": {
-      "id": "wood-processing",
-      "name": {
-        "de": "Holzverarbeitung",
-        "en": "Wood processing"
-      },
-      "category": "organic-or-assembling",
-      "energy_required": 2,
-      "ingredients": [
-        {
-          "item": "wood",
-          "amount": 2,
-          "type": "item"
-        }
-      ],
-      "results": [
-        {
-          "item": "tree-seed",
-          "amount": 1,
-          "type": "item"
-        }
-      ],
-      "enabled_by": [
-        "tree-seeding"
-      ],
-      "made_in": [
-        "biochamber"
-      ]
-    },
     "quality-module": {
       "id": "quality-module",
       "name": {
@@ -15888,6 +15750,11 @@
           "item": "processing-unit",
           "amount": 5,
           "type": "item"
+        },
+        {
+          "item": "superconductor",
+          "amount": 1,
+          "type": "item"
         }
       ],
       "results": [
@@ -15950,6 +15817,103 @@
         "assembling-machine-1",
         "assembling-machine-2",
         "assembling-machine-3"
+      ]
+    },
+    "iron-ore-melting": {
+      "id": "iron-ore-melting",
+      "name": {
+        "de": "Geschmolzenes Eisen",
+        "en": "Molten iron"
+      },
+      "category": "metallurgy",
+      "energy_required": 32,
+      "ingredients": [
+        {
+          "item": "iron-ore",
+          "amount": 50,
+          "type": "item"
+        },
+        {
+          "item": "calcite",
+          "amount": 1,
+          "type": "item"
+        }
+      ],
+      "results": [
+        {
+          "item": "molten-iron",
+          "amount": 500,
+          "type": "fluid"
+        }
+      ],
+      "enabled_by": [
+        "foundry"
+      ],
+      "made_in": [
+        "foundry"
+      ]
+    },
+    "copper-ore-melting": {
+      "id": "copper-ore-melting",
+      "name": {
+        "de": "Geschmolzenes Kupfer",
+        "en": "Molten copper"
+      },
+      "category": "metallurgy",
+      "energy_required": 32,
+      "ingredients": [
+        {
+          "item": "copper-ore",
+          "amount": 50,
+          "type": "item"
+        },
+        {
+          "item": "calcite",
+          "amount": 1,
+          "type": "item"
+        }
+      ],
+      "results": [
+        {
+          "item": "molten-copper",
+          "amount": 500,
+          "type": "fluid"
+        }
+      ],
+      "enabled_by": [
+        "foundry"
+      ],
+      "made_in": [
+        "foundry"
+      ]
+    },
+    "tree-seed": {
+      "id": "tree-seed",
+      "name": {
+        "de": "Holzverarbeitung",
+        "en": "Wood processing"
+      },
+      "category": "organic-or-assembling",
+      "energy_required": 2,
+      "ingredients": [
+        {
+          "item": "wood",
+          "amount": 2,
+          "type": "item"
+        }
+      ],
+      "results": [
+        {
+          "item": "tree-seed",
+          "amount": 1,
+          "type": "item"
+        }
+      ],
+      "enabled_by": [
+        "tree-seeding"
+      ],
+      "made_in": [
+        "biochamber"
       ]
     }
   },
@@ -22363,8 +22327,7 @@
       "unlocks_recipes": [
         "rocket-silo",
         "rocket-part",
-        "cargo-landing-pad",
-        "satellite"
+        "cargo-landing-pad"
       ],
       "cost": {
         "count": 1000,
@@ -22410,10 +22373,6 @@
         {
           "type": "unlock-recipe",
           "recipe": "cargo-landing-pad"
-        },
-        {
-          "type": "unlock-recipe",
-          "recipe": "satellite"
         }
       ],
       "order": "0-0122"
@@ -26971,8 +26930,8 @@
         "molten-copper-from-lava",
         "concrete-from-molten-iron",
         "casting-low-density-structure",
-        "molten-iron",
-        "molten-copper",
+        "iron-ore-melting",
+        "copper-ore-melting",
         "casting-iron",
         "casting-steel",
         "casting-copper",
@@ -27006,11 +26965,11 @@
         },
         {
           "type": "unlock-recipe",
-          "recipe": "molten-iron"
+          "recipe": "iron-ore-melting"
         },
         {
           "type": "unlock-recipe",
-          "recipe": "molten-copper"
+          "recipe": "copper-ore-melting"
         },
         {
           "type": "unlock-recipe",
@@ -27615,7 +27574,7 @@
         "agricultural-science-pack"
       ],
       "unlocks_recipes": [
-        "wood-processing"
+        "tree-seed"
       ],
       "cost": {
         "count": 50,
@@ -27652,7 +27611,7 @@
       "effects": [
         {
           "type": "unlock-recipe",
-          "recipe": "wood-processing"
+          "recipe": "tree-seed"
         }
       ],
       "order": "1-0035"
