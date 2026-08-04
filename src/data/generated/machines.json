@@ -1,7 +1,7 @@
 {
   "_meta": {
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-04T19:04:32.574Z",
+    "generatedAt": "2026-08-04T19:09:18.258Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {

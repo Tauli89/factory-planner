@@ -1,7 +1,7 @@
 # Datenabgleich: App vs. Factorio 2.1 Experimental
 
 **Dump-Version:** Factorio 2.1.12 (mods: base, elevated-rails, quality, recycler, space-age)  
-**Generated:** 2026-08-04T19:04:32.704Z  
+**Generated:** 2026-08-04T19:09:18.370Z  
 **Regeneration:** `node tools/extract-data.mjs` (Diff) bzw. `npm run data:sync` (Diff + Generate).
 
 ## Zusammenfassung
@@ -11,8 +11,8 @@
 - Module (Effekte):           **3** Abweichungen
 - Fließbänder:                **0** Abweichungen
 - Rezepte (gemeinsame):       **0** Abweichungen
-- Rezepte nur App / nur Dump: **0** / **344**
-- Technologien:               **2** Abweichungen
+- Rezepte nur App / nur Dump: **0** / **342**
+- Technologien:               **0** Abweichungen
 
 > Nur **Abweichungen** werden gelistet.
 
@@ -55,13 +55,10 @@ _Keine Abweichungen._
 | blau | express-transport-belt | Express-Fließband | Express transport belt | 45 | 45 | ok |
 | turbo | turbo-transport-belt | Turbo-Fließband | Turbo transport belt | 60 | 60 | ok |
 
-## Rezepte (0 Abweichungen; 0 nur in App; 344 nur in Dump)
+## Rezepte (0 Abweichungen; 0 nur in App; 342 nur in Dump)
 
 _Keine Abweichungen bei gemeinsamen Rezepten._
 
-## Technologien (2 Abweichungen)
+## Technologien (0 Abweichungen)
 
-| Tech-ID | Änderung |
-| --- | --- |
-| mining-productivity-4 | (nicht im Dump) |
-| recycling | count 5000→– \| time 15→– \| ingredients "automation-science-pack=1,chemical-science-pack=1,logistic-science-pack=1,production-science-pack=1"→"" |
+_Keine Abweichungen._

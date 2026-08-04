@@ -497,6 +497,33 @@ function writeAll(data) {
   }
   written.push(writeSection('locale.json', _meta, { locale }));
   written.push(writeSection('_meta.json',  _meta, {}));
+
+  // ── Compat-Shim src/data/gamedata.json ───────────────────────────────────
+  // Icon.jsx ist laut CLAUDE.md unantastbar und importiert diese Datei
+  // direkt. Sie darf daher nicht gelöscht werden, wird aber jetzt aus der
+  // generierten Datenbank aufgebaut — nicht mehr aus dem alten Lua-Parser.
+  const compat = {
+    _meta: {
+      ..._meta,
+      compatShim: 'gamedata.json wird aus src/data/generated/* zusammengesetzt (Kompat für Icon.jsx). Nicht von Hand editieren.',
+    },
+    items:        data.items,
+    recipes:      data.recipes,
+    machines:     data.machines,
+    technologies: data.technologies,
+    qualities:    Object.fromEntries(Object.entries(data.quality).map(([id, q]) => [id, {
+      level: q.level, color: q.color, next: q.next, multiplier: 1, // multiplier ist deprecated App-Kompat
+    }])),
+    modules:      data.modules,
+    belts:        Object.fromEntries(Object.entries(data.belts).map(([id, b]) => [id, {
+      id, name: b.name, speed_items_per_sec: b.items_per_second_per_lane,
+    }])),
+  };
+  const compatPath = path.join(REPO, 'src', 'data', 'gamedata.json');
+  const compatJson = JSON.stringify(compat, sortReplacer, 2) + '\n';
+  fs.writeFileSync(compatPath, compatJson, 'utf8');
+  written.push({ file: 'gamedata.json (compat)', bytes: Buffer.byteLength(compatJson, 'utf8') });
+
   return written;
 }
 
