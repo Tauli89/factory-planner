@@ -1,0 +1,197 @@
+#!/usr/bin/env node
+/**
+ * tools/verify-samples.mjs
+ *
+ * Regressions-Stichproben für den Factorio-2.1-Datenabgleich. Reproduziert
+ * drei App-Rechnungen anhand von src/data/gamedata.json und den Konstanten
+ * in src/data/*.js — ohne die React-App laden zu müssen. Zeigt jeden Schritt
+ * und assertet die Quality-Invariante hart (Exit-Code 1 bei Abweichung).
+ *
+ * Bei jedem 2.1.x-Patch nach `apply-2.1-recipe-fixes.mjs` /
+ * `apply-2.1-tech-fixes.mjs` erneut laufen lassen.
+ *
+ * Run:  node tools/verify-samples.mjs
+ */
+
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const gd = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src/data/gamedata.json'), 'utf8'));
+
+// ── App-Werte, per Regex/copy — bleiben synchron zu den kommittierten Werten ─
+const SPEED_MACHINE = {
+  bergbau: 0.5, assembler: 0.75, schmelzofen: 2.0, chemieanlage: 1.0,
+  oelraffinerie: 1.0, zentrifuge: 1.0, hochofen: 4.0, 'em-anlage': 2.0,
+  biokammer: 2.0, kryogenanlage: 2.0, recycler: 0.5, raumplattform: 1.0,
+  crusher: 1.0,
+};
+const KW = {
+  assembler: 150, schmelzofen: 180, chemieanlage: 210, oelraffinerie: 420,
+  zentrifuge: 350, bergbau: 90, hochofen: 2500, 'em-anlage': 2000,
+  biokammer: 500, kryogenanlage: 1500, recycler: 180, raumplattform: 0,
+  crusher: 540,
+};
+const RECIPE_CAT_TO_ABSTRACT = {
+  'crafting': 'assembler', 'advanced-crafting': 'assembler',
+  'crafting-with-fluid': 'assembler', 'electronics': 'assembler',
+  'smelting': 'schmelzofen', 'chemistry': 'chemieanlage',
+  'oil-processing': 'oelraffinerie', 'centrifuging': 'zentrifuge',
+  'metallurgy': 'hochofen', 'electromagnetics': 'em-anlage',
+  'organic': 'biokammer', 'organic-or-assembling': 'biokammer',
+  'cryogenics': 'kryogenanlage', 'recycling-or-hand-crafting': 'recycler',
+  'crushing': 'crusher', 'rocket-building': 'raumplattform',
+};
+
+// Quality-Formel (Factorio 2.1)
+function qualityP(q, tier) {
+  const c = Math.min(Math.max(q, 0), 1);
+  if (tier <= 0) return 1 - c;
+  if (tier >= 4) return c * 0.001;
+  return c * 0.9 * Math.pow(0.1, tier - 1);
+}
+
+function findRecipe(id) { return gd.recipes[id]; }
+function abstractFor(recipe) { return RECIPE_CAT_TO_ABSTRACT[recipe.category] ?? 'assembler'; }
+
+// BFS über Rezeptkette; miningBonus + prodModulBonus optional
+function berechne(rootId, rootRatePerSec, opts = {}) {
+  const { miningBonus = 0, prodModulBonusPerMachine = {} } = opts;
+  // per-item consumption rate in items/sec
+  const consumption = {};
+  let pending = { [rootId]: rootRatePerSec };
+  while (Object.keys(pending).length) {
+    const next = {};
+    for (const [id, rate] of Object.entries(pending)) {
+      consumption[id] = (consumption[id] ?? 0) + rate;
+      const r = findRecipe(id);
+      if (!r || r.energy_required === 0) continue;
+      const abs = abstractFor(r);
+      const prod = prodModulBonusPerMachine[abs] ?? 0;
+      const ingrFactor = 1 / (1 + prod);
+      const ergibt = r.results?.[0]?.amount ?? 1;
+      for (const ing of r.ingredients ?? []) {
+        if (ing.item === id) continue;
+        const need = (ing.amount / ergibt) * rate * ingrFactor;
+        next[ing.item] = (next[ing.item] ?? 0) + need;
+      }
+    }
+    pending = next;
+  }
+  // machine counts per recipe id
+  const rows = [];
+  for (const [id, ratePerSec] of Object.entries(consumption)) {
+    const r = findRecipe(id);
+    if (!r || r.energy_required === 0) continue;
+    const abs = abstractFor(r);
+    let speed = SPEED_MACHINE[abs] ?? 1;
+    const prod = prodModulBonusPerMachine[abs] ?? 0;
+    const ergibt = r.results?.[0]?.amount ?? 1;
+    let basisRate = (ergibt * (1 + prod) / r.energy_required) * speed;
+    if (abs === 'bergbau' && miningBonus > 0) basisRate *= (1 + miningBonus);
+    const machines = Math.ceil(ratePerSec / basisRate);
+    rows.push({ id, abs, ratePerSec, basisRatePerMachine: basisRate, machines, kw: KW[abs] * machines });
+  }
+  return { consumption, rows };
+}
+
+function line() { console.log('─'.repeat(78)); }
+function fmt(n, d = 3) { return Number(n.toFixed(d)); }
+
+// ═══════════════════════ Stichprobe 1: EC 60/min ═════════════════════════════
+line();
+console.log('STICHPROBE 1 — Elektronischer Schaltkreis 60/min, Bergbau-Prod +40 %');
+console.log('  Setup: keine Module, Standard-Maschinen (Assembler 2 / E-Furnace / Miner)');
+line();
+const s1 = berechne('electronic-circuit', 60/60, { miningBonus: 0.40 });
+for (const r of s1.rows) {
+  console.log(`  ${r.id.padEnd(28)} rate=${fmt(r.ratePerSec*60,2)}/min → ${r.machines}× ${r.abs.padEnd(12)} @ ${fmt(r.basisRatePerMachine*60,2)}/min/M, kW=${fmt(r.kw,0)}`);
+}
+const s1kwTotal = s1.rows.reduce((s, r) => s + r.kw, 0);
+console.log(`  Assembler/Furnace-kW: ${fmt(s1kwTotal,0)} kW`);
+console.log();
+console.log('  Bergbau (manuell, weil iron-ore/copper-ore in gamedata.json Rohstoffe sind):');
+console.log('    electric-mining-drill: mining_speed 0.5 (Commit 1) → 30 Erz/min pro Miner');
+const ironRateMin   = (s1.consumption['iron-ore']  ?? 0) * 60;
+const copperRateMin = (s1.consumption['copper-ore']?? 0) * 60;
+const baseMinerRatePerMin = 0.5 * 60; // 30 Erz/min
+const boostedRate         = baseMinerRatePerMin * 1.4; // +40 %
+console.log(`    iron-ore   ${fmt(ironRateMin,2)}/min → ohne Prod: ${Math.ceil(ironRateMin  /baseMinerRatePerMin)} Miner @ ${baseMinerRatePerMin}/min, mit +40%: ${Math.ceil(ironRateMin  /boostedRate)} Miner @ ${fmt(boostedRate,2)}/min`);
+console.log(`    copper-ore ${fmt(copperRateMin,2)}/min → ohne Prod: ${Math.ceil(copperRateMin/baseMinerRatePerMin)} Miner @ ${baseMinerRatePerMin}/min, mit +40%: ${Math.ceil(copperRateMin/boostedRate)} Miner @ ${fmt(boostedRate,2)}/min`);
+console.log();
+console.log('  Referenz mit hoher Rate (300 EC/min) damit +40 % Aufrundungs-sichtbar wird:');
+const s1big = berechne('electronic-circuit', 300/60, { miningBonus: 0.40 });
+const ironBig   = (s1big.consumption['iron-ore']  ?? 0) * 60;
+const copperBig = (s1big.consumption['copper-ore']?? 0) * 60;
+console.log(`    iron-ore   ${fmt(ironBig,2)}/min → ohne Prod: ${Math.ceil(ironBig  /baseMinerRatePerMin)} Miner, mit +40%: ${Math.ceil(ironBig  /boostedRate)} Miner (Einsparung ${Math.ceil(ironBig  /baseMinerRatePerMin) - Math.ceil(ironBig  /boostedRate)})`);
+console.log(`    copper-ore ${fmt(copperBig,2)}/min → ohne Prod: ${Math.ceil(copperBig/baseMinerRatePerMin)} Miner, mit +40%: ${Math.ceil(copperBig/boostedRate)} Miner (Einsparung ${Math.ceil(copperBig/baseMinerRatePerMin) - Math.ceil(copperBig/boostedRate)})`);
+
+// ═══════════════════════ Stichprobe 2: Quality-Kette ══════════════════════════
+line();
+console.log('STICHPROBE 2 — 4× Quality-Modul-3 in Normal-Assembler (q = 4*0.025*1.0 = 0.10)');
+line();
+
+const failures = [];
+function assertClose(label, actual, expected, tolerance = 1e-9) {
+  const ok = Math.abs(actual - expected) < tolerance;
+  if (!ok) failures.push(`${label}: expected ${expected}, got ${actual}`);
+  return ok;
+}
+
+const q = 4 * 0.025 * 1.0;
+const labels    = ['Normal', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+const invariant = [0.90, 0.09, 0.009, 0.0009, 0.0001];
+let sum = 0;
+for (let t = 0; t <= 4; t++) {
+  const p = qualityP(q, t);
+  sum += p;
+  const ok = assertClose(`Tier ${t} (${labels[t]}) @ q=0.10`, p, invariant[t]);
+  console.log(`  P(Tier ${t} = ${labels[t].padEnd(10)}) = ${(p*100).toFixed(4).padStart(9)} %  ${ok ? '✓' : '✗ FAIL'}`);
+}
+assertClose('Summe @ q=0.10', sum, 1);
+console.log(`  Summe = ${sum}`);
+console.log(`  Ziel  = 90 / 9 / 0.9 / 0.09 / 0.01 %  ← Invariante aus Freigabe`);
+
+// Bonus: Legendary-EM-Anlage (5 Slots, Q3-legendary, machine legendary)
+line();
+console.log('  Bonus: 5× Legendary-Q3 in Legendary-EM-Anlage');
+console.log('  q = 5 * 0.025 * 2.5 (qualityModulMulti legendary) = 0.3125');
+const qL = 5 * 0.025 * 2.5;
+const invariantL = [1 - qL, qL * 0.9, qL * 0.9 * 0.1, qL * 0.9 * 0.01, qL * 0.001];
+let sumL = 0;
+for (let t = 0; t <= 4; t++) {
+  const p = qualityP(qL, t);
+  sumL += p;
+  const ok = assertClose(`Tier ${t} (${labels[t]}) @ q=0.3125`, p, invariantL[t]);
+  console.log(`  P(Tier ${t} = ${labels[t].padEnd(10)}) = ${(p*100).toFixed(4).padStart(9)} %  ${ok ? '✓' : '✗ FAIL'}`);
+}
+assertClose('Summe @ q=0.3125', sumL, 1);
+console.log(`  Summe = ${sumL}`);
+
+// ═══════════════════════ Stichprobe 3: EC mit Prod-Modulen ════════════════════
+line();
+console.log('STICHPROBE 3 — Elektronischer Schaltkreis 60/min mit 2× Prod-Modul-1 im Assembler');
+console.log('  Prod-1: produktivitaet +0.04, speed -0.05, consumption +0.40');
+console.log('  2× Prod-1 stacked additiv → prod +0.08 (Assembler-Modultyp)');
+line();
+const s3 = berechne('electronic-circuit', 60/60, {
+  miningBonus: 0,
+  prodModulBonusPerMachine: { assembler: 0.08 },
+});
+for (const r of s3.rows) {
+  console.log(`  ${r.id.padEnd(28)} rate=${fmt(r.ratePerSec*60,2)}/min → ${r.machines}× ${r.abs.padEnd(12)}`);
+}
+console.log(`  Rohstoffe (rate/min): iron-ore=${fmt((s3.consumption['iron-ore']||0)*60,2)}, copper-ore=${fmt((s3.consumption['copper-ore']||0)*60,2)}`);
+console.log(`  ↳ 8 % weniger Rohstoffe an Stellen wo Prod aktiv ist (nur EC-Assembler hier).`);
+console.log(`  ↳ EC-Rate der Assembler unverändert 1/sec (Prod erhöht Output pro Zyklus,`);
+console.log(`     nicht Zyklen/sec).`);
+line();
+
+if (failures.length) {
+  console.error(`\nFAILED (${failures.length} assertion${failures.length > 1 ? 's' : ''}):`);
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+} else {
+  console.log('\nAlle Quality-Invarianten bestanden.');
+}

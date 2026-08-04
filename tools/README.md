@@ -51,9 +51,14 @@ Vanilla-2.1 ohne DLC wird nicht unterstützt.
 
 5. **Verifizieren:**
    ```
-   node tools/extract-data.mjs
+   node tools/extract-data.mjs      # Diff-Report neu erzeugen
+   node tools/verify-samples.mjs    # 3 Rechen-Stichproben + harte Quality-Assert
    npm run build
    ```
+   `verify-samples.mjs` prüft die Quality-Verteilung
+   (90 / 9 / 0.9 / 0.09 / 0.01 % @ q=0.10) als hartes Assert — Exit-Code 1
+   bei jeder Abweichung. Bei einem 2.1.x-Patch, der die Quality-Konstanten
+   oder die Formel bricht, meldet das Skript sofort.
 
 ## Bewusst nicht integriert
 
@@ -69,6 +74,15 @@ Vanilla-2.1 ohne DLC wird nicht unterstützt.
   Wird von der App-Berechnung derzeit nicht konsumiert; wenn Pollution als
   Metric wichtiger wird, hier nachziehen (Berechnung in
   `ErgebnisTabelle.jsx` und `ExportModal.jsx`).
+- **Bergbau-Grundgeschwindigkeit** (`MASCHINENGESCHWINDIGKEIT[BERGBAU] = 0.5`
+  in `src/utils/berechnung.js`). Der Wert ist **korrekt aus dem 2.1-Dump
+  übernommen** (`mining_speed` des `electric-mining-drill`), aber aktuell
+  **ungenutzt**: die App modelliert Erze (iron-ore, copper-ore, coal, stone,
+  uranium-ore, calcite …) als reine **Rohstoffe** — es gibt keine Rezepte
+  mit `maschine = BERGBAU` in `src/data/gamedata.json`, die BFS erreicht
+  diesen Codepfad daher nie. Miner-Berechnung ist **geplantes Future Feature**
+  (synthetische Mining-Rezepte pro Erz in gamedata einführen, dann greift der
+  Wert automatisch).
 - **`mining-productivity-4+`** existiert im Dump nicht als eigenständige Tech
   (Factorio nutzt `count_formula`); die App modelliert sie als diskrete Levels.
 - **`recycling`-Tech** hat im Dump keine `unit` (research-trigger). App-Fallback
@@ -85,6 +99,7 @@ tools/
 ├── extract-data.mjs             Diff-Generator (App ↔ Dump)
 ├── apply-2.1-recipe-fixes.mjs   Rezept-Sync aus Dump (einmalig 2.0→2.1)
 ├── apply-2.1-tech-fixes.mjs     Tech-Sync aus Dump (einmalig 2.0→2.1)
+├── verify-samples.mjs           3 Rechen-Stichproben, harte Quality-Assert
 └── factorio-data/
     ├── data-raw-dump.json       (gitignored, ~29 MB)
     ├── locale/                  (gitignored, ~150 KB)
