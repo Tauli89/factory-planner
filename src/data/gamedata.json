@@ -16703,7 +16703,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -16787,7 +16787,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -16868,7 +16868,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 300,
         "count_formula": null,
         "ingredients": [
           {
@@ -16919,7 +16919,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 400,
         "count_formula": null,
         "ingredients": [
           {
@@ -16971,7 +16971,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -17032,7 +17032,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 600,
         "count_formula": null,
         "ingredients": [
           {
@@ -17169,7 +17169,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -17217,7 +17217,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 300,
         "count_formula": null,
         "ingredients": [
           {
@@ -17274,7 +17274,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 400,
         "count_formula": null,
         "ingredients": [
           {
@@ -17335,7 +17335,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -17360,6 +17360,11 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -17396,7 +17401,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 600,
         "count_formula": null,
         "ingredients": [
           {
@@ -17421,6 +17426,11 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -17488,6 +17498,11 @@
           },
           {
             "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -17571,7 +17586,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -17619,7 +17634,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 300,
         "count_formula": null,
         "ingredients": [
           {
@@ -17672,7 +17687,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 400,
         "count_formula": null,
         "ingredients": [
           {
@@ -17729,7 +17744,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -17786,7 +17801,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 600,
         "count_formula": null,
         "ingredients": [
           {
@@ -17811,6 +17826,11 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -17874,6 +17894,11 @@
           },
           {
             "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -17955,7 +17980,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -18003,7 +18028,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 300,
         "count_formula": null,
         "ingredients": [
           {
@@ -18051,7 +18076,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 400,
         "count_formula": null,
         "ingredients": [
           {
@@ -18100,7 +18125,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -18157,7 +18182,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 600,
         "count_formula": null,
         "ingredients": [
           {
@@ -18286,7 +18311,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 300,
         "count_formula": null,
         "ingredients": [
           {
@@ -18337,7 +18362,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 400,
         "count_formula": null,
         "ingredients": [
           {
@@ -18389,7 +18414,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -18450,7 +18475,7 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 100,
+        "count": 600,
         "count_formula": null,
         "ingredients": [
           {
@@ -18870,7 +18895,7 @@
       "unlocks_recipes": [],
       "cost": {
         "count": null,
-        "count_formula": "2^L*1000",
+        "count_formula": "2^(L-1)*1000",
         "ingredients": [
           {
             "item": "automation-science-pack",
@@ -18899,6 +18924,11 @@
           },
           {
             "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -18929,7 +18959,7 @@
       "unlocks_recipes": [],
       "cost": {
         "count": null,
-        "count_formula": "1000+3^(L-1)*1000",
+        "count_formula": "2^(L-1)*1000",
         "ingredients": [
           {
             "item": "automation-science-pack",
@@ -18958,6 +18988,11 @@
           },
           {
             "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -20949,12 +20984,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "utility-science-pack",
             "amount": 1,
             "type": "item"
           },
           {
-            "item": "utility-science-pack",
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -20987,7 +21022,7 @@
         "assembling-machine-3"
       ],
       "cost": {
-        "count": 150,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -21078,7 +21113,7 @@
         "cliff-explosives"
       ],
       "cost": {
-        "count": 200,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -21090,9 +21125,24 @@
             "item": "logistic-science-pack",
             "amount": 1,
             "type": "item"
+          },
+          {
+            "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
+            "amount": 1,
+            "type": "item"
           }
         ],
-        "time": 15
+        "time": 30
       },
       "effects": [
         {
@@ -22347,16 +22397,6 @@
             "item": "chemical-science-pack",
             "amount": 1,
             "type": "item"
-          },
-          {
-            "item": "production-science-pack",
-            "amount": 1,
-            "type": "item"
-          },
-          {
-            "item": "utility-science-pack",
-            "amount": 1,
-            "type": "item"
           }
         ],
         "time": 60
@@ -23049,7 +23089,7 @@
             "type": "item"
           },
           {
-            "item": "utility-science-pack",
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -23327,8 +23367,8 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": null,
-        "count_formula": "2^(L-6)*1000",
+        "count": 1000,
+        "count_formula": null,
         "ingredients": [
           {
             "item": "automation-science-pack",
@@ -23662,7 +23702,7 @@
         "energy-shield-mk2-equipment"
       ],
       "cost": {
-        "count": 200,
+        "count": 750,
         "count_formula": null,
         "ingredients": [
           {
@@ -23682,6 +23722,21 @@
           },
           {
             "item": "military-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "electromagnetic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -23770,6 +23825,11 @@
           },
           {
             "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "utility-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24100,7 +24160,7 @@
         "personal-roboport-mk2-equipment"
       ],
       "cost": {
-        "count": 250,
+        "count": 750,
         "count_formula": null,
         "ingredients": [
           {
@@ -24120,6 +24180,16 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "electromagnetic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24346,7 +24416,7 @@
         "coal-liquefaction"
       ],
       "cost": {
-        "count": 200,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -24365,7 +24435,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24555,7 +24630,7 @@
         "speed-module-2"
       ],
       "cost": {
-        "count": 75,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -24570,6 +24645,11 @@
           },
           {
             "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24601,7 +24681,7 @@
         "speed-module-3"
       ],
       "cost": {
-        "count": 300,
+        "count": 2000,
         "count_formula": null,
         "ingredients": [
           {
@@ -24620,7 +24700,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24692,7 +24777,7 @@
         "productivity-module-2"
       ],
       "cost": {
-        "count": 75,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -24707,6 +24792,11 @@
           },
           {
             "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24757,7 +24847,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24829,7 +24924,7 @@
         "efficiency-module-2"
       ],
       "cost": {
-        "count": 75,
+        "count": 200,
         "count_formula": null,
         "ingredients": [
           {
@@ -24844,6 +24939,11 @@
           },
           {
             "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -24894,7 +24994,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -25223,7 +25328,7 @@
         "nuclear-fuel"
       ],
       "cost": {
-        "count": 1500,
+        "count": 1000,
         "count_formula": null,
         "ingredients": [
           {
@@ -25242,7 +25347,7 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -25410,8 +25515,8 @@
       ],
       "unlocks_recipes": [],
       "cost": {
-        "count": 1000,
-        "count_formula": null,
+        "count": null,
+        "count_formula": "1000*(L - 2)",
         "ingredients": [
           {
             "item": "automation-science-pack",
@@ -25430,11 +25535,6 @@
           },
           {
             "item": "production-science-pack",
-            "amount": 1,
-            "type": "item"
-          },
-          {
-            "item": "utility-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -25529,7 +25629,7 @@
         "artillery-shell"
       ],
       "cost": {
-        "count": 2000,
+        "count": 1500,
         "count_formula": null,
         "ingredients": [
           {
@@ -25554,6 +25654,16 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -25627,6 +25737,16 @@
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -28127,12 +28247,27 @@
         "count_formula": "2^L*50",
         "ingredients": [
           {
-            "item": "military-science-pack",
+            "item": "automation-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "logistic-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "chemical-science-pack",
             "amount": 1,
             "type": "item"
           },
           {
             "item": "utility-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           },
@@ -28172,6 +28307,21 @@
         "count": 500,
         "count_formula": null,
         "ingredients": [
+          {
+            "item": "automation-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "logistic-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
           {
             "item": "space-science-pack",
             "amount": 1,
@@ -29123,7 +29273,7 @@
         "promethium-science-pack"
       ],
       "cost": {
-        "count": 2000,
+        "count": 1000,
         "count_formula": null,
         "ingredients": [
           {
@@ -29880,7 +30030,7 @@
         "quality-module-2"
       ],
       "cost": {
-        "count": 75,
+        "count": 500,
         "count_formula": null,
         "ingredients": [
           {
@@ -29895,6 +30045,11 @@
           },
           {
             "item": "chemical-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "space-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -29926,7 +30081,7 @@
         "quality-module-3"
       ],
       "cost": {
-        "count": 300,
+        "count": 2000,
         "count_formula": null,
         "ingredients": [
           {
@@ -29945,7 +30100,12 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "electromagnetic-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -29995,12 +30155,17 @@
             "type": "item"
           },
           {
-            "item": "production-science-pack",
+            "item": "utility-science-pack",
             "amount": 1,
             "type": "item"
           },
           {
-            "item": "utility-science-pack",
+            "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
             "amount": 1,
             "type": "item"
           }
@@ -30059,6 +30224,26 @@
           },
           {
             "item": "space-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "metallurgic-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "agricultural-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "electromagnetic-science-pack",
+            "amount": 1,
+            "type": "item"
+          },
+          {
+            "item": "cryogenic-science-pack",
             "amount": 1,
             "type": "item"
           }
