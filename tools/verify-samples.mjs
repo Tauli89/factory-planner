@@ -13,27 +13,51 @@
  * Run:  node tools/verify-samples.mjs
  */
 
-import fs from 'fs';
+import fs   from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { execFileSync }   from 'child_process';
+import { createHash }     from 'crypto';
+import { fileURLToPath }  from 'url';
 import { TECH, TECH_LAYOUT, LEVEL_GRUPPE_VON_TECH, zaehleTechStats } from '../src/data/research.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const gd = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src/data/gamedata.json'), 'utf8'));
+const REPO      = path.resolve(__dirname, '..');
+const gd = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/gamedata.json'), 'utf8'));
+const machinesGen = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/machines.json'), 'utf8'));
+const qualityGen  = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/quality.json'), 'utf8'));
 
-// ── App-Werte, per Regex/copy — bleiben synchron zu den kommittierten Werten ─
-const SPEED_MACHINE = {
-  bergbau: 0.5, assembler: 0.75, schmelzofen: 2.0, chemieanlage: 1.0,
-  oelraffinerie: 1.0, zentrifuge: 1.0, hochofen: 4.0, 'em-anlage': 2.0,
-  biokammer: 2.0, kryogenanlage: 2.0, recycler: 0.5, raumplattform: 1.0,
-  crusher: 1.0,
+// App-Konvention (nicht Spielwert): welche Factorio-ID vertritt einen
+// abstrakten App-Maschinentyp. Muss synchron zu src/data/machines.js
+// ABSTRACT_STANDARD_ID sein — der Anti-Hardcode-Grep (Stichprobe 7) prüft
+// keine Konventionen, nur Zahlen.
+const ABSTRACT_STANDARD_ID = {
+  assembler: 'assembling-machine-2', schmelzofen: 'electric-furnace',
+  chemieanlage: 'chemical-plant',    oelraffinerie: 'oil-refinery',
+  zentrifuge: 'centrifuge',          bergbau: 'electric-mining-drill',
+  hochofen: 'foundry',               'em-anlage': 'electromagnetic-plant',
+  biokammer: 'biochamber',           kryogenanlage: 'cryogenic-plant',
+  recycler: 'recycler',              raumplattform: 'space-platform-hub',
+  crusher: 'crusher',
 };
-const KW = {
-  assembler: 150, schmelzofen: 180, chemieanlage: 210, oelraffinerie: 420,
-  zentrifuge: 350, bergbau: 90, hochofen: 2500, 'em-anlage': 2000,
-  biokammer: 500, kryogenanlage: 1500, recycler: 180, raumplattform: 0,
-  crusher: 540,
-};
+
+// SPEED_MACHINE und KW aus generated/ (keine hardcoded Werte hier).
+// space-platform-hub ist im Dump kein Crafting-Prototyp — Fallback 1/0.
+const SPEED_MACHINE = Object.fromEntries(
+  Object.entries(ABSTRACT_STANDARD_ID).map(([abs, id]) => [abs, machinesGen.machines[id]?.crafting_speed ?? 1]),
+);
+const KW = Object.fromEntries(
+  Object.entries(ABSTRACT_STANDARD_ID).map(([abs, id]) => [abs, machinesGen.machines[id]?.energy_usage_kw ?? 0]),
+);
+
+// Curated Quality-Multiplier-Formel (Wiki-Konvention).
+function multiplierForLevel(level) {
+  if (level === 0) return 1.0;
+  if (level === 1) return 1.3;
+  if (level === 2) return 1.6;
+  if (level === 3) return 1.9;
+  if (level >= 4) return 2.5;
+  return 1.0;
+}
 const RECIPE_CAT_TO_ABSTRACT = {
   'crafting': 'assembler', 'advanced-crafting': 'assembler',
   'crafting-with-fluid': 'assembler', 'electronics': 'assembler',
@@ -189,6 +213,23 @@ console.log(`  ↳ EC-Rate der Assembler unverändert 1/sec (Prod erhöht Output
 console.log(`     nicht Zyklen/sec).`);
 line();
 
+// ═══════════════════════ Stichprobe 3b: Rotes Rezept (Advanced Circuit) ═══════
+line();
+console.log('STICHPROBE 3b — Rotes Rezept (advanced-circuit) 60/min');
+console.log('  Erwartet: 2 EC + 2 Kunststoff + 4 Kabel, 6s in Assembler.');
+line();
+const s3b = berechne('advanced-circuit', 60/60, {});
+for (const r of s3b.rows) {
+  console.log(`  ${r.id.padEnd(28)} rate=${fmt(r.ratePerSec*60,2)}/min → ${r.machines}× ${r.abs.padEnd(12)} @ ${fmt(r.basisRatePerMachine*60,2)}/min/M`);
+}
+const acRec = gd.recipes['advanced-circuit'];
+const acIng = (acRec?.ingredients ?? []).map(i => `${i.item}=${i.amount}`).sort().join(', ');
+const acExp = 'copper-cable=4, electronic-circuit=2, plastic-bar=2';
+assertEq('advanced-circuit ingredients', acIng, acExp);
+assertEq('advanced-circuit energy',      acRec?.energy_required, 6);
+console.log(`  ingredients=${acIng}   ${acIng===acExp ? '✓' : '✗ FAIL'}`);
+console.log(`  energy_required=${acRec?.energy_required}s   ${acRec?.energy_required===6 ? '✓' : '✗ FAIL'}`);
+
 // ═══════════════════════ Stichprobe 4: Tech-Zähl-Invariante ═══════════════════
 line();
 console.log('STICHPROBE 4 — zaehleTechStats: einzige Zählquelle für Header-Badge,');
@@ -247,10 +288,110 @@ if (gruppe) {
 
 line();
 
+// ═══════════════════════ Stichprobe 5: Quality-Multiplier Cross-Check ════════
+line();
+console.log('STICHPROBE 5 — Quality-Multiplier (curated) vs. Dump-Level');
+console.log('  Multiplier 1.0/1.3/1.6/1.9/2.5 stehen nicht direkt im Prototyp;');
+console.log('  Wiki-Konvention: level → multiplier. Bricht bei einem 2.1.x-Patch,');
+console.log('  der die Level-Reihenfolge ändert, hier sofort auf.');
+line();
+const QUALITY_ORDER = ['normal','uncommon','rare','epic','legendary'];
+const EXPECTED_MULT = { normal: 1.0, uncommon: 1.3, rare: 1.6, epic: 1.9, legendary: 2.5 };
+for (const id of QUALITY_ORDER) {
+  const proto = qualityGen.quality[id];
+  const level = proto?.level;
+  const mult  = multiplierForLevel(level);
+  const exp   = EXPECTED_MULT[id];
+  const ok    = assertClose(`Quality '${id}' level=${level} → multiplier`, mult, exp, 1e-9);
+  console.log(`  ${id.padEnd(11)} dump-level=${level}  multiplier=${mult}   ${ok ? '✓' : '✗ FAIL (Wiki-Werte + Dump-Level driften)'}`);
+}
+
+// ═══════════════════════ Stichprobe 6: Idempotenz data:sync ═══════════════════
+line();
+console.log('STICHPROBE 6 — Idempotenz: extract-data.mjs --write zweimal → gleicher Hash');
+line();
+
+function hashDir(dir) {
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+  const h = createHash('sha256');
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(dir, f));
+    // _meta.generatedAt ist Zeitstempel und ändert sich pro Lauf — ausblenden.
+    const cleaned = buf.toString('utf8').replace(/"generatedAt": *"[^"]*"/g, '"generatedAt": "<ts>"');
+    h.update(f);
+    h.update(cleaned);
+  }
+  return h.digest('hex');
+}
+
+const genDir = path.join(REPO, 'src/data/generated');
+const extract = path.join(REPO, 'tools/extract-data.mjs');
+
+const hash1 = hashDir(genDir);
+console.log(`  1. hash (bereits generiert):    ${hash1?.slice(0, 16)}…`);
+execFileSync(process.execPath, [extract, '--write'], { cwd: REPO, stdio: 'pipe' });
+const hash2 = hashDir(genDir);
+console.log(`  2. hash (nach 1× data:sync):    ${hash2?.slice(0, 16)}…`);
+execFileSync(process.execPath, [extract, '--write'], { cwd: REPO, stdio: 'pipe' });
+const hash3 = hashDir(genDir);
+console.log(`  3. hash (nach 2× data:sync):    ${hash3?.slice(0, 16)}…`);
+assertEq('Idempotenz Lauf 2 vs 3', hash2, hash3);
+console.log(`  Lauf 2 == Lauf 3 (bytegleich außer generatedAt):   ${hash2===hash3 ? '✓' : '✗ FAIL'}`);
+
+// ═══════════════════════ Stichprobe 7: Anti-Hardcode-Grep ═════════════════════
+line();
+console.log('STICHPROBE 7 — Anti-Hardcode: keine Spielwert-Muster in src/*.js');
+console.log('  außer src/data/generated/ und src/data/curated/. Regel-Setup:');
+console.log('  → verbotenes Muster: [MASCHINEN.<KEY>]: <Zahl>');
+console.log('  → verbotenes Muster: durchsatz: <Zahl>');
+console.log('  → verbotenes Muster: Objekt-Literal { id: "…", speedBonus: <Zahl>, produktivitaet: <Zahl>, … }');
+line();
+
+function walkJs(dir, out) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      // Ausnahme-Ordner: generated (Pipeline-Output) + curated (bewusst kuratiert).
+      if (full.includes(path.join('data', 'generated')) || full.includes(path.join('data', 'curated'))) continue;
+      walkJs(full, out);
+    } else if (/\.(js|jsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+}
+
+const FORBIDDEN_PATTERNS = [
+  { name: '[MASCHINEN.X]: <Zahl>', re: /\[MASCHINEN\.\w+\]\s*:\s*-?\d[\d.]*\s*[,}]/ },
+  { name: 'durchsatz: <Zahl>',     re: /durchsatz\s*:\s*\d+\s*[,}]/ },
+  { name: 'Modul-Effekt-Literal',  re: /id:\s*['"](geschwindigkeit|produktivitaet|effizienz|qualitaet)-\d['"]\s*,[^}]*speedBonus\s*:\s*-?\d/ },
+];
+
+const jsFiles = [];
+walkJs(path.join(REPO, 'src'), jsFiles);
+let hardcodeHits = 0;
+for (const f of jsFiles) {
+  const src = fs.readFileSync(f, 'utf8');
+  const rel = path.relative(REPO, f).replace(/\\/g, '/');
+  for (const { name, re } of FORBIDDEN_PATTERNS) {
+    const m = src.match(re);
+    if (m) {
+      console.log(`  ✗ ${rel}: ${name}  ← "${m[0].replace(/\n/g, ' ').slice(0, 60)}"`);
+      failures.push(`hardcode in ${rel}: ${name}`);
+      hardcodeHits++;
+    }
+  }
+}
+if (hardcodeHits === 0) {
+  console.log(`  ✓ keine hartkodierten Spielwerte in ${jsFiles.length} src/**.js gefunden`);
+}
+
+line();
+
 if (failures.length) {
   console.error(`\nFAILED (${failures.length} assertion${failures.length > 1 ? 's' : ''}):`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech-Zählung).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode).');
 }
