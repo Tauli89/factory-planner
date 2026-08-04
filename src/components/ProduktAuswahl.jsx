@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { REZEPTE, KATEGORIEN, KATEGORIEN_EN_LABEL, DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter';
+import { ALIAS_MAP } from '../data/curated/aliases';
 import Icon from './Icon';
 import { useForschung } from '../context/ForschungContext';
 import { useSprache } from '../context/SprachContext';
@@ -34,20 +35,8 @@ const KATEGORIE_FALLBACK_FARBE = {
 };
 
 
-const ALIAS_MAP = {
-  'verarbeitungseinheit':       'processing-unit',
-  'roter schaltkreis':          'electronic-circuit',
-  'grüner schaltkreis':         'electronic-circuit',
-  'blauer schaltkreis':         'processing-unit',
-  'fortgeschrittener schaltkreis': 'advanced-circuit',
-  'rote wissenschaft':          'automation-science-pack',
-  'grüne wissenschaft':         'logistic-science-pack',
-  'blaue wissenschaft':         'chemical-science-pack',
-  'schwarze wissenschaft':      'production-science-pack',
-  'lila wissenschaft':          'military-science-pack',
-  'gelbe wissenschaft':         'utility-science-pack',
-  'weisse wissenschaft':        'space-science-pack',
-};
+// ALIAS_MAP wurde nach src/data/curated/aliases.js ausgelagert
+// und dort um die Session-2-Rezept-Renames erweitert.
 
 export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
   const { freigeschalteteRezepte } = useForschung();
