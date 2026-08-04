@@ -2,8 +2,10 @@ import { useMemo, useState, memo } from 'react';
 import {
   TECH,
   TECH_MAP,
+  TECH_LAYOUT,
   LEVEL_GRUPPE_VON_TECH,
   LEVEL_GRUPPE_NICHT_ERSTE,
+  zaehleTechStats,
 } from '../data/research';
 import Icon from './Icon';
 
@@ -52,13 +54,6 @@ function getHoechstePack(tech) {
   }
   return maxIdx; // -1 = Basis
 }
-
-const _MIT_NACHFOLGER = new Set(TECH.flatMap(t => t.prerequisites));
-
-const TECH_LAYOUT = TECH.filter(t =>
-  !LEVEL_GRUPPE_NICHT_ERSTE.has(t.id) &&
-  (t.prerequisites.length > 0 || _MIT_NACHFOLGER.has(t.id))
-);
 
 const TECH_PACK_IDX = new Map(TECH_LAYOUT.map(t => [t.id, getHoechstePack(t)]));
 
@@ -232,25 +227,10 @@ export default function ForschungsGrid({
     return result;
   }, []);
 
-  const stats = useMemo(() => {
-    let verfuegbar = 0, erforschteCount = 0, gesperrt = 0;
-    for (const tech of TECH_LAYOUT) {
-      const gi = LEVEL_GRUPPE_VON_TECH[tech.id];
-      if (gi && gi.index === 0) {
-        let lvl = 0;
-        for (const id of gi.gruppe.ids) { if (erforscht.has(id)) lvl++; else break; }
-        const aktiv = lvl > 0 || (infiniteLevels.get(gi.gruppe.id) ?? 0) > 0;
-        if (aktiv) erforschteCount++;
-        else if (tech.prerequisites.some(p => !erforscht.has(p))) gesperrt++;
-        else verfuegbar++;
-      } else {
-        if (erforscht.has(tech.id)) erforschteCount++;
-        else if (tech.prerequisites.some(p => !erforscht.has(p))) gesperrt++;
-        else verfuegbar++;
-      }
-    }
-    return { verfuegbar, erforschteCount, gesperrt };
-  }, [erforscht, infiniteLevels]);
+  const stats = useMemo(
+    () => zaehleTechStats(erforscht, infiniteLevels),
+    [erforscht, infiniteLevels],
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, height: '100%', overflow: 'hidden' }}>
@@ -267,7 +247,7 @@ export default function ForschungsGrid({
           <span style={{ color: '#c8a84b', fontWeight: 600 }}>{stats.verfuegbar}</span>
           {' '}{sprache === 'de' ? 'verfügbar' : 'available'}
           {' · '}
-          <span style={{ color: '#5dbf3c', fontWeight: 600 }}>{stats.erforschteCount}</span>
+          <span style={{ color: '#5dbf3c', fontWeight: 600 }}>{stats.erforscht}</span>
           {' '}{sprache === 'de' ? 'erforscht' : 'researched'}
           {' · '}
           <span style={{ color: '#5a5a5a', fontWeight: 600 }}>{stats.gesperrt}</span>

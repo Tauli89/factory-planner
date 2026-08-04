@@ -35,6 +35,7 @@ import { encodePlan, decodePlan } from './utils/planShare';
 import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
 import { MASCHINEN_PER_TYPE } from './data/gamedata-adapter';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from './data/belts';
+import { zaehleTechStats } from './data/research';
 
 // TAB-Labels für den Fabrikplaner bleiben als Referenz stehen (inaktiv, s. FEATURES.fabrikplaner)
 // und werden nur ans TABS-Array gehängt, wenn das Feature-Flag aktiv ist.
@@ -664,8 +665,6 @@ function FabrikPlanerTab({ sprache }) {
   );
 }
 
-const IMMER_ERFORSCHT_IDS = new Set(['automation-science-pack', 'steam-power', 'military']);
-
 function AppInner({ onReset }) {
   const [aktuellerTab, setAktuellerTab]         = useState('rechner');
   const [zeigeEinstellungen, setZeigeEinstellungen] = useState(false);
@@ -676,10 +675,15 @@ function AppInner({ onReset }) {
     return () => document.removeEventListener('keydown', handler);
   }, []);
 
-  const { erforscht } = useForschung();
+  const { erforscht, infiniteLevels } = useForschung();
   const { sprache, setSprache } = useSprache();
   const { techtreeModus, setTechtreeModus } = useTechtree();
-  const anzahlErforscht = [...erforscht].filter(id => !IMMER_ERFORSCHT_IDS.has(id)).length;
+  // Gemeinsame Quelle mit der Filterleiste im Forschungs-Tab (ForschungsGrid).
+  // Level-Gruppen zählen als 1 Einheit, nicht pro Level.
+  const anzahlErforscht = useMemo(
+    () => zaehleTechStats(erforscht, infiniteLevels).erforscht,
+    [erforscht, infiniteLevels],
+  );
 
   const tabs = TABS[sprache];
   const erforschtLabel = sprache === 'de' ? 'Technologien erforscht' : 'technologies researched';

@@ -205,6 +205,52 @@ export const LEVEL_GRUPPE_NICHT_ERSTE = new Set(
   LEVEL_GRUPPEN.flatMap(g => g.ids.slice(1))
 );
 
+// ── Anzeige-Menge: Techs, die im UI (Grid und Baum) als Kachel erscheinen ────
+// – Level-Gruppen werden über ihre "erste" Tech repräsentiert (übrige Levels
+//   sind LEVEL_GRUPPE_NICHT_ERSTE und tauchen nicht separat auf).
+// – Techs ohne Voraussetzungen und ohne Nachfolger (isolierte Legacy-Einträge)
+//   werden ausgeblendet.
+const _MIT_NACHFOLGER = new Set(TECH.flatMap(t => t.prerequisites));
+export const TECH_LAYOUT = TECH.filter(t =>
+  !LEVEL_GRUPPE_NICHT_ERSTE.has(t.id) &&
+  (t.prerequisites.length > 0 || _MIT_NACHFOLGER.has(t.id))
+);
+
+/**
+ * Einheitliche Zählung erforschter / verfügbarer / gesperrter Techs.
+ * Genutzt von Header-Badge (App.jsx) und Filterleiste (ForschungsGrid).
+ * Wichtig: Level-Gruppen zählen als 1 Einheit (nicht pro Level), damit z. B.
+ * "Bergbau-Produktivität Level 3" nicht als 3 Techs gezählt wird.
+ *
+ * @param {Set<string>} erforscht         alle erforschten Tech-IDs (inkl. Level-Sub-IDs)
+ * @param {Map<string, number>} infiniteLevels  Extra-Level je Level-Gruppen-ID
+ * @returns {{verfuegbar: number, erforscht: number, gesperrt: number, gesamt: number}}
+ */
+export function zaehleTechStats(erforscht, infiniteLevels) {
+  let verfuegbar = 0, erforschtCount = 0, gesperrt = 0;
+  for (const tech of TECH_LAYOUT) {
+    const gi = LEVEL_GRUPPE_VON_TECH[tech.id];
+    if (gi && gi.index === 0) {
+      let lvl = 0;
+      for (const id of gi.gruppe.ids) { if (erforscht.has(id)) lvl++; else break; }
+      const aktiv = lvl > 0 || (infiniteLevels?.get(gi.gruppe.id) ?? 0) > 0;
+      if (aktiv) erforschtCount++;
+      else if (tech.prerequisites.some(p => !erforscht.has(p))) gesperrt++;
+      else verfuegbar++;
+    } else {
+      if (erforscht.has(tech.id)) erforschtCount++;
+      else if (tech.prerequisites.some(p => !erforscht.has(p))) gesperrt++;
+      else verfuegbar++;
+    }
+  }
+  return {
+    verfuegbar,
+    erforscht: erforschtCount,
+    gesperrt,
+    gesamt: TECH_LAYOUT.length,
+  };
+}
+
 // ── Kategorie-Zuordnung pro Tech-ID ──────────────────────────────────────────
 export const TECH_KATEGORIEN = Object.fromEntries(
   TECH.map(t => [t.id, deriveKategorie(t.id)])
