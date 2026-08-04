@@ -1,68 +1,46 @@
 import { REZEPTE_MAP, MASCHINEN, ITEM_TO_REZEPTE_IDS, REZEPT_ZU_ITEM_ID } from '../data/recipes';
-import { MASCHINEN_STROMVERBRAUCH, ENERGIEQUELLEN } from '../data/machines';
+import { MASCHINEN_STROMVERBRAUCH, ENERGIEQUELLEN, ABSTRACT_STANDARD_ID } from '../data/machines';
 import { DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter';
-import gamedata from '../data/gamedata.json';
+import gamedata     from '../data/gamedata.json';
+import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
+import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
+import { kuratierteMaschine } from '../data/curated/machines';
 
-export const BEACON_MODUL_EFFEKTE = {
-  'speed-module':          { speed: 0.20 },
-  'speed-module-2':        { speed: 0.30 },
-  'speed-module-3':        { speed: 0.50 },
-  'efficiency-module':     { energy: -0.30 },
-  'efficiency-module-2':   { energy: -0.40 },
-  'efficiency-module-3':   { energy: -0.50 },
-  'productivity-module':   { productivity: 0.04, energy: 0.40 },
-  'productivity-module-2': { productivity: 0.06, energy: 0.60 },
-  'productivity-module-3': { productivity: 0.10, energy: 0.80 },
-};
+// ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
+// Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
+// relevante Felder (in dieser App-Logik): speed, productivity, energy
+// (Umbenennung: Prototyp nennt es consumption → hier energy).
+function buildBeaconEffekte() {
+  const out = {};
+  for (const [id, m] of Object.entries(modulesGen.modules)) {
+    const e = m.effect ?? {};
+    const eff = {};
+    if (e.speed        != null && e.speed        !== 0) eff.speed        = e.speed;
+    if (e.productivity != null && e.productivity !== 0) eff.productivity = e.productivity;
+    if (e.consumption  != null && e.consumption  !== 0) eff.energy       = e.consumption;
+    if (Object.keys(eff).length) out[id] = eff;
+  }
+  return out;
+}
+export const BEACON_MODUL_EFFEKTE = buildBeaconEffekte();
 
-const MASCHINENGESCHWINDIGKEIT = {
-  [MASCHINEN.BERGBAU]:      0.5,  // electric-mining-drill (2.1 dump: mining_speed 0.5)
-  [MASCHINEN.ASSEMBLER]:    0.75, // assembling-machine-2
-  [MASCHINEN.SCHMELZOFEN]:  2.0,  // electric-furnace
-  [MASCHINEN.CHEMIEANLAGE]: 1.0,  // chemical-plant
-  [MASCHINEN.OELRAFFINERIE]:1.0,  // oil-refinery
-  [MASCHINEN.ZENTRIFUGE]:   1.0,  // centrifuge
-  [MASCHINEN.HOCHOFEN]:     4.0,  // foundry
-  [MASCHINEN.EM_ANLAGE]:    2.0,  // electromagnetic-plant
-  [MASCHINEN.BIOKAMMER]:    2.0,  // biochamber
-  [MASCHINEN.KRYOGENANLAGE]:2.0,  // cryogenic-plant
-  [MASCHINEN.RECYCLER]:     0.5,  // recycler
-  [MASCHINEN.RAUMPLATTFORM]:1.0,  // space-platform-hub
-  [MASCHINEN.CRUSHER]:      1.0,  // crusher
-};
+// ── Maschinen-Geschwindigkeit (aus Prototyp) ─────────────────────────────────
+// Für Bergbau nutzt der Prototyp mining_speed → wird in generated/machines.json
+// als crafting_speed abgelegt (Konvention der Pipeline).
+function getMachine(id) {
+  return machinesGen.machines[id] ?? kuratierteMaschine(id);
+}
+const MASCHINENGESCHWINDIGKEIT = Object.fromEntries(
+  Object.entries(ABSTRACT_STANDARD_ID).map(([abs, id]) => [abs, getMachine(id)?.crafting_speed ?? 1]),
+);
 
-// Namen 1:1 aus Factorio 2.1 base.cfg / space-age.cfg (entity-name.*).
-export const MASCHINEN_LABEL = {
-  [MASCHINEN.BERGBAU]:      'Elektrischer Erzförderer',
-  [MASCHINEN.SCHMELZOFEN]:  'Lichtbogenofen',
-  [MASCHINEN.ASSEMBLER]:    'Montagemaschine 2',
-  [MASCHINEN.CHEMIEANLAGE]: 'Chemiefabrik',
-  [MASCHINEN.OELRAFFINERIE]:'Ölraffinerie',
-  [MASCHINEN.ZENTRIFUGE]:   'Zentrifuge',
-  [MASCHINEN.HOCHOFEN]:     'Gießerei',
-  [MASCHINEN.EM_ANLAGE]:    'Elektromagnetische Fabrik',
-  [MASCHINEN.BIOKAMMER]:    'Biokammer',
-  [MASCHINEN.KRYOGENANLAGE]:'Tieftemperaturanlage',
-  [MASCHINEN.RECYCLER]:     'Recycler',
-  [MASCHINEN.RAUMPLATTFORM]:'Raumplattform-Zentrale',
-  [MASCHINEN.CRUSHER]:      'Zerkleinerer',
-};
-
-export const MASCHINEN_LABEL_EN = {
-  [MASCHINEN.BERGBAU]:      'Electric mining drill',
-  [MASCHINEN.SCHMELZOFEN]:  'Electric furnace',
-  [MASCHINEN.ASSEMBLER]:    'Assembling machine 2',
-  [MASCHINEN.CHEMIEANLAGE]: 'Chemical plant',
-  [MASCHINEN.OELRAFFINERIE]:'Oil refinery',
-  [MASCHINEN.ZENTRIFUGE]:   'Centrifuge',
-  [MASCHINEN.HOCHOFEN]:     'Foundry',
-  [MASCHINEN.EM_ANLAGE]:    'Electromagnetic plant',
-  [MASCHINEN.BIOKAMMER]:    'Biochamber',
-  [MASCHINEN.KRYOGENANLAGE]:'Cryogenic plant',
-  [MASCHINEN.RECYCLER]:     'Recycler',
-  [MASCHINEN.RAUMPLATTFORM]:'Space platform hub',
-  [MASCHINEN.CRUSHER]:      'Crusher',
-};
+// ── Anzeigenamen (aus Locale via Pipeline) ───────────────────────────────────
+export const MASCHINEN_LABEL = Object.fromEntries(
+  Object.entries(ABSTRACT_STANDARD_ID).map(([abs, id]) => [abs, getMachine(id)?.name?.de ?? id]),
+);
+export const MASCHINEN_LABEL_EN = Object.fromEntries(
+  Object.entries(ABSTRACT_STANDARD_ID).map(([abs, id]) => [abs, getMachine(id)?.name?.en ?? id]),
+);
 
 /**
  * Gibt alle Maschinen zurück, die ein bestimmtes Rezept herstellen können.

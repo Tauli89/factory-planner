@@ -1,11 +1,36 @@
-export const FOERDERBAENDER = [
-  { id: 'keins', name: 'Kein Band',              nameEn: 'No Belt',               durchsatz: null  },
-  { id: 'gelb',  name: 'Gelbes Band (15/s)',      nameEn: 'Transport Belt (15/s)',  durchsatz: 15    },
-  { id: 'rot',   name: 'Rotes Band (30/s)',        nameEn: 'Fast Belt (30/s)',       durchsatz: 30    },
-  { id: 'blau',  name: 'Blaues Band (45/s)',       nameEn: 'Express Belt (45/s)',    durchsatz: 45    },
-  { id: 'turbo', name: 'Turbo-Band (60/s)',        nameEn: 'Turbo Belt (60/s)',      durchsatz: 60    },
-];
+/**
+ * Factorio Fließbänder — abgeleitet aus src/data/generated/belts.json.
+ * App-interne IDs (gelb/rot/blau/turbo) und Farb-Klassen bleiben kuratiert.
+ */
 
+import beltsGen from './generated/belts.json' with { type: 'json' };
+
+// App-ID → Factorio-ID
+const APP_ID_TO_FACTORIO_ID = {
+  gelb:  'transport-belt',
+  rot:   'fast-transport-belt',
+  blau:  'express-transport-belt',
+  turbo: 'turbo-transport-belt',
+};
+
+function buildFoerderbaender() {
+  const rows = [{ id: 'keins', name: 'Kein Band', nameEn: 'No Belt', durchsatz: null }];
+  for (const [appId, factorioId] of Object.entries(APP_ID_TO_FACTORIO_ID)) {
+    const b = beltsGen.belts[factorioId];
+    if (!b) continue;
+    // App-Konvention: das Label enthält "(15/s)" im Kurztext.
+    const dur = Math.round(b.items_per_second_per_lane);
+    rows.push({
+      id:        appId,
+      name:      `${b.name.de} (${dur}/s)`,
+      nameEn:    `${b.name.en} (${dur}/s)`,
+      durchsatz: dur,
+    });
+  }
+  return rows;
+}
+
+export const FOERDERBAENDER     = buildFoerderbaender();
 export const FOERDERBAENDER_MAP = Object.fromEntries(FOERDERBAENDER.map(b => [b.id, b]));
 
 export const BELT_FARBE = {
