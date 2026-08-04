@@ -344,15 +344,38 @@ export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMu
   const totalActual = details.reduce((s, d) => s + d.actualMachines, 0);
   const effizienzScore = Math.round((totalExact / totalActual) * 100);
 
-  // Bottleneck = item with most absolute machine waste
-  const worst = details.reduce((max, d) => d.wastedMachines > max.wastedMachines ? d : max, details[0]);
-  const bottleneck = worst.wastedMachines > 0.01 ? {
-    rezeptId:     worst.id,
-    itemName:     worst.name,
-    istDurchsatz: worst.craftingRatePerMin,
-    sollDurchsatz: worst.actualMachines * worst.machineRatePerMin,
-    auslastung:   Math.round(worst.utilization * 100),
-  } : null;
+  // Zwei Klassifikationen für den Analyse-Kasten:
+  //   'engpass'    – Lieferung < Bedarf (Utilization > 100 %). Rot, Warndreieck.
+  //   'auslastung' – Lieferung ≥ Bedarf, aber Aufrundungsreserve. Neutraler Hinweis.
+  // Bei aktueller Anzahl per Math.ceil() kann 'engpass' nur bei manuell reduzierter
+  // Maschinenzahl auftreten — die Klassifikation ist trotzdem sauber getrennt.
+  const engpassEintrag = details
+    .filter(d => d.utilization > 1.0001)
+    .reduce((max, d) => (!max || d.utilization > max.utilization) ? d : max, null);
+  const auslastungEintrag = details
+    .filter(d => d.wastedMachines > 0.01 && d.utilization <= 1.0001)
+    .reduce((max, d) => (!max || d.wastedMachines > max.wastedMachines) ? d : max, null);
+
+  let bottleneck = null;
+  if (engpassEintrag) {
+    bottleneck = {
+      typ:           'engpass',
+      rezeptId:      engpassEintrag.id,
+      itemName:      engpassEintrag.name,
+      istDurchsatz:  engpassEintrag.craftingRatePerMin,
+      sollDurchsatz: engpassEintrag.actualMachines * engpassEintrag.machineRatePerMin,
+      auslastung:    Math.round(engpassEintrag.utilization * 100),
+    };
+  } else if (auslastungEintrag) {
+    bottleneck = {
+      typ:           'auslastung',
+      rezeptId:      auslastungEintrag.id,
+      itemName:      auslastungEintrag.name,
+      istDurchsatz:  auslastungEintrag.craftingRatePerMin,
+      sollDurchsatz: auslastungEintrag.actualMachines * auslastungEintrag.machineRatePerMin,
+      auslastung:    Math.round(auslastungEintrag.utilization * 100),
+    };
+  }
 
   const vorschlaege = [];
 
@@ -390,11 +413,18 @@ export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMu
     const frac = d.exactMachines % 1;
     if (frac < 0.05 || frac > 0.95) continue;
     const targetRate = (d.actualMachines * d.machineRatePerMin).toFixed(1);
+    const auslastungTeil = iDE
+      ? (d.actualMachines === 1
+          ? 'die Maschine zu 100% ausgelastet'
+          : `alle ${d.actualMachines} Maschinen zu 100% ausgelastet`)
+      : (d.actualMachines === 1
+          ? 'the machine fully utilized'
+          : `all ${d.actualMachines} machines fully utilized`);
     vorschlaege.push({
       typ: 'durchsatz', itemId: d.id, ersparnis: 0,
       beschreibung: iDE
-        ? `„${d.name}": Zieldurchsatz auf ${targetRate}/min → alle ${d.actualMachines} Maschinen zu 100% ausgelastet`
-        : `"${d.name}": set target to ${targetRate}/min → all ${d.actualMachines} machines fully utilized`,
+        ? `„${d.name}": Zieldurchsatz auf ${targetRate}/min → ${auslastungTeil}`
+        : `"${d.name}": set target to ${targetRate}/min → ${auslastungTeil}`,
     });
   }
 

@@ -141,7 +141,10 @@ const T = {
     effizienzHinweis:  v => `Produktion läuft auf ${v}% Effizienz`,
     engpass:           'Engpass',
     engpassText:       (name, ist, soll, aut) =>
-      `${name}: ${ist.toFixed(1)}/min benötigt, Maschinen liefern ${soll.toFixed(1)}/min (${aut}% Auslastung)`,
+      `${name}: ${ist.toFixed(1)}/min benötigt, Maschinen liefern nur ${soll.toFixed(1)}/min (${aut}% Auslastung)`,
+    auslastung:        'Auslastung',
+    auslastungText:    (name, ist, soll, aut) =>
+      `${name}: ${ist.toFixed(1)}/min benötigt, Maschinen liefern ${soll.toFixed(1)}/min (${aut}% Auslastung – Aufrundungsreserve)`,
     vorschlaegeTitle:  'Optimierungsvorschläge',
     keinVorschlag:     'Keine Verbesserungen – Produktion ist optimal!',
   },
@@ -195,7 +198,10 @@ const T = {
     effizienzHinweis:  v => `Production runs at ${v}% efficiency`,
     engpass:           'Bottleneck',
     engpassText:       (name, ist, soll, aut) =>
-      `${name}: ${ist.toFixed(1)}/min needed, machines produce ${soll.toFixed(1)}/min (${aut}% utilized)`,
+      `${name}: ${ist.toFixed(1)}/min needed, machines only produce ${soll.toFixed(1)}/min (${aut}% utilized)`,
+    auslastung:        'Utilization',
+    auslastungText:    (name, ist, soll, aut) =>
+      `${name}: ${ist.toFixed(1)}/min needed, machines produce ${soll.toFixed(1)}/min (${aut}% utilized – rounded-up headroom)`,
     vorschlaegeTitle:  'Optimization Suggestions',
     keinVorschlag:     'No improvements found – production is optimal!',
   },
@@ -350,13 +356,24 @@ function ProduktionsAnalyse({ analyseData, tx }) {
         <div className="px-4 pb-5 pt-3 flex flex-col gap-4 border-t border-gray-700/40">
           <p className="text-sm text-gray-400">{tx.effizienzHinweis(effizienzScore)}</p>
 
-          {bottleneck && (
+          {bottleneck && bottleneck.typ === 'engpass' && (
             <div className="flex items-start gap-3 bg-red-900/20 border border-red-500/30 rounded-lg px-4 py-3">
               <span className="text-lg leading-none mt-0.5">⚠️</span>
               <div>
                 <div className="text-red-300 font-semibold text-sm mb-0.5">{tx.engpass}</div>
                 <div className="text-gray-300 text-sm">
                   {tx.engpassText(bottleneck.itemName, bottleneck.istDurchsatz, bottleneck.sollDurchsatz, bottleneck.auslastung)}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {bottleneck && bottleneck.typ === 'auslastung' && (
+            <div className="flex items-start gap-3 bg-yellow-900/10 border border-yellow-700/30 rounded-lg px-4 py-3">
+              <div>
+                <div className="text-yellow-300/90 font-semibold text-sm mb-0.5">{tx.auslastung}</div>
+                <div className="text-gray-400 text-sm">
+                  {tx.auslastungText(bottleneck.itemName, bottleneck.istDurchsatz, bottleneck.sollDurchsatz, bottleneck.auslastung)}
                 </div>
               </div>
             </div>
@@ -1034,7 +1051,10 @@ export default function ErgebnisTabelle({
   const analyseData = herstellung.length > 0
     ? analysiereProduktion(herstellung, boni, modulBoni, mQMulti, sprache)
     : null;
-  const bottleneckId = analyseData?.bottleneck?.rezeptId ?? null;
+  // Roten Zeilen-Border nur für echte Engpässe, nicht für Auslastungshinweise.
+  const bottleneckId = analyseData?.bottleneck?.typ === 'engpass'
+    ? analyseData.bottleneck.rezeptId
+    : null;
 
   const bonusHinweis = boni.miningBonus > 0 || boni.assemblerBonus > 0;
   const aktiveModulBoni = Object.entries(modulBoni).filter(
