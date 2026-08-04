@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, Fragment } from 'react';
+import { useState, useMemo, useRef, useEffect, Fragment, Suspense, lazy } from 'react';
 import VergleichsAnsicht from './components/Vergleich';
 import ExportModal from './components/ExportModal';
 import ProduktAuswahl from './components/ProduktAuswahl';
@@ -12,7 +12,11 @@ import ModulAuswahl from './components/ModulAuswahl';
 import ModulOptimierung from './components/ModulOptimierung';
 import QualityAuswahl from './components/QualityAuswahl';
 import QualityRechner from './components/QualityRechner';
-import FabrikPlaner from './components/FabrikPlaner';
+import { FEATURES } from './config/features';
+// FabrikPlaner ist per Feature-Flag deaktiviert und liegt in src/fabrikplaner/.
+// Der dynamische Import läuft nur wenn FEATURES.fabrikplaner === true;
+// der Bundler entfernt den Chunk sonst per Dead-Code-Elimination.
+const FabrikPlaner = FEATURES.fabrikplaner ? lazy(() => import('./fabrikplaner')) : null;
 import { ForschungProvider, useForschung } from './context/ForschungContext';
 import { SprachProvider, useSprache } from './context/SprachContext';
 import { ModulProvider, useModul } from './context/ModulContext';
@@ -32,20 +36,27 @@ import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
 import { MASCHINEN_PER_TYPE } from './data/gamedata-adapter';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from './data/belts';
 
+// TAB-Labels für den Fabrikplaner bleiben als Referenz stehen (inaktiv, s. FEATURES.fabrikplaner)
+// und werden nur ans TABS-Array gehängt, wenn das Feature-Flag aktiv ist.
+const FABRIKPLANER_TAB = {
+  de: { id: 'fabrikplaner', label: '🏗️ Fabrikplaner' },
+  en: { id: 'fabrikplaner', label: '🏗️ Factory Planner' },
+};
+
 const TABS = {
   de: [
     { id: 'rechner',      label: '⚙️ Rechner' },
     { id: 'optimierung',  label: '🎯 Modul-Optimierung' },
     { id: 'qualitaet',    label: '✨ Qualität' },
     { id: 'forschung',    label: '🔬 Forschung' },
-    { id: 'fabrikplaner', label: '🏗️ Fabrikplaner' },
+    ...(FEATURES.fabrikplaner ? [FABRIKPLANER_TAB.de] : []),
   ],
   en: [
     { id: 'rechner',      label: '⚙️ Calculator' },
     { id: 'optimierung',  label: '🎯 Module Optimizer' },
     { id: 'qualitaet',    label: '✨ Quality' },
     { id: 'forschung',    label: '🔬 Research' },
-    { id: 'fabrikplaner', label: '🏗️ Factory Planner' },
+    ...(FEATURES.fabrikplaner ? [FABRIKPLANER_TAB.en] : []),
   ],
 };
 
@@ -87,7 +98,8 @@ const TX = {
 const LS_ANSICHT = 'factoryplanner_ansicht_v1';
 
 // Full-height tabs that need no scroll wrapper
-const FULLSCREEN_TABS = new Set(['forschung', 'fabrikplaner']);
+// (fabrikplaner ist inaktiv — s. FEATURES.fabrikplaner)
+const FULLSCREEN_TABS = new Set(['forschung', ...(FEATURES.fabrikplaner ? ['fabrikplaner'] : [])]);
 
 const LS_KEY = 'factoryplanner_rechner_v1';
 
@@ -639,10 +651,15 @@ function ForschungsTab({ sprache }) {
   );
 }
 
+// Wrapper wird nur eingebunden wenn FEATURES.fabrikplaner === true.
+// Der FabrikPlaner-Chunk kommt via React.lazy dynamisch nach.
 function FabrikPlanerTab({ sprache }) {
+  if (!FabrikPlaner) return null; // dead branch bei deaktiviertem Feature
   return (
     <section className="flex-1 min-h-0 bg-gray-900 rounded-xl border border-gray-800 overflow-hidden flex flex-col">
-      <FabrikPlaner sprache={sprache} />
+      <Suspense fallback={<div className="p-6 text-gray-500 text-sm">…</div>}>
+        <FabrikPlaner sprache={sprache} />
+      </Suspense>
     </section>
   );
 }
@@ -759,7 +776,7 @@ function AppInner({ onReset }) {
         {aktuellerTab === 'optimierung'  && <ModulOptimierung />}
         {aktuellerTab === 'qualitaet'   && <QualityRechner />}
         {aktuellerTab === 'forschung'    && <ForschungsTab    sprache={sprache} />}
-        {aktuellerTab === 'fabrikplaner' && <FabrikPlanerTab  sprache={sprache} />}
+        {FEATURES.fabrikplaner && aktuellerTab === 'fabrikplaner' && <FabrikPlanerTab sprache={sprache} />}
 
         {!isFullscreen && (
           <footer className="mt-12 pt-4 border-t border-gray-800 text-center text-xs text-gray-500 flex flex-wrap items-center justify-center gap-4">

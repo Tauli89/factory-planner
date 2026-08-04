@@ -14,12 +14,14 @@ import {
   BackgroundVariant,
 } from '@xyflow/react';
 import { toPng } from 'html-to-image';
-import '@xyflow/react/dist/style.css';
+// @xyflow/react-Styles werden global über src/index.css geladen (ForschungsBaum
+// braucht sie ohnehin). Nicht hier importieren — würde zu Style-Duplikaten im
+// lazy-Chunk führen.
 import MaschinenNode from './MaschinenNode';
-import Icon from './Icon';
+import Icon from '../components/Icon';
 import { useBerechnung } from '../context/BerechnungContext';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from '../data/belts';
-import { buildBlueprint, encodeBlueprintString, buildLayoutJSON } from '../utils/blueprintExport';
+import { buildBlueprint, encodeBlueprintString, buildLayoutJSON } from './blueprintExport';
 import { berechneElkLayout } from '../utils/elkLayout';
 import { REZEPTE_MAP, REZEPT_ZU_ITEM_ID, getItemName } from '../data/gamedata-adapter';
 

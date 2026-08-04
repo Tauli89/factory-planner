@@ -1,5 +1,5 @@
 import { Handle, Position } from '@xyflow/react';
-import Icon from './Icon';
+import Icon from '../components/Icon';
 
 const MASCHINEN_STYLES = {
   schmelzofen:   { color: '#f97316', icon: '🔥', label: 'Furnace' },
