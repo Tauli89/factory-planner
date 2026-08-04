@@ -779,6 +779,10 @@ function AppInner({ onReset }) {
               {sprache === 'de' ? 'Kein offizielles Factorio-Produkt' : 'Not an official Factorio product'}
             </span>
             <span className="text-gray-700">·</span>
+            <span title={sprache === 'de' ? 'Datenstand abgeglichen aus data-raw-dump.json (base + space-age + quality + elevated-rails)' : 'Data pulled from data-raw-dump.json (base + space-age + quality + elevated-rails)'}>
+              {sprache === 'de' ? 'Datenstand: Factorio 2.1 (Experimental)' : 'Data: Factorio 2.1 (experimental)'}
+            </span>
+            <span className="text-gray-700">·</span>
             <a
               href="https://ko-fi.com"
               target="_blank"

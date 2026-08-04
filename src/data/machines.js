@@ -28,21 +28,22 @@ export const MASCHINEN_STROMVERBRAUCH = {
   [MASCHINEN.CRUSHER]:       540,  // Asteroid-Zerkleinerer [SA]
 };
 
-// Welcher konkrete Maschinenname steckt hinter dem generischen Typ
+// Welcher konkrete Maschinenname steckt hinter dem generischen Typ.
+// Namen 1:1 aus Factorio 2.1 base.cfg / space-age.cfg (entity-name.*).
 export const MASCHINEN_DETAIL_NAME = {
-  [MASCHINEN.ASSEMBLER]:     { de: 'Montageautomat 2',              en: 'Assembling Machine 2' },
-  [MASCHINEN.SCHMELZOFEN]:   { de: 'Elektrischer Ofen',             en: 'Electric Furnace' },
-  [MASCHINEN.CHEMIEANLAGE]:  { de: 'Chemieanlage',                  en: 'Chemical Plant' },
-  [MASCHINEN.OELRAFFINERIE]: { de: 'Ölraffinerie',                  en: 'Oil Refinery' },
-  [MASCHINEN.ZENTRIFUGE]:    { de: 'Zentrifuge',                    en: 'Centrifuge' },
-  [MASCHINEN.BERGBAU]:       { de: 'Elektrischer Bergbaubohrer',    en: 'Electric Mining Drill' },
-  [MASCHINEN.HOCHOFEN]:      { de: 'Hochofen',                      en: 'Foundry' },
-  [MASCHINEN.EM_ANLAGE]:     { de: 'Elektromagnetische Anlage',     en: 'EM Plant' },
-  [MASCHINEN.BIOKAMMER]:     { de: 'Biokammer',                     en: 'Biochamber' },
-  [MASCHINEN.KRYOGENANLAGE]: { de: 'Kryogenanlage',                 en: 'Cryogenic Plant' },
-  [MASCHINEN.RECYCLER]:      { de: 'Recycler',                      en: 'Recycler' },
-  [MASCHINEN.RAUMPLATTFORM]: { de: 'Raumplattform-Hub',             en: 'Space Platform Hub' },
-  [MASCHINEN.CRUSHER]:       { de: 'Asteroid-Zerkleinerer',         en: 'Crusher' },
+  [MASCHINEN.ASSEMBLER]:     { de: 'Montagemaschine 2',           en: 'Assembling machine 2' },
+  [MASCHINEN.SCHMELZOFEN]:   { de: 'Lichtbogenofen',              en: 'Electric furnace' },
+  [MASCHINEN.CHEMIEANLAGE]:  { de: 'Chemiefabrik',                en: 'Chemical plant' },
+  [MASCHINEN.OELRAFFINERIE]: { de: 'Ölraffinerie',                en: 'Oil refinery' },
+  [MASCHINEN.ZENTRIFUGE]:    { de: 'Zentrifuge',                  en: 'Centrifuge' },
+  [MASCHINEN.BERGBAU]:       { de: 'Elektrischer Erzförderer',    en: 'Electric mining drill' },
+  [MASCHINEN.HOCHOFEN]:      { de: 'Gießerei',                    en: 'Foundry' },
+  [MASCHINEN.EM_ANLAGE]:     { de: 'Elektromagnetische Fabrik',   en: 'Electromagnetic plant' },
+  [MASCHINEN.BIOKAMMER]:     { de: 'Biokammer',                   en: 'Biochamber' },
+  [MASCHINEN.KRYOGENANLAGE]: { de: 'Tieftemperaturanlage',        en: 'Cryogenic plant' },
+  [MASCHINEN.RECYCLER]:      { de: 'Recycler',                    en: 'Recycler' },
+  [MASCHINEN.RAUMPLATTFORM]: { de: 'Raumplattform-Zentrale',      en: 'Space platform hub' },
+  [MASCHINEN.CRUSHER]:       { de: 'Zerkleinerer',                en: 'Crusher' },
 };
 
 // ---------------------------------------------------------------------------

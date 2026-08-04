@@ -31,35 +31,36 @@ const MASCHINENGESCHWINDIGKEIT = {
   [MASCHINEN.CRUSHER]:      1.0,  // crusher
 };
 
+// Namen 1:1 aus Factorio 2.1 base.cfg / space-age.cfg (entity-name.*).
 export const MASCHINEN_LABEL = {
-  [MASCHINEN.BERGBAU]:      'Elektr. Bergbaubohrer',
-  [MASCHINEN.SCHMELZOFEN]:  'Elektrischer Ofen',
-  [MASCHINEN.ASSEMBLER]:    'Montageautomat 2',
-  [MASCHINEN.CHEMIEANLAGE]: 'Chemieanlage',
+  [MASCHINEN.BERGBAU]:      'Elektrischer Erzförderer',
+  [MASCHINEN.SCHMELZOFEN]:  'Lichtbogenofen',
+  [MASCHINEN.ASSEMBLER]:    'Montagemaschine 2',
+  [MASCHINEN.CHEMIEANLAGE]: 'Chemiefabrik',
   [MASCHINEN.OELRAFFINERIE]:'Ölraffinerie',
   [MASCHINEN.ZENTRIFUGE]:   'Zentrifuge',
-  [MASCHINEN.HOCHOFEN]:     'Hochofen',
-  [MASCHINEN.EM_ANLAGE]:    'Elektromagnetische Anlage',
+  [MASCHINEN.HOCHOFEN]:     'Gießerei',
+  [MASCHINEN.EM_ANLAGE]:    'Elektromagnetische Fabrik',
   [MASCHINEN.BIOKAMMER]:    'Biokammer',
-  [MASCHINEN.KRYOGENANLAGE]:'Kryogenanlage',
+  [MASCHINEN.KRYOGENANLAGE]:'Tieftemperaturanlage',
   [MASCHINEN.RECYCLER]:     'Recycler',
-  [MASCHINEN.RAUMPLATTFORM]:'Raumplattform-Hub',
-  [MASCHINEN.CRUSHER]:      'Asteroid-Zerkleinerer',
+  [MASCHINEN.RAUMPLATTFORM]:'Raumplattform-Zentrale',
+  [MASCHINEN.CRUSHER]:      'Zerkleinerer',
 };
 
 export const MASCHINEN_LABEL_EN = {
-  [MASCHINEN.BERGBAU]:      'Electric Mining Drill',
-  [MASCHINEN.SCHMELZOFEN]:  'Electric Furnace',
-  [MASCHINEN.ASSEMBLER]:    'Assembling Machine 2',
-  [MASCHINEN.CHEMIEANLAGE]: 'Chemical Plant',
-  [MASCHINEN.OELRAFFINERIE]:'Oil Refinery',
+  [MASCHINEN.BERGBAU]:      'Electric mining drill',
+  [MASCHINEN.SCHMELZOFEN]:  'Electric furnace',
+  [MASCHINEN.ASSEMBLER]:    'Assembling machine 2',
+  [MASCHINEN.CHEMIEANLAGE]: 'Chemical plant',
+  [MASCHINEN.OELRAFFINERIE]:'Oil refinery',
   [MASCHINEN.ZENTRIFUGE]:   'Centrifuge',
   [MASCHINEN.HOCHOFEN]:     'Foundry',
-  [MASCHINEN.EM_ANLAGE]:    'EM Plant',
+  [MASCHINEN.EM_ANLAGE]:    'Electromagnetic plant',
   [MASCHINEN.BIOKAMMER]:    'Biochamber',
-  [MASCHINEN.KRYOGENANLAGE]:'Cryogenic Plant',
+  [MASCHINEN.KRYOGENANLAGE]:'Cryogenic plant',
   [MASCHINEN.RECYCLER]:     'Recycler',
-  [MASCHINEN.RAUMPLATTFORM]:'Space Platform Hub',
+  [MASCHINEN.RAUMPLATTFORM]:'Space platform hub',
   [MASCHINEN.CRUSHER]:      'Crusher',
 };
 

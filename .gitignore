@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Factorio data extraction workspace (dumped JSON is ~29 MB, regen locally)
+tools/factorio-data/data-raw-dump.json
+tools/factorio-data/locale/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
