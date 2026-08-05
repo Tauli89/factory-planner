@@ -1,7 +1,7 @@
 {
   "_meta": {
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-05T11:54:55.341Z",
+    "generatedAt": "2026-08-05T13:42:27.696Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {
@@ -101,7 +101,13 @@
       "resource_categories": []
     },
     "big-mining-drill": {
-      "allowed_effects": [],
+      "allowed_effects": [
+        "consumption",
+        "pollution",
+        "productivity",
+        "quality",
+        "speed"
+      ],
       "crafting_categories": [],
       "crafting_speed": 2.5,
       "drain_kw": 0,
@@ -150,7 +156,7 @@
       "resource_categories": []
     },
     "burner-mining-drill": {
-      "allowed_effects": {},
+      "allowed_effects": [],
       "crafting_categories": [],
       "crafting_speed": 0.25,
       "drain_kw": 0,
@@ -171,7 +177,7 @@
       ]
     },
     "captive-biter-spawner": {
-      "allowed_effects": {},
+      "allowed_effects": [],
       "crafting_categories": [
         "captive-spawner-process"
       ],
@@ -327,7 +333,13 @@
       "resource_categories": []
     },
     "electric-mining-drill": {
-      "allowed_effects": [],
+      "allowed_effects": [
+        "consumption",
+        "pollution",
+        "productivity",
+        "quality",
+        "speed"
+      ],
       "crafting_categories": [],
       "crafting_speed": 0.5,
       "drain_kw": 0,
@@ -402,7 +414,13 @@
       "resource_categories": []
     },
     "offshore-pump": {
-      "allowed_effects": [],
+      "allowed_effects": [
+        "consumption",
+        "pollution",
+        "productivity",
+        "quality",
+        "speed"
+      ],
       "crafting_categories": [],
       "crafting_speed": 1,
       "drain_kw": 0,

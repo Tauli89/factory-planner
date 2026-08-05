@@ -20,6 +20,7 @@ import { formatQualityFaktor } from '../data/quality';
 import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG, ENERGIEQUELLEN } from '../data/machines';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
 import { berechneAlleMiner, fasseMinerZusammen } from '../utils/minerBerechnung';
+import { verschmutzungProMinute } from '../utils/modulEffekte';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -1115,7 +1116,13 @@ export default function ErgebnisTabelle({
         const ppm = overrideId
           ? (MACHINE_ID_VERSCHMUTZUNG[overrideId] ?? MASCHINEN_VERSCHMUTZUNG[rezept?.maschine] ?? 0)
           : (MASCHINEN_VERSCHMUTZUNG[rezept?.maschine] ?? 0);
-        return anzahl * ppm;
+        // Module wirken auf die Verschmutzung: ueber ihren pollution-Effekt
+        // und ueber den Energieverbrauch. Gleiche Funktion wie bei den Minern.
+        const mb = modulBoni[rezept?.maschine];
+        return verschmutzungProMinute(anzahl, ppm, {
+          pollutionBonus: mb?.pollutionBonus ?? 0,
+          energyBonus:    mb?.energyBonus ?? 0,
+        });
       })(),
       prodBonus:      istRohstoff ? 0 : (modulBoni[rezept?.maschine]?.produktivitaet ?? 0),
       prodPfeil:      istRohstoff && prodEinsparungText ? prodEinsparungText : null,
@@ -1138,6 +1145,9 @@ export default function ErgebnisTabelle({
       miningBonus:    boni.miningBonus ?? 0,
       extraktorIds:   minerOverrides,
       ergiebigkeiten,
+      // Modulkonfiguration ist je Extraktor-Typ hinterlegt; modulBoni traegt
+      // sowohl abstrakte Maschinentypen als auch Extraktor-IDs.
+      modulBoni,
     },
   );
   const minerSummen = fasseMinerZusammen(minerZeilen);

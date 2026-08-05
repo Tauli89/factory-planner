@@ -5,6 +5,7 @@ import gamedata     from '../data/gamedata.json';
 import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
 import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
 import { kuratierteMaschine } from '../data/curated/machines';
+import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
 
 // ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
 // Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
@@ -252,9 +253,9 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
         energieFaktor += beaconCfg.anzahlBeacons * beaconCfg.moduleProBeacon * bkEffekt.energy * 0.5;
       }
     }
-    const effectiveKwPro = energieFaktor === 0
-      ? kwProMaschine
-      : kwProMaschine * (energieFaktor < 0 ? Math.max(0.2, 1 + energieFaktor) : 1 + energieFaktor);
+    // Kappung bei −80 % liegt jetzt in utils/modulEffekte.js, damit Miner und
+    // Produktionsmaschinen denselben Faktor benutzen.
+    const effectiveKwPro = kwProMaschine * energieFaktorVon(energieFaktor);
 
     if (!perTyp[maschinenKey]) {
       perTyp[maschinenKey] = { anzahl: 0, kwProMaschine, totalKW: 0, name };

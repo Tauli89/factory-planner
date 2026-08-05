@@ -38,7 +38,8 @@ const APP_ID_REIHENFOLGE = [
 
 function buildModuleTypen() {
   const empty = { id: 'keins', name: 'Kein Modul', nameEn: 'No Module',
-                  speedBonus: 0, produktivitaet: 0, qualityBonus: 0, energyBonus: 0 };
+                  speedBonus: 0, produktivitaet: 0, qualityBonus: 0, energyBonus: 0,
+                  pollutionBonus: 0 };
   const rows = [empty];
   for (const appId of APP_ID_REIHENFOLGE) {
     const factorioId = MODUL_RECIPE_ID[appId];
@@ -53,6 +54,7 @@ function buildModuleTypen() {
       produktivitaet: e.productivity ?? 0,
       qualityBonus:   e.quality      ?? 0,
       energyBonus:    e.consumption  ?? 0,
+      pollutionBonus: e.pollution    ?? 0,
     });
   }
   return rows;

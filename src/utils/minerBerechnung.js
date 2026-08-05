@@ -18,6 +18,7 @@
 import resourcesGen from '../data/generated/resources.json' with { type: 'json' };
 import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
 import offshoreGen  from '../data/generated/offshore_fluids.json' with { type: 'json' };
+import { energieFaktor, verschmutzungProMinute } from './modulEffekte.js';
 
 const RESOURCES = resourcesGen.resources;
 const MACHINES  = machinesGen.machines;
@@ -92,19 +93,27 @@ export function istErgiebigkeitsAbhaengig(itemId) {
  * Offshore-Pumpe: fester pumping_speed aus dem Prototyp; sie ist kein
  * mining-drill und bekommt daher weder Bergbau-Bonus noch Ergiebigkeit.
  */
-export function rateProMaschine(itemId, extraktor, { miningBonus = 0, ergiebigkeit = 1 } = {}) {
+export function rateProMaschine(itemId, extraktor, opts = {}) {
+  const { miningBonus = 0, ergiebigkeit = 1, modulBonus = null } = opts;
   const quelle = ABBAU_QUELLE[itemId];
   if (!quelle || !extraktor) return null;
 
   if (quelle.art === 'offshore') {
+    // Das Pumpwerk hat keine Modulslots und ist kein mining-drill.
     return extraktor.pumping_speed_per_sec ?? null;
   }
 
   const { resource, ergebnis } = quelle;
   if (!resource.mining_time) return null;
+
+  const speedBonus     = modulBonus?.speedBonus ?? 0;
+  // Produktivität aus Modulen und aus der Bergbau-Forschung landen im
+  // selben Topf und addieren sich — wie im Spiel.
+  const produktivitaet = modulBonus?.produktivitaet ?? 0;
+
   const basis = (extraktor.crafting_speed / resource.mining_time) * (ergebnis.amount ?? 1);
-  const mitBonus = basis * (1 + miningBonus);
-  return istErgiebigkeitsAbhaengig(itemId) ? mitBonus * ergiebigkeit : mitBonus;
+  const mitEffekten = basis * (1 + speedBonus) * (1 + miningBonus + produktivitaet);
+  return istErgiebigkeitsAbhaengig(itemId) ? mitEffekten * ergiebigkeit : mitEffekten;
 }
 
 /**
@@ -116,7 +125,7 @@ export function rateProMaschine(itemId, extraktor, { miningBonus = 0, ergiebigke
  * @returns {null|object}        null, wenn der Dump keinen Abbauweg kennt
  */
 export function berechneMiner(itemId, rateProSek, opts = {}) {
-  const { miningBonus = 0, extraktorId = null, ergiebigkeit = 1 } = opts;
+  const { miningBonus = 0, extraktorId = null, ergiebigkeit = 1, modulBoni = {} } = opts;
 
   const moegliche = getExtraktorenFuer(itemId);
   if (!moegliche.length) return null;
@@ -124,24 +133,35 @@ export function berechneMiner(itemId, rateProSek, opts = {}) {
   const extraktor =
     moegliche.find(m => m.id === extraktorId) ?? getStandardExtraktor(itemId);
 
-  const proMaschine = rateProMaschine(itemId, extraktor, { miningBonus, ergiebigkeit });
+  // Modulkonfiguration ist je Extraktor-Typ hinterlegt (Elektrischer und
+  // Großer Erzförderer haben unterschiedliche Slots und Geschwindigkeiten).
+  const modulBonus = (extraktor.module_slots ?? 0) > 0
+    ? (modulBoni[extraktor.id] ?? null)
+    : null;
+
+  const proMaschine = rateProMaschine(itemId, extraktor, { miningBonus, ergiebigkeit, modulBonus });
   if (!proMaschine || proMaschine <= 0) return null;
 
   const anzahl = Math.ceil(rateProSek / proMaschine);
-  const kwProMaschine  = extraktor.energy_usage_kw ?? 0;
-  const pollutionProMin = extraktor.emissions_per_minute?.pollution ?? 0;
+  const basisKw         = extraktor.energy_usage_kw ?? 0;
+  const kwProMaschine   = basisKw * energieFaktor(modulBonus?.energyBonus ?? 0);
+  const basisPollution  = extraktor.emissions_per_minute?.pollution ?? 0;
   const quelle = ABBAU_QUELLE[itemId];
 
   return {
     itemId,
     extraktor,
     moegliche,
+    modulBonus,
     ratePerMaschine:      proMaschine,
     anzahl,
     kwProMaschine,
     kwGesamt:             anzahl * kwProMaschine,
-    pollutionProMinProMaschine: pollutionProMin,
-    pollutionProMin:      anzahl * pollutionProMin,
+    pollutionProMinProMaschine: basisPollution,
+    pollutionProMin:      verschmutzungProMinute(anzahl, basisPollution, {
+      pollutionBonus: modulBonus?.pollutionBonus ?? 0,
+      energyBonus:    modulBonus?.energyBonus ?? 0,
+    }),
     ergiebigkeitRelevant: istErgiebigkeitsAbhaengig(itemId),
     // Abbau-Input, den die Produktionskette NICHT kennt (Uranerz braucht
     // Schwefelsäure). Wird in der UI als Hinweis gezeigt, nicht verrechnet.
@@ -159,13 +179,14 @@ export function berechneMiner(itemId, rateProSek, opts = {}) {
  * @returns {Object<string, object>}  itemId → Miner-Zeile (nur wo abbaubar)
  */
 export function berechneAlleMiner(rohstoffe, opts = {}) {
-  const { miningBonus = 0, extraktorIds = {}, ergiebigkeiten = {} } = opts;
+  const { miningBonus = 0, extraktorIds = {}, ergiebigkeiten = {}, modulBoni = {} } = opts;
   const out = {};
   for (const { id, rateProSek } of rohstoffe) {
     const zeile = berechneMiner(id, rateProSek, {
       miningBonus,
       extraktorId:  extraktorIds[id] ?? null,
       ergiebigkeit: ergiebigkeiten[id] ?? 1,
+      modulBoni,
     });
     if (zeile) out[id] = zeile;
   }

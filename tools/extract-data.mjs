@@ -271,8 +271,36 @@ function buildRecipes(dump, deLoc, enLoc, machinesById) {
   return out;
 }
 
+// Factorio-Konvention für allowed_effects:
+//   fehlt        → ALLE Effekte erlaubt (Default des Prototyps)
+//   leeres {}    → ausdrücklich KEINE Effekte
+//   Array        → genau diese
+// Der Dump lässt das Feld u. a. beim Elektrischen und beim Großen
+// Erzförderer weg; ein naives `?? []` würde daraus "keine Module erlaubt"
+// machen und genau die beiden Maschinen aussperren, die 3 bzw. 4 Modulslots
+// haben. Die Liste aller Effektnamen wird aus dem Dump abgeleitet, nicht
+// hardcodiert.
+function sammleAlleEffekte(dump) {
+  const alle = new Set();
+  for (const type of MACHINE_PROTO_TYPES) {
+    for (const proto of Object.values(dump[type] ?? {})) {
+      if (Array.isArray(proto.allowed_effects)) {
+        for (const e of proto.allowed_effects) alle.add(e);
+      }
+    }
+  }
+  return [...alle].sort();
+}
+
+function normAllowedEffects(wert, alleEffekte) {
+  if (wert === undefined) return [...alleEffekte];
+  if (Array.isArray(wert)) return wert;
+  return [];   // {} → ausdrücklich keine
+}
+
 function buildMachines(dump, deLoc, enLoc) {
   const out = {};
+  const alleEffekte = sammleAlleEffekte(dump);
   for (const type of MACHINE_PROTO_TYPES) {
     for (const [id, proto] of Object.entries(dump[type] ?? {})) {
       if (isParameterId(id)) continue;
@@ -291,7 +319,7 @@ function buildMachines(dump, deLoc, enLoc) {
         // Crafting-Maschinen; bei mining-drill z. B. ["basic-solid"] bzw.
         // ["basic-solid","hard-solid"] beim Großen Erzförderer.
         resource_categories: proto.resource_categories ?? [],
-        allowed_effects:     proto.allowed_effects ?? [],
+        allowed_effects:     normAllowedEffects(proto.allowed_effects, alleEffekte),
         // Offshore-Pumpe: pumping_speed ist Fluid je Tick (gleiche
         // Tick-Konvention wie bei Bändern und Generatoren, s. u.).
         ...(proto.pumping_speed != null

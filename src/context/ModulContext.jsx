@@ -36,8 +36,9 @@ export function ModulProvider({ children }) {
       const speedBonus     = modul.speedBonus * config.anzahl;
       const produktivitaet = modul.produktivitaet * config.anzahl;
       const energyBonus    = modul.energyBonus * config.anzahl;
-      if (speedBonus !== 0 || produktivitaet !== 0 || energyBonus !== 0) {
-        result[maschinenType] = { speedBonus, produktivitaet, energyBonus };
+      const pollutionBonus = (modul.pollutionBonus ?? 0) * config.anzahl;
+      if (speedBonus !== 0 || produktivitaet !== 0 || energyBonus !== 0 || pollutionBonus !== 0) {
+        result[maschinenType] = { speedBonus, produktivitaet, energyBonus, pollutionBonus };
       }
     }
     return result;
