@@ -945,9 +945,12 @@ export default function ErgebnisTabelle({
   minerOverrides = {}, onMinerOverrideChange = null,
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
 }) {
-  const { boni: boniForscht, freigeschalteteRezepte } = useForschung();
+  // effektiveBoni ist ein useMemo im ForschungContext und behaelt seine
+  // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
+  // erzeugte bei jedem Durchlauf eine neue Referenz und invalidierte damit
+  // den stromDaten-useMemo — dieselbe Familie wie die R4-Renderschleife.
+  const { effektiveBoni: boni, freigeschalteteRezepte } = useForschung();
   const { techtreeModus }  = useTechtree();
-  const boni = techtreeModus ? boniForscht : { miningBonus: 0, assemblerBonus: 0 };
   const { sprache }        = useSprache();
   const { modulBoni }      = useModul();
   const { einstellungen, setEinstellungen } = useEinstellungen();
