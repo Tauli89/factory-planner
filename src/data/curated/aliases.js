@@ -3,8 +3,9 @@
  *
  * Motivation: die App zeigt IMMER die aktuellen Factorio-2.1-Locale-Namen.
  * Manche Community- oder Vor-2.1-Bezeichnungen finden sich damit nicht mehr
- * per Freitext — z. B. "roter Schaltkreis" (electronic-circuit) oder
- * "geschmolzenes Eisen" (früher molten-iron, jetzt iron-ore-melting).
+ * per Freitext — z. B. "roter Schaltkreis" (advanced-circuit, Locale-Name
+ * "Integrierter Schaltkreis") oder "geschmolzenes Eisen" (früher molten-iron,
+ * jetzt iron-ore-melting).
  * Dieser Alias-Layer sorgt dafür, dass Suche BEIDES findet: Locale-Namen
  * UND diese kuratierten Aliase. Reine Additiv-Erweiterung, kein Ersatz.
  *

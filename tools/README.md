@@ -97,17 +97,22 @@ Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
   Wird von der App-Berechnung derzeit nicht konsumiert; wenn Pollution als
   Metric wichtiger wird, hier nachziehen (Berechnung in
   `ErgebnisTabelle.jsx` und `ExportModal.jsx`).
-- **Bergbau-Grundgeschwindigkeit** (`MASCHINENGESCHWINDIGKEIT[BERGBAU] = 0.5`
-  in `src/utils/berechnung.js`). Der Wert ist **korrekt aus dem 2.1-Dump
-  übernommen** (`mining_speed` des `electric-mining-drill`), aber aktuell
-  **ungenutzt**: die App modelliert Erze (iron-ore, copper-ore, coal, stone,
-  uranium-ore, calcite …) als reine **Rohstoffe** — es gibt keine Rezepte
-  mit `maschine = BERGBAU` in `src/data/gamedata.json`, die BFS erreicht
-  diesen Codepfad daher nie. Miner-Berechnung ist **geplantes Future Feature**
-  (synthetische Mining-Rezepte pro Erz in gamedata einführen, dann greift der
+- **Bergbau-Grundgeschwindigkeit** (`MASCHINENGESCHWINDIGKEIT[BERGBAU]` in
+  `src/utils/berechnung.js`). Der Wert wird seit der Pipeline-Migration nicht
+  mehr hardcodiert, sondern aus `generated/machines.json` gezogen
+  (`crafting_speed` des `electric-mining-drill`, im Dump das Feld
+  `mining_speed`). Er ist aber weiterhin **ungenutzt**: die App modelliert Erze
+  (iron-ore, copper-ore, coal, stone, uranium-ore, calcite …) als reine
+  **Rohstoffe** — es gibt keine Rezepte mit `maschine = BERGBAU`, die BFS
+  erreicht diesen Codepfad daher nie. Miner-Berechnung ist **geplantes Future
+  Feature** (synthetische Mining-Rezepte pro Erz einführen, dann greift der
   Wert automatisch).
-- **`mining-productivity-4+`** existiert im Dump nicht als eigenständige Tech
-  (Factorio nutzt `count_formula`); die App modelliert sie als diskrete Levels.
+- **`mining-productivity` ab Level 4** ist im Dump keine eigene Tech: der Dump
+  kennt nur `mining-productivity-1..3`, wobei `-3` die unendliche Tech ist
+  (`max_level: "infinite"`, `count_formula`). Die App bildet das entsprechend
+  ab — Level 1–3 diskret, ab Level 4 als Extra-Level der Infinite-Gruppe
+  (`infiniteLevels` in `ForschungContext`). Alte Forschungsstände mit
+  `mining-productivity-4` werden beim Laden übersetzt, siehe Stichprobe 8.
 - **`recycling`-Tech** hat im Dump keine `unit` (research-trigger). App-Fallback
   bleibt aktiv.
 - **`space-platform-hub`** ist in Factorio kein Crafting-Type (weder
