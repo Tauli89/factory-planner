@@ -64,7 +64,7 @@ function ladeSnapshots() {
 }
 
 function speichereSnapshots(list) {
-  try { localStorage.setItem(LS_SNAPSHOTS, JSON.stringify(list)); } catch {}
+  try { localStorage.setItem(LS_SNAPSHOTS, JSON.stringify(list)); } catch { /* ignore */ }
 }
 
 function captureState() {
@@ -78,7 +78,7 @@ function captureState() {
 
 function restoreState(data) {
   for (const [key, val] of Object.entries(data)) {
-    try { localStorage.setItem(key, val); } catch {}
+    try { localStorage.setItem(key, val); } catch { /* ignore */ }
   }
 }
 

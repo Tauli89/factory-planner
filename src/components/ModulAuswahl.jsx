@@ -90,7 +90,7 @@ export default function ModulAuswahl({ aktiveMaschinen }) {
   );
 }
 
-function ModulHinweis({ maschinenType, config, sprache, tx }) {
+function ModulHinweis({ maschinenType, sprache, tx }) {
   const { modulBoni } = useModul();
   const { qualityChancePerMaschine, maschinenQualitaet } = useQuality();
 

@@ -28,9 +28,7 @@ export default function QualityAuswahl() {
     maschinenQualitaetId,
     setMaschinenQualitaetId,
     zielQualitaet,
-    maschinenQualitaet,
     gesamtQualityChance,
-    qualityProb,
     qualityFaktorPerMaschine,
   } = useQuality();
   const { sprache } = useSprache();

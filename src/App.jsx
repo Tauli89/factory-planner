@@ -250,8 +250,11 @@ function RechnerTab({ sprache, onReset }) {
   const [ansicht, setAnsicht] = useState(() => {
     try { return localStorage.getItem(LS_ANSICHT) ?? 'tabelle'; } catch { return 'tabelle'; }
   });
-  const [vergleichModus, setVergleichModus]         = useState(false);
-  const vergleichInitialARef                        = useRef(null);
+  // Snapshot von Setup A beim Start des Vergleichs. Der Wert landet als Prop
+  // im Render-Ergebnis, ist also State und kein Ref (Refs dürfen im Render-Body
+  // nicht gelesen werden). null = Vergleichsmodus aus — ein Zustand statt zwei,
+  // die auseinanderlaufen können.
+  const [vergleichInitialA, setVergleichInitialA]   = useState(null);
   const [zeigeExport, setZeigeExport]               = useState(false);
   const keyRef = useRef(1000);
 
@@ -264,7 +267,7 @@ function RechnerTab({ sprache, onReset }) {
   }, [items, maschinenOverrides, beaconConfigs]);
 
   useEffect(() => {
-    try { localStorage.setItem(LS_ANSICHT, ansicht); } catch {}
+    try { localStorage.setItem(LS_ANSICHT, ansicht); } catch { /* ignore */ }
   }, [ansicht]);
 
   const { boni: boniForscht }                             = useForschung();
@@ -395,12 +398,11 @@ function RechnerTab({ sprache, onReset }) {
   const tx          = TX[sprache];
 
   const aktiviereVergleich = () => {
-    vergleichInitialARef.current = {
+    setVergleichInitialA({
       items:              items.map(i => ({ ...i })),
       maschinenOverrides: { ...maschinenOverrides },
       beaconConfigs:      JSON.parse(JSON.stringify(beaconConfigs)),
-    };
-    setVergleichModus(true);
+    });
   };
 
   const handleSetupBUebernehmen = ({ items: newItems, maschinenOverrides: newMO, beaconConfigs: newBC }) => {
@@ -408,14 +410,14 @@ function RechnerTab({ sprache, onReset }) {
     keyRef.current += newItems.length + 1;
     setMaschinenOverrides(newMO);
     setBeaconConfigs(newBC);
-    setVergleichModus(false);
+    setVergleichInitialA(null);
   };
 
-  if (vergleichModus && vergleichInitialARef.current) {
+  if (vergleichInitialA) {
     return (
       <VergleichsAnsicht
-        initialA={vergleichInitialARef.current}
-        onBeenden={() => setVergleichModus(false)}
+        initialA={vergleichInitialA}
+        onBeenden={() => setVergleichInitialA(null)}
         onSetupBUebernehmen={handleSetupBUebernehmen}
       />
     );

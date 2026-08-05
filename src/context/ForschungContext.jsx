@@ -9,6 +9,19 @@ const LS_KEY_INFINITE = 'factoryplanner_infinite_v1';
 
 const IMMER_ERFORSCHT = ['automation-science-pack', 'steam-power', 'military'];
 
+// Alle transitiven Voraussetzungen einer Tech sammeln.
+// Rekursiv und nur von TECH_MAP abhängig, daher auf Modulebene: eine
+// Rekursion innerhalb von useCallback würde sich selbst vor der eigenen
+// Deklaration referenzieren und wäre nicht stabil.
+function sammleVoraussetzungen(id, besucht = new Set()) {
+  if (besucht.has(id)) return besucht;
+  besucht.add(id);
+  const tech = TECH_MAP[id];
+  if (!tech) return besucht;
+  for (const pre of tech.prerequisites) sammleVoraussetzungen(pre, besucht);
+  return besucht;
+}
+
 function ladeAusStorage() {
   let gespeichert = [];
   try {
@@ -39,32 +52,22 @@ export function ForschungProvider({ children }) {
     try { localStorage.setItem(LS_KEY_INFINITE, JSON.stringify([...neuMap.entries()])); } catch { /* ignore */ }
   }, []);
 
-  // Alle transitiven Voraussetzungen einer Tech sammeln
-  const alleVoraussetzungen = useCallback((id, besucht = new Set()) => {
-    if (besucht.has(id)) return besucht;
-    besucht.add(id);
-    const tech = TECH_MAP[id];
-    if (!tech) return besucht;
-    for (const pre of tech.prerequisites) alleVoraussetzungen(pre, besucht);
-    return besucht;
-  }, []);
-
   const toggle = useCallback((id) => {
     const neu = new Set(erforscht);
     if (neu.has(id)) {
       neu.delete(id);
     } else {
-      for (const pre of alleVoraussetzungen(id)) neu.add(pre);
+      for (const pre of sammleVoraussetzungen(id)) neu.add(pre);
     }
     speichern(neu);
-  }, [erforscht, speichern, alleVoraussetzungen]);
+  }, [erforscht, speichern]);
 
   const setzePreset = useCallback((presetKey) => {
     const preset = PRESETS[presetKey];
     if (!preset) return;
     const neu = new Set();
     for (const id of preset.ids) {
-      for (const dep of alleVoraussetzungen(id)) neu.add(dep);
+      for (const dep of sammleVoraussetzungen(id)) neu.add(dep);
     }
     // Presets nennen Level-IDs (z. B. mining-productivity-4) als Ausdruck des
     // gemeinten Levels; dieselbe Übersetzung wie beim Laden aus dem Storage.
@@ -72,7 +75,7 @@ export function ForschungProvider({ children }) {
       migriereLevelAltlasten(neu, new Map());
     speichern(migriert);
     speichernInfinite(neuInfinite);
-  }, [speichern, speichernInfinite, alleVoraussetzungen]);
+  }, [speichern, speichernInfinite]);
 
   const allesZuruecksetzen = useCallback(() => {
     speichern(new Set(IMMER_ERFORSCHT));
@@ -88,7 +91,7 @@ export function ForschungProvider({ children }) {
     const neu = new Set(erforscht);
     for (const id of ids) neu.delete(id);
     if (discreteLevel > 0) {
-      for (const dep of alleVoraussetzungen(ids[discreteLevel - 1])) neu.add(dep);
+      for (const dep of sammleVoraussetzungen(ids[discreteLevel - 1])) neu.add(dep);
     }
     speichern(neu);
 
@@ -98,7 +101,7 @@ export function ForschungProvider({ children }) {
       else neuInfinite.set(gruppe.id, extraLevel);
       speichernInfinite(neuInfinite);
     }
-  }, [erforscht, infiniteLevels, speichern, speichernInfinite, alleVoraussetzungen]);
+  }, [erforscht, infiniteLevels, speichern, speichernInfinite]);
 
   // Kumulierte Boni aus allen erforschten Technologien.
   // Rechenweg liegt in research.js, damit tools/verify-samples.mjs exakt
@@ -129,7 +132,7 @@ export function ForschungProvider({ children }) {
       setzeLevel,
       boni,
       freigeschalteteRezepte,
-      alleVoraussetzungen,
+      sammleVoraussetzungen,
     }}>
       {children}
     </ForschungContext.Provider>

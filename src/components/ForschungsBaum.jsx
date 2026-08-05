@@ -10,12 +10,10 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import {
-  TECH,
   TECH_MAP,
   TECH_LAYOUT,
   PRESETS,
   LEVEL_GRUPPE_VON_TECH,
-  LEVEL_GRUPPE_NICHT_ERSTE,
   KATEGORIEN,
   TECH_KATEGORIEN,
   PACK_META,

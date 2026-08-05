@@ -42,13 +42,13 @@ function stripComments(src) {
     if (src[i] === '-' && src[i + 1] === '-') {
       if (src[i + 2] === '[' && src[i + 3] === '[') {
         const end = src.indexOf(']]', i + 4);
-        if (end === -1) { i = src.length; break; }
+        if (end === -1) break;   // i wird nach der Schleife nicht mehr gelesen
         const slice = src.slice(i, end + 2);
         result += slice.replace(/[^\n]/g, '');
         i = end + 2;
       } else {
         const nl = src.indexOf('\n', i);
-        if (nl === -1) { i = src.length; break; }
+        if (nl === -1) break;    // dito
         result += '\n';
         i = nl + 1;
       }

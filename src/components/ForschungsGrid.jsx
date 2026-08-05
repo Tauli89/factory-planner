@@ -1,10 +1,8 @@
 import { useMemo, useState, memo } from 'react';
 import {
-  TECH,
   TECH_MAP,
   TECH_LAYOUT,
   LEVEL_GRUPPE_VON_TECH,
-  LEVEL_GRUPPE_NICHT_ERSTE,
   zaehleTechStats,
 } from '../data/research';
 import Icon from './Icon';

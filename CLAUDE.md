@@ -28,6 +28,10 @@
   Spiel-Namen (Items, Rezepte, Maschinen, Techs) kommen aus den
   generierten Locale-Daten, nie aus eigenen Übersetzungen.
 - Kein Python. Kein PowerShell mit -First.
-- Vor jedem Push: npm run build grün UND node tools/verify-samples.mjs
-  mit Exit 0.
+- Vor jedem Push müssen ALLE DREI Gates grün sein:
+  1. npm run build
+  2. npm run lint                 (0 Errors; Warnungen sind erlaubt)
+  3. node tools/verify-samples.mjs (Exit 0)
+  Kein eslint-disable, um Gate 2 zu erfüllen — entweder der Befund wird
+  behoben oder die Regel wird in eslint.config.js begründet angepasst.
 - Bei Mehrdeutigkeiten in den Spieldaten: Robin fragen statt raten.

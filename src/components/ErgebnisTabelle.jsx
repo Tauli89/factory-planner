@@ -1,5 +1,5 @@
 import { useMemo, Fragment, useState, useEffect, useRef } from 'react';
-import { REZEPTE_MAP, MASCHINEN, KATEGORIEN } from '../data/recipes';
+import { REZEPTE_MAP, MASCHINEN } from '../data/recipes';
 import WithTooltip from './WithTooltip';
 import {
   maschinenAnzahl, berechneStromverbrauch, analysiereProduktion,
@@ -18,7 +18,7 @@ import { PLANETEN_MAP } from '../data/planets';
 import { BELT_FARBE } from '../data/belts';
 import { formatQualityFaktor } from '../data/quality';
 import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG } from '../data/machines';
-import { ITEM_ICONS, getItemName, istFluid } from '../data/gamedata-adapter';
+import { getItemName, istFluid } from '../data/gamedata-adapter';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -879,7 +879,7 @@ export default function ErgebnisTabelle({
   const dropdownRef = useRef(null);
 
   useEffect(() => {
-    try { localStorage.setItem(LS_SPALTEN, JSON.stringify(spalten)); } catch {}
+    try { localStorage.setItem(LS_SPALTEN, JSON.stringify(spalten)); } catch { /* ignore */ }
   }, [spalten]);
 
   useEffect(() => {

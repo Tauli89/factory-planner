@@ -20,7 +20,7 @@ export function PlanetenProvider({ children }) {
 
   // Persist to localStorage outside the state updater to avoid side effects in strict mode
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY, JSON.stringify([...aktivePlaneten])); } catch {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify([...aktivePlaneten])); } catch { /* ignore */ }
   }, [aktivePlaneten]);
 
   const togglePlanet = (id) => {

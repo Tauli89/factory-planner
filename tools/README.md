@@ -28,6 +28,27 @@ welche Invariante gebrochen ist — Liste unten. Einen eigenen Markdown-Diff-
 Report gibt es seit der Pipeline-Migration nicht mehr; was der Patch geändert
 hat, zeigt `git diff` auf den generierten Dateien.
 
+## Pflicht-Gates vor jedem Push
+
+Alle drei müssen grün sein (verbindlich in `CLAUDE.md`):
+
+```
+npm run build                    Produktionsbuild
+npm run lint                     0 Errors — Warnungen sind erlaubt
+node tools/verify-samples.mjs    Exit 0 (laeuft auch in npm run data:sync)
+```
+
+`npm run lint` kam als Gate dazu, nachdem 49 vorbestehende ESLint-Fehler
+monatelang unbemerkt bleiben konnten — darunter sechs echte React-Hook-Bugs
+derselben Familie wie die Render-Schleife aus R4. Ein Befund wird behoben
+oder die Regel in `eslint.config.js` begründet angepasst; `eslint-disable`
+im Code ist keine zulässige Art, das Gate zu erfüllen.
+
+Bewusst als Warnung konfiguriert: `react-refresh/only-export-components`.
+Jede Context-Datei exportiert absichtlich Provider und `useX`-Hook
+nebeneinander; das in je zwei Dateien zu zerlegen brächte nur einen
+Fast-Refresh-Komfortgewinn.
+
 <details>
 <summary>Details zu Schritt 1 (Pfade)</summary>
 

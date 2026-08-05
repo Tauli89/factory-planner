@@ -144,7 +144,22 @@ function SetupKonfigurator({ items, setItems, sprache, tx, keyRef }) {
   );
 }
 
-function DiffBadge({ valA, valB, formatFn, lowerIsBetter = true }) {
+// Auf Modulebene, nicht im Render-Body von VergleichsAnsicht: eine dort
+// deklarierte Komponente ist bei jedem Render eine neue Identität, React
+// unmountet das <input> und der Fokus geht beim Tippen verloren.
+function NameInput({ value, onChange }) {
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      maxLength={30}
+      className="bg-transparent border-b border-gray-600 focus:border-amber-400 text-white font-bold text-sm px-1 py-0.5 focus:outline-none w-32"
+    />
+  );
+}
+
+function DiffBadge({ valA, valB, lowerIsBetter = true }) {
   if (valA == null || valB == null) return null;
   const diff = valB - valA;
   if (diff === 0) return <span className="text-gray-500 text-xs ml-1">=</span>;
@@ -157,7 +172,7 @@ function DiffBadge({ valA, valB, formatFn, lowerIsBetter = true }) {
   );
 }
 
-function Zusammenfassung({ nameA, nameB, gesamtMaschinenA, gesamtMaschinenB, stromA, stromB, rohstoffRateA, rohstoffRateB, sprache, tx }) {
+function Zusammenfassung({ nameA, nameB, gesamtMaschinenA, gesamtMaschinenB, stromA, stromB, rohstoffRateA, rohstoffRateB, tx }) {
   const fmtStrom = mw => mw >= 1 ? `${mw.toFixed(2)} MW` : `${(mw * 1000).toFixed(0)} kW`;
   const fmtNum   = v => v;
   const fmtRate  = v => `${v.toFixed(1)}/min`;
@@ -346,16 +361,6 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
       beaconConfigs:       beaconConfigsB,
     });
   };
-
-  const NameInput = ({ value, onChange }) => (
-    <input
-      type="text"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      maxLength={30}
-      className="bg-transparent border-b border-gray-600 focus:border-amber-400 text-white font-bold text-sm px-1 py-0.5 focus:outline-none w-32"
-    />
-  );
 
   return (
     <div className="flex flex-col gap-6">

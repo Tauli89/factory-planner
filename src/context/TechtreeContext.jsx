@@ -22,13 +22,13 @@ export function TechtreeProvider({ children }) {
 
   const setTechtreeModus = (val) => {
     setTechtreeModusState(val);
-    try { localStorage.setItem(LS_MODUS, JSON.stringify(val)); } catch {}
+    try { localStorage.setItem(LS_MODUS, JSON.stringify(val)); } catch { /* ignore */ }
   };
 
   const setGlobaleMaschine = (maschinenType, maschinenId) => {
     setGlobaleMaschinenState(prev => {
       const next = { ...prev, [maschinenType]: maschinenId };
-      try { localStorage.setItem(LS_MASCHINEN, JSON.stringify(next)); } catch {}
+      try { localStorage.setItem(LS_MASCHINEN, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   };

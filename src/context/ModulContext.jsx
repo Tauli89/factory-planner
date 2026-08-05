@@ -17,14 +17,14 @@ export function ModulProvider({ children }) {
   const setMaschinenModul = (maschinenType, modulId, anzahl) => {
     setModulConfig(prev => {
       const next = { ...prev, [maschinenType]: { modulId, anzahl: Number(anzahl) } };
-      try { localStorage.setItem(LS_MODUL, JSON.stringify(next)); } catch {}
+      try { localStorage.setItem(LS_MODUL, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   };
 
   const applyModulConfig = (config) => {
     setModulConfig(config);
-    try { localStorage.setItem(LS_MODUL, JSON.stringify(config)); } catch {}
+    try { localStorage.setItem(LS_MODUL, JSON.stringify(config)); } catch { /* ignore */ }
   };
 
   // Computed speed/productivity bonuses per machine type

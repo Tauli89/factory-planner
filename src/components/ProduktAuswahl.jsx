@@ -19,22 +19,6 @@ const KATEGORIE_REIHENFOLGE = [
   KATEGORIEN.SPACE_AGE,
 ];
 
-const KATEGORIE_FALLBACK_FARBE = {
-  [KATEGORIEN.ROHSTOFFE]:        '#6b7280',
-  [KATEGORIEN.ZWISCHENPRODUKTE]: '#f59e0b',
-  [KATEGORIEN.LOGISTIK]:         '#60a5fa',
-  [KATEGORIEN.ENERGIE]:          '#f97316',
-  [KATEGORIEN.MILITAER]:         '#ef4444',
-  [KATEGORIEN.MASCHINEN_BAU]:    '#8b5cf6',
-  [KATEGORIEN.MODULE]:           '#10b981',
-  [KATEGORIEN.SCIENCE]:          '#3b82f6',
-  [KATEGORIEN.OELVERARBEITUNG]:  '#78716c',
-  [KATEGORIEN.NUKLEAR]:          '#22d3ee',
-  [KATEGORIEN.RAKETE]:           '#e879f9',
-  [KATEGORIEN.SPACE_AGE]:        '#a78bfa',
-};
-
-
 // ALIAS_MAP wurde nach src/data/curated/aliases.js ausgelagert
 // und dort um die Session-2-Rezept-Renames erweitert.
 

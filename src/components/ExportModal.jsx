@@ -312,7 +312,7 @@ function downloadBlob(content, filename, mimeType) {
 }
 
 function safeName(str) {
-  return str.replace(/[^\w\-]/g, '_').slice(0, 40);
+  return str.replace(/[^\w-]/g, '_').slice(0, 40);
 }
 
 function dateStr() {

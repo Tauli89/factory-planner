@@ -44,7 +44,7 @@ function ladeAktivIdAusLS(plaene) {
   try {
     const id = localStorage.getItem(LS_AKTIV);
     if (id && plaene.find(p => p.id === id)) return id;
-  } catch {}
+  } catch { /* ignore */ }
   return plaene[0]?.id ?? null;
 }
 
@@ -62,7 +62,7 @@ function speichereInLS(plaene, aktivId) {
   try {
     localStorage.setItem(LS_PLAENE, JSON.stringify(plaene));
     if (aktivId) localStorage.setItem(LS_AKTIV, aktivId);
-  } catch {}
+  } catch { /* ignore */ }
 }
 
 function ladeInitialState() {
@@ -105,20 +105,20 @@ export default function PlanManager({ currentItems, onPlanLoad, sprache = 'de' }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Auto-save current items to active plan
+  // Auto-Save: spiegelt den aktuellen Stand nach localStorage.
+  // Reine Synchronisation mit einem externen System — kein setState, sonst
+  // löst jede Änderung an currentItems eine Folge-Renderrunde aus.
+  // Der State braucht das Update nicht: wechselePlan und neuerPlanErstellen
+  // falten currentItems ohnehin in den aktiven Plan, bevor sie umschalten.
   useEffect(() => {
     if (!aktivId) return;
-    setState(prev => {
-      const neuePlaene = prev.plaene.map(p =>
-        p.id === aktivId
-          ? { ...p, produkte: serialisiereProdukte(currentItems) }
-          : p,
-      );
-      speichereInLS(neuePlaene, aktivId);
-      return { plaene: neuePlaene, aktivId };
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentItems, aktivId]);
+    const mitAktuellenItems = plaene.map(p =>
+      p.id === aktivId
+        ? { ...p, produkte: serialisiereProdukte(currentItems) }
+        : p,
+    );
+    speichereInLS(mitAktuellenItems, aktivId);
+  }, [currentItems, aktivId, plaene]);
 
   // Focus rename input when it appears
   useEffect(() => {

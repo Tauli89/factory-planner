@@ -130,7 +130,7 @@ function ModulMixIcons({ modulMix, keinModulText }) {
   );
 }
 
-function ZielCell({ rec, ziel, tx, invertFor }) {
+function ZielCell({ rec, ziel, tx }) {
   if (!rec) return <td className="py-2 px-3 text-gray-600 text-xs">—</td>;
 
   const { modulMix, metrik } = rec;

@@ -7,7 +7,6 @@
  * Factorio-ID ('speed-module') entspricht.
  */
 
-import { MASCHINEN } from './recipes';
 import modulesGen  from './generated/modules.json' with { type: 'json' };
 import machinesGen from './generated/machines.json' with { type: 'json' };
 import { ABSTRACT_STANDARD_ID } from './machines';

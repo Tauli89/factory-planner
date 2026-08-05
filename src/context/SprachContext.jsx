@@ -10,7 +10,7 @@ export function SprachProvider({ children }) {
 
   const setSprache = (s) => {
     setSpracheState(s);
-    try { localStorage.setItem(LS_KEY, s); } catch {}
+    try { localStorage.setItem(LS_KEY, s); } catch { /* ignore */ }
   };
 
   return (

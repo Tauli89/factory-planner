@@ -37,7 +37,7 @@ export function EinstellungenProvider({ children }) {
   const setEinstellungen = (updater) => {
     setEinstellungenState(prev => {
       const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch {}
+      try { localStorage.setItem(LS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   };

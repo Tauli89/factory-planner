@@ -153,12 +153,6 @@ export default function QualityRechner() {
     [gesamtChance]
   );
 
-  const zielProb = useMemo(
-    () => qualityWahrscheinlichkeit(gesamtChance, zielQ.tierIndex),
-    [gesamtChance, zielQ]
-  );
-  const erwartungOhne    = zielQ.tierIndex === 0 ? 1 : (zielProb > 0 ? 1 / zielProb : Infinity);
-  const erwartungMitLoop = zielQ.tierIndex <= 1  ? erwartungOhne : expectedWithRecycler(zielProb);
   const maxProb          = Math.max(...probs.map(p => p.prob));
 
   // Slot group management
