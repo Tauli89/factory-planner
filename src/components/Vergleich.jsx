@@ -259,7 +259,8 @@ function Zusammenfassung({ nameA, nameB, gesamtMaschinenA, gesamtMaschinenB, str
 export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUebernehmen }) {
   const { sprache }                                                        = useSprache();
   const { modulBoni }                                                      = useModul();
-  const { boni }                                                           = useForschung();
+  // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
+  const { effektiveBoni: boni } = useForschung();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
   const tx = TX[sprache];
 

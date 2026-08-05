@@ -359,7 +359,8 @@ export default function ExportModal({
   combined, maschinenOverrides, beaconConfigs, items,
   onClose, sprache, foerderband = null,
 }) {
-  const { boni }           = useForschung();
+  // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
+  const { effektiveBoni: boni } = useForschung();
   const { modulBoni }      = useModul();
   const { maschinenQualitaet } = useQuality();
   const mQMulti            = maschinenQualitaet?.maschinenMulti ?? 1;

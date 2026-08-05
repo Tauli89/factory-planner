@@ -606,6 +606,71 @@ console.log(`  Ergiebigkeit 50 %: Rohoel ${fmt(oel100.ratePerMaschine, 2)} → $
             `Eisen unveraendert ${fmt(fe50.ratePerMaschine, 2)}/s   ${ergOk ? '✓' : '✗ FAIL'}`);
 if (!ergOk) failures.push('Ergiebigkeit wirkt nicht nur auf Fluide');
 
+// ═══════ Stichprobe 12: Frei-Modus rechnet ohne jeden Techtree-Einfluss ═══════
+line();
+console.log('STICHPROBE 12 — Frei-Modus vs. Techtree-Modus im selben Lauf.');
+console.log('  Frei heisst: keine Forschungsboni, keine gesperrten Rezepte.');
+console.log('  Geprueft wird die Modus-Weiche aus ForschungContext nachgebildet');
+console.log('  (effektiveBoni = Frei ? 0 : Forschungsstand) plus ihre Wirkung auf');
+console.log('  Miner-Zahlen und Maschinen-Rechnung — beide Modi nebeneinander,');
+console.log('  damit ein Regress in genau einem Modus sofort auffaellt.');
+line();
+
+// Forschungsstand mit Bergbau-Produktivitaet Level 4 (= +40 %).
+const FREI_ERFORSCHT = new Set([
+  'mining-productivity-1', 'mining-productivity-2', 'mining-productivity-3', 'mining-productivity-4',
+]);
+const freiInfinite = new Map();
+migriereLevelAltlasten(FREI_ERFORSCHT, freiInfinite);
+const boniForscht = berechneBoni(FREI_ERFORSCHT, freiInfinite);
+
+// Die Weiche selbst — identisch zu effektiveBoni in ForschungContext.
+const KEINE_BONI_REF = { miningBonus: 0, assemblerBonus: 0 };
+const effektiveBoniFuer = (techtreeModus) => (techtreeModus ? boniForscht : KEINE_BONI_REF);
+
+const MODI = [
+  { modus: 'Techtree', techtreeModus: true,  bonus: 0.4, eisen:  8, kupfer: 11 },
+  { modus: 'Frei',     techtreeModus: false, bonus: 0,   eisen: 10, kupfer: 15 },
+];
+
+const ecRateSek = 300 / 60;
+const eisenRateFrei  = berechne('electronic-circuit', ecRateSek).consumption['iron-ore']   ?? 0;
+const kupferRateFrei = berechne('electronic-circuit', ecRateSek).consumption['copper-ore'] ?? 0;
+
+for (const m of MODI) {
+  const eff = effektiveBoniFuer(m.techtreeModus);
+  const bonusOk = Math.abs(eff.miningBonus - m.bonus) < 1e-9;
+  const fe = berechneMiner('iron-ore',   eisenRateFrei,  { miningBonus: eff.miningBonus });
+  const cu = berechneMiner('copper-ore', kupferRateFrei, { miningBonus: eff.miningBonus });
+  const minerOk = fe.anzahl === m.eisen && cu.anzahl === m.kupfer;
+  console.log(`  ${m.modus.padEnd(9)} Bergbau-Bonus ${String((eff.miningBonus * 100).toFixed(0)).padStart(3)} % (erwartet ${(m.bonus * 100).toFixed(0)} %)   ${bonusOk ? '✓' : '✗ FAIL'}`);
+  console.log(`  ${''.padEnd(9)} EC 300/min → Eisen ${String(fe.anzahl).padStart(2)}, Kupfer ${String(cu.anzahl).padStart(2)} ` +
+              `(erwartet ${m.eisen}/${m.kupfer})   ${minerOk ? '✓' : '✗ FAIL'}`);
+  if (!bonusOk)  failures.push(`Frei/Techtree: Bonus im Modus ${m.modus} ist ${eff.miningBonus} statt ${m.bonus}`);
+  if (!minerOk)  failures.push(`Frei/Techtree: Miner im Modus ${m.modus} ${fe.anzahl}/${cu.anzahl} statt ${m.eisen}/${m.kupfer}`);
+}
+
+// Die beiden Modi muessen sich unterscheiden — sonst greift die Weiche nicht.
+const unterschied = effektiveBoniFuer(true).miningBonus !== effektiveBoniFuer(false).miningBonus;
+console.log(`\n  Beide Modi liefern verschiedene Boni   ${unterschied ? '✓' : '✗ FAIL'}`);
+if (!unterschied) failures.push('Frei- und Techtree-Modus liefern denselben Bonus');
+
+// Rezept-Freischaltung: im Frei-Modus ist nichts gesperrt.
+const gesperrt = new Set();
+for (const tech of Object.values(gd.technologies)) {
+  for (const rid of tech.unlocks_recipes ?? []) gesperrt.add(rid);
+}
+const istRezeptFreigeschaltetFuer = (techtreeModus, freigeschaltet) =>
+  (rid) => !techtreeModus || freigeschaltet.has(rid);
+
+const nichtsErforscht = new Set();
+const freiOffen     = [...gesperrt].filter(rid => istRezeptFreigeschaltetFuer(false, nichtsErforscht)(rid)).length;
+const techtreeOffen = [...gesperrt].filter(rid => istRezeptFreigeschaltetFuer(true,  nichtsErforscht)(rid)).length;
+const rezepteOk = freiOffen === gesperrt.size && techtreeOffen === 0;
+console.log(`  Tech-gesperrte Rezepte gesamt: ${gesperrt.size}`);
+console.log(`  davon waehlbar — Frei ${freiOffen}, Techtree ohne Forschung ${techtreeOffen}   ${rezepteOk ? '✓' : '✗ FAIL'}`);
+if (!rezepteOk) failures.push(`Rezept-Freischaltung: Frei ${freiOffen}/${gesperrt.size}, Techtree ${techtreeOffen}/0`);
+
 line();
 
 if (failures.length) {
@@ -613,5 +678,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus).');
 }

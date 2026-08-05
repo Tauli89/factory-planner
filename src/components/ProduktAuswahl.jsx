@@ -40,7 +40,7 @@ const SUCH_INDEX = new Map(
 );
 
 export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
-  const { freigeschalteteRezepte } = useForschung();
+  const { istRezeptFreigeschaltet } = useForschung();
   const { sprache } = useSprache();
   const [offen, setOffen] = useState(false);
   const [suche, setSuche] = useState('');
@@ -72,11 +72,13 @@ export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
     return () => clearTimeout(t);
   }, [suche, sucheDebounced]);
 
+  // istRezeptFreigeschaltet kennt den Modus: im Frei-Modus ist alles offen,
+  // im Techtree-Modus entscheidet der Forschungsstand.
   const herstellbar = useMemo(() => REZEPTE.filter(r => {
     if (r.zeit === 0) return false;
     if (!DURCH_TECH_GESPERRTE_REZEPTE.has(r.id)) return true;
-    return freigeschalteteRezepte.has(r.id);
-  }), [freigeschalteteRezepte]);
+    return istRezeptFreigeschaltet(r.id);
+  }), [istRezeptFreigeschaltet]);
 
   const ausgewaehlt = REZEPTE.find(r => r.id === ausgewaehltId);
   const ausgewaehltName = ausgewaehlt

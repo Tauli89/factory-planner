@@ -104,6 +104,7 @@ const T = {
     anzahl:            'Anz.',
     baender:           'Bänder',
     boniAktiv:         'Forschungsboni aktiv:',
+    boniKeineFrei:     'keine (Frei-Modus)',
     bergbauBonus:      (v) => `⛏ Bergbau-Produktivität +${v}%`,
     assemblerBonus:    (v) => `⚙ Assembler-Geschwindigkeit +${v}%`,
     qualitaetAktiv:    'Quality-Crafting:',
@@ -166,6 +167,7 @@ const T = {
     anzahl:            'Qty.',
     baender:           'Belts',
     boniAktiv:         'Research bonuses active:',
+    boniKeineFrei:     'none (Free mode)',
     bergbauBonus:      (v) => `⛏ Mining Productivity +${v}%`,
     assemblerBonus:    (v) => `⚙ Assembler Speed +${v}%`,
     qualitaetAktiv:    'Quality Crafting:',
@@ -1200,6 +1202,13 @@ export default function ErgebnisTabelle({
           {boni.assemblerBonus > 0 && (
             <span>{tx.assemblerBonus((boni.assemblerBonus * 100).toFixed(0))}</span>
           )}
+        </div>
+      )}
+
+      {!techtreeModus && (
+        <div className="flex gap-4 text-xs text-gray-500 bg-gray-800/50 rounded-lg px-3 py-2">
+          <span className="text-amber-400 font-semibold">{tx.boniAktiv}</span>
+          <span>{tx.boniKeineFrei}</span>
         </div>
       )}
 

@@ -1,8 +1,13 @@
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { TECH_MAP, PRESETS, migriereLevelAltlasten, berechneBoni } from '../data/research';
+import { useTechtree } from './TechtreeContext';
 import gamedata from '../data/gamedata.json';
 
 const ForschungContext = createContext(null);
+
+// Frei-Modus kennt keine Forschungsboni. Stabile Modul-Konstante, damit
+// nachgelagerte useMemos nicht bei jedem Render invalidiert werden.
+const KEINE_BONI = { miningBonus: 0, assemblerBonus: 0 };
 
 const LS_KEY          = 'factoryplanner_research_v1';
 const LS_KEY_INFINITE = 'factoryplanner_infinite_v1';
@@ -122,6 +127,25 @@ export function ForschungProvider({ children }) {
     return ids;
   }, [erforscht]);
 
+  // ── Modusabhängige Sicht: EINE Quelle für "was gilt gerade?" ──────────────
+  // Alles, was RECHNET oder Produkte anbietet, nutzt diese beiden Werte statt
+  // boni/freigeschalteteRezepte direkt. Sonst wandert der Techtree-Zustand
+  // über Einzelabfragen in den Frei-Modus zurück.
+  // boni und freigeschalteteRezepte bleiben roh erhalten — der Forschungs-Tab
+  // zeigt den Forschungsstand, unabhängig vom Rechner-Modus.
+  const { techtreeModus } = useTechtree();
+
+  const effektiveBoni = useMemo(
+    () => (techtreeModus ? boni : KEINE_BONI),
+    [techtreeModus, boni],
+  );
+
+  // Im Frei-Modus ist nichts durch Forschung gesperrt.
+  const istRezeptFreigeschaltet = useCallback(
+    (rezeptId) => !techtreeModus || freigeschalteteRezepte.has(rezeptId),
+    [techtreeModus, freigeschalteteRezepte],
+  );
+
   return (
     <ForschungContext.Provider value={{
       erforscht,
@@ -133,6 +157,8 @@ export function ForschungProvider({ children }) {
       boni,
       freigeschalteteRezepte,
       sammleVoraussetzungen,
+      effektiveBoni,
+      istRezeptFreigeschaltet,
     }}>
       {children}
     </ForschungContext.Provider>

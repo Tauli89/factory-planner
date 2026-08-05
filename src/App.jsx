@@ -104,12 +104,6 @@ const FULLSCREEN_TABS = new Set(['forschung', ...(FEATURES.fabrikplaner ? ['fabr
 
 const LS_KEY = 'factoryplanner_rechner_v1';
 
-// Frei-Modus kennt keine Forschungsboni. Muss eine stabile Modul-Konstante sein:
-// als Objekt-Literal im Render-Body erzeugt es bei jedem Durchlauf eine neue
-// Referenz, invalidiert damit den maschinenFuerPlaner-useMemo und löst über
-// dessen setMaschinenListe-Effekt eine Endlos-Render-Schleife aus.
-const KEINE_BONI = { miningBonus: 0, assemblerBonus: 0 };
-
 const MASCHINEN_TYP_LABEL = {
   de: {
     [MASCHINEN.ASSEMBLER]:    'Montage',
@@ -287,12 +281,13 @@ function RechnerTab({ sprache, onReset }) {
     try { localStorage.setItem(LS_ANSICHT, ansicht); } catch { /* ignore */ }
   }, [ansicht]);
 
-  const { boni: boniForscht }                             = useForschung();
+  // effektiveBoni entscheidet zentral nach Modus (Frei → 0); die frühere
+  // lokale Fallunterscheidung ist damit entfallen.
+  const { effektiveBoni: boni }                           = useForschung();
   const { modulBoni }                                     = useModul();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
   const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem } = useBerechnung();
   const { techtreeModus, globaleMaschinen, setGlobaleMaschine } = useTechtree();
-  const boni = techtreeModus ? boniForscht : KEINE_BONI;
 
   const onPlanLoad = (neueItems) => {
     setItems(neueItems.map((it, i) => ({ ...it, key: keyRef.current + i + 1 })));
