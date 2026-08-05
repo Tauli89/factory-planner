@@ -25,6 +25,7 @@ import {
 } from '../src/data/research.js';
 import { ALIAS_MAP } from '../src/data/curated/aliases.js';
 import { berechneMiner, getExtraktorenFuer } from '../src/utils/minerBerechnung.js';
+import { energieFaktor, verschmutzungsFaktor } from '../src/utils/modulEffekte.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -671,6 +672,79 @@ console.log(`  Tech-gesperrte Rezepte gesamt: ${gesperrt.size}`);
 console.log(`  davon waehlbar — Frei ${freiOffen}, Techtree ohne Forschung ${techtreeOffen}   ${rezepteOk ? '✓' : '✗ FAIL'}`);
 if (!rezepteOk) failures.push(`Rezept-Freischaltung: Frei ${freiOffen}/${gesperrt.size}, Techtree ${techtreeOffen}/0`);
 
+// ═══════ Stichprobe 13: Module in Abbaumaschinen ══════════════════════════════
+line();
+console.log('STICHPROBE 13 — Module in Abbaumaschinen. Prueft berechneMiner()');
+console.log('  mit modulBoni und die geteilten Faktoren aus utils/modulEffekte.js,');
+console.log('  die seit dieser Aenderung auch die Haupttabelle nutzt.');
+console.log('  Modul-Effekte kommen aus generated/modules.json; die App-ID-');
+console.log('  Zuordnung in src/data/modules.js ist nicht Node-ladbar und hier');
+console.log('  nicht mit abgedeckt — der Rechenweg dahinter schon.');
+line();
+
+const modulesGen13 = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/modules.json'), 'utf8')).modules;
+const modulBonusVon = (factorioId, anzahl) => {
+  const e = modulesGen13[factorioId]?.effect ?? {};
+  return {
+    speedBonus:     (e.speed        ?? 0) * anzahl,
+    produktivitaet: (e.productivity ?? 0) * anzahl,
+    energyBonus:    (e.consumption  ?? 0) * anzahl,
+    pollutionBonus: (e.pollution    ?? 0) * anzahl,
+  };
+};
+
+const DRILL13 = 'electric-mining-drill';
+const ecRate13    = 300 / 60;
+const eisenRate13  = berechne('electronic-circuit', ecRate13).consumption['iron-ore']   ?? 0;
+const kupferRate13 = berechne('electronic-circuit', ecRate13).consumption['copper-ore'] ?? 0;
+
+const MODUL_FAELLE = [
+  { titel: '(a) ohne Module',              modul: null,                   anzahl: 0,
+    rate: 0.7,    eisen:  8, kupfer: 11, kw:  90, verschmutzung:  80 },
+  { titel: '(b) 3x Geschwindigkeitsmodul 3', modul: 'speed-module-3',       anzahl: 3,
+    rate: 1.75,   eisen:  3, kupfer:  5, kw: 279, verschmutzung:  93 },
+  { titel: '(c) 3x Produktivitaetsmodul 3',  modul: 'productivity-module-3', anzahl: 3,
+    rate: 0.4675, eisen: 11, kupfer: 17, kw: 306, verschmutzung: 486.2 },
+  // Kappe: -150 % Verbrauch wird auf Faktor 0.2 begrenzt (-80 %).
+  { titel: '(d) 3x Effizienzmodul 3',        modul: 'efficiency-module-3',   anzahl: 3,
+    rate: 0.7,    eisen:  8, kupfer: 11, kw:  18, verschmutzung:  16 },
+];
+
+for (const f of MODUL_FAELLE) {
+  const mb = f.modul ? { [DRILL13]: modulBonusVon(f.modul, f.anzahl) } : {};
+  const opts = { miningBonus: 0.4, extraktorId: DRILL13, modulBoni: mb };
+  const fe = berechneMiner('iron-ore',   eisenRate13,  opts);
+  const cu = berechneMiner('copper-ore', kupferRate13, opts);
+
+  const nah = (a, b) => Math.abs(a - b) < 1e-6;
+  const ok = nah(fe.ratePerMaschine, f.rate)
+          && fe.anzahl === f.eisen && cu.anzahl === f.kupfer
+          && nah(fe.kwProMaschine, f.kw)
+          && nah(fe.pollutionProMin, f.verschmutzung);
+
+  console.log(`  ${f.titel.padEnd(30)} ${fmt(fe.ratePerMaschine, 4).toString().padStart(6)}/s  ` +
+              `Eisen ${String(fe.anzahl).padStart(2)}, Kupfer ${String(cu.anzahl).padStart(2)}  ` +
+              `${String(fmt(fe.kwProMaschine, 1)).padStart(5)} kW  ` +
+              `${String(fmt(fe.pollutionProMin, 1)).padStart(6)}/min   ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) {
+    failures.push(`Miner-Module "${f.titel}": rate ${fe.ratePerMaschine} (soll ${f.rate}), ` +
+      `${fe.anzahl}/${cu.anzahl} (soll ${f.eisen}/${f.kupfer}), ` +
+      `${fe.kwProMaschine} kW (soll ${f.kw}), ${fe.pollutionProMin}/min (soll ${f.verschmutzung})`);
+  }
+}
+
+console.log('\n  Fall (a) muss dem Bestand aus Stichprobe 11 entsprechen (8/11).');
+console.log('  Produktivitaetsmodule kosten im Erzfoerderer Durchsatz: -45 % Tempo');
+console.log('  gegen +30 % Produktivitaet, die Maschinenzahl steigt also von 8 auf 11.');
+
+// Die geteilten Faktoren einzeln.
+const kappeOk   = energieFaktor(-1.5) === 0.2 && energieFaktor(-0.1) === 0.9 && energieFaktor(2.4) === 3.4;
+const verschmOk = Math.abs(verschmutzungsFaktor(0.3, 2.4) - 4.42) < 1e-9;
+console.log(`\n  energieFaktor: -150 % → ${energieFaktor(-1.5)} (Kappe), -10 % → ${energieFaktor(-0.1)}, +240 % → ${energieFaktor(2.4)}   ${kappeOk ? '✓' : '✗ FAIL'}`);
+console.log(`  verschmutzungsFaktor(pollution +30 %, energie +240 %) = ${fmt(verschmutzungsFaktor(0.3, 2.4), 3)}   ${verschmOk ? '✓' : '✗ FAIL'}`);
+if (!kappeOk)   failures.push('energieFaktor: Kappe oder Skalierung falsch');
+if (!verschmOk) failures.push('verschmutzungsFaktor falsch');
+
 line();
 
 if (failures.length) {
@@ -678,5 +752,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module).');
 }

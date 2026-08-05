@@ -94,6 +94,8 @@ mit auf, es ist also nicht optional.
 | 9 | Jedes referenzierte Icon existiert **und** ist versioniert | 404-Icons im Deploy (R2) |
 | 10 | Jedes Alias-Ziel ist ein existierendes Rezept | ins Leere zeigende Suchaliase (R3) |
 | 11 | Abbaumaschinen je Rohstoff, Kategorie-Regeln, Ergiebigkeit | Miner-Rechnung inkl. Bergbau-Produktivität |
+| 12 | Frei- und Techtree-Modus im selben Lauf | Techtree-Einflüsse, die in den Frei-Modus zurückwandern |
+| 13 | Module in Abbaumaschinen, Energie-/Verschmutzungsfaktoren | Modul-Effekte und die −80 %-Kappe |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
