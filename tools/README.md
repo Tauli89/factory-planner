@@ -93,9 +93,13 @@ mit auf, es ist also nicht optional.
 | 8 | Forschungsstand → Bergbau-Produktivitätsbonus | Level-Zählung der Infinite-Techs (R1) |
 | 9 | Jedes referenzierte Icon existiert **und** ist versioniert | 404-Icons im Deploy (R2) |
 | 10 | Jedes Alias-Ziel ist ein existierendes Rezept | ins Leere zeigende Suchaliase (R3) |
+| 11 | Abbaumaschinen je Rohstoff, Kategorie-Regeln, Ergiebigkeit | Miner-Rechnung inkl. Bergbau-Produktivität |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
+Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
+gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
+Erzförderer, mit +40 % 8/11).
 
 ## Weiterführend
 

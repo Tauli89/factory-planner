@@ -24,6 +24,7 @@ import {
   zaehleTechStats, migriereLevelAltlasten, berechneBoni,
 } from '../src/data/research.js';
 import { ALIAS_MAP } from '../src/data/curated/aliases.js';
+import { berechneMiner, getExtraktorenFuer } from '../src/utils/minerBerechnung.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -534,6 +535,77 @@ if (aliasKaputt === 0) {
   console.log(`  ✓ alle ${zielZuSchluessel.size} Alias-Ziele aus ${Object.keys(ALIAS_MAP).length} Schlüsseln sind gültige Rezepte`);
 }
 
+// ════════════ Stichprobe 11: Miner-Zahlen je Rohstoff und Bonus ═══════════════
+line();
+console.log('STICHPROBE 11 — Abbaumaschinen je Rohstoff. Prueft berechneMiner()');
+console.log('  aus src/utils/minerBerechnung.js — denselben Pfad, den die');
+console.log('  Rohstoff-Tabelle nutzt (keine Kopie). Die Rohstoff-Raten kommen');
+console.log('  aus der BFS-Nachbildung oben, die Maschinenzahl ist nachgelagert.');
+line();
+
+// Rohstoff-Raten aus der Kette holen, statt sie hinzuschreiben.
+function rohstoffRate(rootId, ratePerSec, itemId) {
+  const { consumption } = berechne(rootId, ratePerSec);
+  return consumption[itemId] ?? 0;
+}
+
+const MINER_FAELLE = [
+  { titel: 'EC  60/min, ohne Bonus',   ecProMin:  60, bonus: 0,   drill: 'electric-mining-drill', eisen:  2, kupfer:  3 },
+  { titel: 'EC  60/min, +40 %',        ecProMin:  60, bonus: 0.4, drill: 'electric-mining-drill', eisen:  2, kupfer:  3 },
+  { titel: 'EC 300/min, ohne Bonus',   ecProMin: 300, bonus: 0,   drill: 'electric-mining-drill', eisen: 10, kupfer: 15 },
+  { titel: 'EC 300/min, +40 %',        ecProMin: 300, bonus: 0.4, drill: 'electric-mining-drill', eisen:  8, kupfer: 11 },
+  // Grosser Erzfoerderer: mining_speed 2.5 statt 0.5 → 2.5 / 1 s x 1 Erz
+  // x 1.4 = 3.50/s je Maschine. Eisen 5/s → 2, Kupfer 7.5/s → 3.
+  { titel: 'EC 300/min, +40 %, Grosser Erzfoerderer',
+    ecProMin: 300, bonus: 0.4, drill: 'big-mining-drill',      eisen:  2, kupfer:  3 },
+];
+
+for (const f of MINER_FAELLE) {
+  const rateSek = f.ecProMin / 60;
+  const eisenRate  = rohstoffRate('electronic-circuit', rateSek, 'iron-ore');
+  const kupferRate = rohstoffRate('electronic-circuit', rateSek, 'copper-ore');
+  const fe = berechneMiner('iron-ore',   eisenRate,  { miningBonus: f.bonus, extraktorId: f.drill });
+  const cu = berechneMiner('copper-ore', kupferRate, { miningBonus: f.bonus, extraktorId: f.drill });
+  const ok = fe.anzahl === f.eisen && cu.anzahl === f.kupfer;
+  console.log(`  ${f.titel.padEnd(38)} Erz/s je Maschine ${fmt(fe.ratePerMaschine, 2)}`);
+  console.log(`  ${''.padEnd(38)} Eisen ${String(fe.anzahl).padStart(2)} (erwartet ${String(f.eisen).padStart(2)}), ` +
+              `Kupfer ${String(cu.anzahl).padStart(2)} (erwartet ${String(f.kupfer).padStart(2)})   ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push(`Miner "${f.titel}": Eisen ${fe.anzahl}/${f.eisen}, Kupfer ${cu.anzahl}/${f.kupfer}`);
+}
+
+// Kategorie-Regeln: welcher Extraktor darf welchen Rohstoff foerdern.
+console.log('');
+const KATEGORIE_FAELLE = [
+  { item: 'iron-ore',     erwartet: ['big-mining-drill', 'burner-mining-drill', 'electric-mining-drill'] },
+  { item: 'tungsten-ore', erwartet: ['big-mining-drill'] },
+  { item: 'crude-oil',    erwartet: ['pumpjack'] },
+  { item: 'water',        erwartet: ['offshore-pump'] },
+  { item: 'petroleum-gas', erwartet: [] },
+];
+for (const f of KATEGORIE_FAELLE) {
+  const ist = getExtraktorenFuer(f.item).map(m => m.id).sort();
+  const ok  = JSON.stringify(ist) === JSON.stringify([...f.erwartet].sort());
+  console.log(`  zulaessig fuer ${f.item.padEnd(15)} ${(ist.join(', ') || '—').padEnd(58)} ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push(`Extraktoren fuer ${f.item}: ${ist.join(',')} statt ${f.erwartet.join(',')}`);
+}
+
+// Uranerz meldet den Schwefelsaeure-Bedarf unveraendert aus dem Dump.
+const uran = berechneMiner('uranium-ore', 1, { miningBonus: 0 });
+const uranOk = uran?.benoetigtesFluid?.item === 'sulfuric-acid' && uran.benoetigtesFluid.amount === 10;
+console.log(`\n  Uranerz meldet Abbau-Input ${uran?.benoetigtesFluid?.item} x${uran?.benoetigtesFluid?.amount}   ${uranOk ? '✓' : '✗ FAIL'}`);
+if (!uranOk) failures.push('Uranerz: required_fluid fehlt oder weicht ab');
+
+// Ergiebigkeit wirkt nur auf Fluide, nicht auf feste Erze.
+const oel50  = berechneMiner('crude-oil', 100, { ergiebigkeit: 0.5 });
+const oel100 = berechneMiner('crude-oil', 100, { ergiebigkeit: 1 });
+const fe50   = berechneMiner('iron-ore',  100, { ergiebigkeit: 0.5 });
+const fe100  = berechneMiner('iron-ore',  100, { ergiebigkeit: 1 });
+const ergOk  = oel50.ratePerMaschine === oel100.ratePerMaschine / 2
+            && fe50.ratePerMaschine === fe100.ratePerMaschine;
+console.log(`  Ergiebigkeit 50 %: Rohoel ${fmt(oel100.ratePerMaschine, 2)} → ${fmt(oel50.ratePerMaschine, 2)}/s, ` +
+            `Eisen unveraendert ${fmt(fe50.ratePerMaschine, 2)}/s   ${ergOk ? '✓' : '✗ FAIL'}`);
+if (!ergOk) failures.push('Ergiebigkeit wirkt nicht nur auf Fluide');
+
 line();
 
 if (failures.length) {
@@ -541,5 +613,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner).');
 }
