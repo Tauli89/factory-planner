@@ -1,0 +1,239 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-05T11:54:55.341Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "resources": 12,
+      "technologies": 277
+    }
+  },
+  "resources": {
+    "calcite": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/calcite.png",
+      "id": "calcite",
+      "mining_time": 1,
+      "name": {
+        "de": "Kalzit",
+        "en": "Calcite"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "calcite",
+          "type": "item"
+        }
+      ]
+    },
+    "coal": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/coal.png",
+      "id": "coal",
+      "mining_time": 1,
+      "name": {
+        "de": "Kohle",
+        "en": "Coal"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "coal",
+          "type": "item"
+        }
+      ]
+    },
+    "copper-ore": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/copper-ore.png",
+      "id": "copper-ore",
+      "mining_time": 1,
+      "name": {
+        "de": "Kupfererz",
+        "en": "Copper ore"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "copper-ore",
+          "type": "item"
+        }
+      ]
+    },
+    "crude-oil": {
+      "category": "basic-fluid",
+      "icon": "/images/icons/items/crude-oil.png",
+      "id": "crude-oil",
+      "mining_time": 1,
+      "name": {
+        "de": "Rohöl",
+        "en": "Crude oil"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 10,
+          "item": "crude-oil",
+          "type": "fluid"
+        }
+      ]
+    },
+    "fluorine-vent": {
+      "category": "basic-fluid",
+      "icon": "/images/icons/items/fluorine.png",
+      "id": "fluorine-vent",
+      "mining_time": 1,
+      "name": {
+        "de": "Fluorgas",
+        "en": "Fluorine vent"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "fluorine",
+          "type": "fluid"
+        }
+      ]
+    },
+    "iron-ore": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/iron-ore.png",
+      "id": "iron-ore",
+      "mining_time": 1,
+      "name": {
+        "de": "Eisenerz",
+        "en": "Iron ore"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "iron-ore",
+          "type": "item"
+        }
+      ]
+    },
+    "lithium-brine": {
+      "category": "basic-fluid",
+      "icon": "/images/icons/items/lithium-brine.png",
+      "id": "lithium-brine",
+      "mining_time": 1,
+      "name": {
+        "de": "Lithiumsole",
+        "en": "Lithium brine"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "lithium-brine",
+          "type": "fluid"
+        }
+      ]
+    },
+    "scrap": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/scrap.png",
+      "id": "scrap",
+      "mining_time": 0.5,
+      "name": {
+        "de": "Schrott",
+        "en": "Scrap"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "scrap",
+          "type": "item"
+        }
+      ]
+    },
+    "stone": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/stone.png",
+      "id": "stone",
+      "mining_time": 1,
+      "name": {
+        "de": "Stein",
+        "en": "Stone"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "stone",
+          "type": "item"
+        }
+      ]
+    },
+    "sulfuric-acid-geyser": {
+      "category": "basic-fluid",
+      "icon": "/images/icons/items/sulfuric-acid.png",
+      "id": "sulfuric-acid-geyser",
+      "mining_time": 1,
+      "name": {
+        "de": "Schwefelsäure",
+        "en": "Sulfuric acid geyser"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 10,
+          "item": "sulfuric-acid",
+          "type": "fluid"
+        }
+      ]
+    },
+    "tungsten-ore": {
+      "category": "hard-solid",
+      "icon": "/images/icons/items/tungsten-ore.png",
+      "id": "tungsten-ore",
+      "mining_time": 5,
+      "name": {
+        "de": "Wolframerz",
+        "en": "Tungsten ore"
+      },
+      "required_fluid": null,
+      "results": [
+        {
+          "amount": 1,
+          "item": "tungsten-ore",
+          "type": "item"
+        }
+      ]
+    },
+    "uranium-ore": {
+      "category": "basic-solid",
+      "icon": "/images/icons/items/uranium-ore.png",
+      "id": "uranium-ore",
+      "mining_time": 2,
+      "name": {
+        "de": "Uranerz",
+        "en": "Uranium ore"
+      },
+      "required_fluid": {
+        "amount": 10,
+        "item": "sulfuric-acid"
+      },
+      "results": [
+        {
+          "amount": 1,
+          "item": "uranium-ore",
+          "type": "item"
+        }
+      ]
+    }
+  }
+}

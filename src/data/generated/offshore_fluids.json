@@ -1,0 +1,85 @@
+{
+  "_meta": {
+    "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
+    "generatedAt": "2026-08-05T11:54:55.341Z",
+    "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
+    "regenerate": "npm run data:sync",
+    "stats": {
+      "belts": 4,
+      "fluids": 33,
+      "items": 255,
+      "modules": 12,
+      "quality": 6,
+      "recipes": 662,
+      "resources": 12,
+      "technologies": 277
+    }
+  },
+  "offshore_fluids": {
+    "ammoniacal-solution": {
+      "icon": "/images/icons/fluids/ammoniacal-solution.png",
+      "id": "ammoniacal-solution",
+      "name": {
+        "de": "Ammoniakhaltige Lösung",
+        "en": "Ammoniacal solution"
+      },
+      "tiles": [
+        "ammoniacal-ocean",
+        "ammoniacal-ocean-2",
+        "brash-ice"
+      ]
+    },
+    "heavy-oil": {
+      "icon": "/images/icons/fluids/heavy-oil.png",
+      "id": "heavy-oil",
+      "name": {
+        "de": "Schweröl",
+        "en": "Heavy oil"
+      },
+      "tiles": [
+        "oil-ocean-deep",
+        "oil-ocean-deep-2",
+        "oil-ocean-shallow",
+        "oil-ocean-shallow-2"
+      ]
+    },
+    "lava": {
+      "icon": "/images/icons/fluids/lava.png",
+      "id": "lava",
+      "name": {
+        "de": "Lava",
+        "en": "Lava"
+      },
+      "tiles": [
+        "lava",
+        "lava-hot"
+      ]
+    },
+    "water": {
+      "icon": "/images/icons/fluids/water.png",
+      "id": "water",
+      "name": {
+        "de": "Wasser",
+        "en": "Water"
+      },
+      "tiles": [
+        "deepwater",
+        "deepwater-green",
+        "gleba-deep-lake",
+        "water",
+        "water-green",
+        "water-mud",
+        "water-shallow",
+        "wetland-blue-slime",
+        "wetland-dead-skin",
+        "wetland-green-slime",
+        "wetland-jellynut",
+        "wetland-light-dead-skin",
+        "wetland-light-green-slime",
+        "wetland-pink-tentacle",
+        "wetland-red-tentacle",
+        "wetland-yumako"
+      ]
+    }
+  }
+}

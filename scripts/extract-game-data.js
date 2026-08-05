@@ -49,6 +49,7 @@ const TYPE_TO_KIND = {
   'assembling-machine': 'machines', 'furnace': 'machines',
   'mining-drill': 'machines', 'rocket-silo': 'machines',
   'solar-panel': 'machines', 'generator': 'machines',
+  'offshore-pump': 'machines',
   // Techs
   'technology': 'technologies',
   // Planets

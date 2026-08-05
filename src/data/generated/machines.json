@@ -1,7 +1,7 @@
 {
   "_meta": {
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-04T19:09:18.258Z",
+    "generatedAt": "2026-08-05T11:54:55.341Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {
@@ -11,6 +11,7 @@
       "modules": 12,
       "quality": 6,
       "recipes": 662,
+      "resources": 12,
       "technologies": 277
     }
   },
@@ -38,7 +39,8 @@
         "de": "Montagemaschine 1",
         "en": "Assembling machine 1"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "assembling-machine-2": {
       "allowed_effects": [
@@ -66,7 +68,8 @@
         "de": "Montagemaschine 2",
         "en": "Assembling machine 2"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "assembling-machine-3": {
       "allowed_effects": [
@@ -94,7 +97,8 @@
         "de": "Montagemaschine 3",
         "en": "Assembling machine 3"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "big-mining-drill": {
       "allowed_effects": [],
@@ -112,7 +116,11 @@
         "de": "Großer Erzförderer",
         "en": "Big mining drill"
       },
-      "proto_type": "mining-drill"
+      "proto_type": "mining-drill",
+      "resource_categories": [
+        "basic-solid",
+        "hard-solid"
+      ]
     },
     "biochamber": {
       "allowed_effects": [
@@ -138,7 +146,8 @@
         "de": "Biokammer",
         "en": "Biochamber"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "burner-mining-drill": {
       "allowed_effects": {},
@@ -156,7 +165,10 @@
         "de": "Befeuerter Erzförderer",
         "en": "Burner mining drill"
       },
-      "proto_type": "mining-drill"
+      "proto_type": "mining-drill",
+      "resource_categories": [
+        "basic-solid"
+      ]
     },
     "captive-biter-spawner": {
       "allowed_effects": {},
@@ -176,7 +188,8 @@
         "de": "Gefangenes Beißernest",
         "en": "Captive biter spawner"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "centrifuge": {
       "allowed_effects": [
@@ -202,7 +215,8 @@
         "de": "Zentrifuge",
         "en": "Centrifuge"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "chemical-plant": {
       "allowed_effects": [
@@ -228,7 +242,8 @@
         "de": "Chemiefabrik",
         "en": "Chemical plant"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "crusher": {
       "allowed_effects": [
@@ -254,7 +269,8 @@
         "de": "Zerkleinerer",
         "en": "Crusher"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "cryogenic-plant": {
       "allowed_effects": [
@@ -280,7 +296,8 @@
         "de": "Tieftemperaturanlage",
         "en": "Cryogenic plant"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "electric-furnace": {
       "allowed_effects": [
@@ -306,7 +323,8 @@
         "de": "Lichtbogenofen",
         "en": "Electric furnace"
       },
-      "proto_type": "furnace"
+      "proto_type": "furnace",
+      "resource_categories": []
     },
     "electric-mining-drill": {
       "allowed_effects": [],
@@ -324,7 +342,10 @@
         "de": "Elektrischer Erzförderer",
         "en": "Electric mining drill"
       },
-      "proto_type": "mining-drill"
+      "proto_type": "mining-drill",
+      "resource_categories": [
+        "basic-solid"
+      ]
     },
     "electromagnetic-plant": {
       "allowed_effects": [
@@ -350,7 +371,8 @@
         "de": "Elektromagnetische Fabrik",
         "en": "Electromagnetic plant"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "foundry": {
       "allowed_effects": [
@@ -376,7 +398,26 @@
         "de": "Gießerei",
         "en": "Foundry"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
+    },
+    "offshore-pump": {
+      "allowed_effects": [],
+      "crafting_categories": [],
+      "crafting_speed": 1,
+      "drain_kw": 0,
+      "emissions_per_minute": {},
+      "energy_usage_kw": 60,
+      "icon": "/images/icons/machines/offshore-pump.png",
+      "id": "offshore-pump",
+      "module_slots": 0,
+      "name": {
+        "de": "Pumpwerk",
+        "en": "Offshore pump"
+      },
+      "proto_type": "offshore-pump",
+      "pumping_speed_per_sec": 1200,
+      "resource_categories": []
     },
     "oil-refinery": {
       "allowed_effects": [
@@ -401,7 +442,8 @@
         "de": "Ölraffinerie",
         "en": "Oil refinery"
       },
-      "proto_type": "assembling-machine"
+      "proto_type": "assembling-machine",
+      "resource_categories": []
     },
     "pumpjack": {
       "allowed_effects": [
@@ -424,7 +466,10 @@
         "de": "Förderpumpe",
         "en": "Pumpjack"
       },
-      "proto_type": "mining-drill"
+      "proto_type": "mining-drill",
+      "resource_categories": [
+        "basic-fluid"
+      ]
     },
     "recycler": {
       "allowed_effects": [
@@ -449,7 +494,8 @@
         "de": "recycler",
         "en": "recycler"
       },
-      "proto_type": "furnace"
+      "proto_type": "furnace",
+      "resource_categories": []
     },
     "rocket-silo": {
       "allowed_effects": [
@@ -472,7 +518,8 @@
         "de": "Raketensilo",
         "en": "Rocket silo"
       },
-      "proto_type": "rocket-silo"
+      "proto_type": "rocket-silo",
+      "resource_categories": []
     },
     "steel-furnace": {
       "allowed_effects": [
@@ -496,7 +543,8 @@
         "de": "Hochofen",
         "en": "Steel furnace"
       },
-      "proto_type": "furnace"
+      "proto_type": "furnace",
+      "resource_categories": []
     },
     "stone-furnace": {
       "allowed_effects": [
@@ -520,7 +568,8 @@
         "de": "Schmelzofen",
         "en": "Stone furnace"
       },
-      "proto_type": "furnace"
+      "proto_type": "furnace",
+      "resource_categories": []
     }
   }
 }

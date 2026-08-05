@@ -191,7 +191,12 @@ const ITEM_TYPES = [
   'space-platform-starter-pack', 'item-with-entity-data',
 ];
 
-const MACHINE_PROTO_TYPES = ['assembling-machine', 'furnace', 'mining-drill', 'rocket-silo'];
+const MACHINE_PROTO_TYPES = ['assembling-machine', 'furnace', 'mining-drill', 'rocket-silo', 'offshore-pump'];
+
+// Engine-Konvention, keine Spielbalance: Factorio rechnet intern in Ticks.
+// Bereits an bekannten Werten verifiziert — Bänder (speed × 60 × 8 → 15/s beim
+// gelben Band) und Generatoren (steam-engine 900 kW, steam-turbine 5820 kW).
+const TICKS_PER_SECOND = 60;
 
 function buildItems(dump, deLoc, enLoc) {
   const out = {};
@@ -282,11 +287,74 @@ function buildMachines(dump, deLoc, enLoc) {
         module_slots:        proto.module_slots ?? 0,
         emissions_per_minute: emis,
         crafting_categories: proto.crafting_categories ?? [],
+        // Welche resource.category dieser Extraktor bedienen darf. Leer bei
+        // Crafting-Maschinen; bei mining-drill z. B. ["basic-solid"] bzw.
+        // ["basic-solid","hard-solid"] beim Großen Erzförderer.
+        resource_categories: proto.resource_categories ?? [],
         allowed_effects:     proto.allowed_effects ?? [],
+        // Offshore-Pumpe: pumping_speed ist Fluid je Tick (gleiche
+        // Tick-Konvention wie bei Bändern und Generatoren, s. u.).
+        ...(proto.pumping_speed != null
+          ? { pumping_speed_per_sec: proto.pumping_speed * TICKS_PER_SECOND }
+          : {}),
         icon:                iconPath('machines', id),
       };
     }
   }
+  return out;
+}
+
+// ─── Abbau: resource-Prototypen und Offshore-Fluide ──────────────────────────
+//
+// resource-Prototypen liefern alles, was ein Erzförderer/Pumpjack braucht:
+// minable.mining_time, die Ergebnis-Items und die resource-category, die
+// bestimmt welcher Extraktor überhaupt zulässig ist.
+function buildResources(dump, deLoc, enLoc) {
+  const out = {};
+  for (const [id, proto] of Object.entries(dump.resource ?? {})) {
+    if (isParameterId(id)) continue;
+    const m = proto.minable ?? {};
+    if (m.mining_time == null) continue;   // nicht abbaubar → kein Rohstoff
+    const results = m.results
+      ? normResults(m.results)
+      : (m.result ? [{ type: 'item', item: m.result, amount: m.count ?? 1 }] : []);
+    if (!results.length) continue;
+    out[id] = {
+      id,
+      name:          namePair(proto, 'machine', deLoc, enLoc, id), // entity-name
+      category:      proto.category ?? 'basic-solid',
+      mining_time:   m.mining_time,
+      results,
+      // Uranerz braucht Schwefelsäure je Abbauvorgang; die Produktionskette
+      // der App kennt diesen Bedarf nicht, deshalb hier explizit mitführen.
+      required_fluid: m.required_fluid
+        ? { item: m.required_fluid, amount: m.fluid_amount ?? 0 }
+        : null,
+      icon:          iconPath('items', results[0].item),
+    };
+  }
+  return out;
+}
+
+// Die Offshore-Pumpe deklariert ihr Fluid nicht selbst — es kommt aus dem
+// Tile, auf dem sie steht (tile.fluid). Wir drehen die Zuordnung um: je Fluid
+// die Tiles, auf denen es gefördert werden kann.
+function buildOffshoreFluids(dump, deLoc, enLoc) {
+  const out = {};
+  for (const [tileId, tile] of Object.entries(dump.tile ?? {})) {
+    const fluid = tile.fluid;
+    if (!fluid) continue;
+    if (!out[fluid]) {
+      out[fluid] = {
+        id:    fluid,
+        name:  namePair(null, 'fluid', deLoc, enLoc, fluid),
+        tiles: [],
+        icon:  iconPath('fluids', fluid),
+      };
+    }
+    out[fluid].tiles.push(tileId);
+  }
+  for (const entry of Object.values(out)) entry.tiles.sort();
   return out;
 }
 
@@ -450,6 +518,7 @@ function buildMeta(dump) {
       modules:       Object.keys(dump.module ?? {}).length,
       quality:       Object.keys(dump.quality ?? {}).length,
       belts:         Object.keys(dump['transport-belt'] ?? {}).length,
+      resources:     Object.keys(dump.resource ?? {}).length,
     },
   };
 }
@@ -467,6 +536,8 @@ function buildAll(dump, deLoc, enLoc) {
     technologies:   buildTechnologies(dump, deLoc, enLoc),
     planets:        buildPlanets(dump, deLoc, enLoc),
     energy_sources: buildEnergySources(dump, deLoc, enLoc),
+    resources:       buildResources(dump, deLoc, enLoc),
+    offshore_fluids: buildOffshoreFluids(dump, deLoc, enLoc),
     locale:         buildLocaleFlat(deLoc, enLoc),
   };
 }
