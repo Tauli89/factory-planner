@@ -1,12 +1,13 @@
 # tools/ — Datenabgleich mit Factorio
 
-Dieser Ordner enthält Werkzeuge, um die App-Daten (`src/data/gamedata.json`
-plus hardcodierte Konstanten in `src/data/*.js` und `src/utils/berechnung.js`)
-gegen den Live-Zustand einer Factorio-Installation zu verifizieren.
+Dieser Ordner enthält die Daten-Pipeline: `extract-data.mjs` erzeugt
+`src/data/generated/*.json` (plus den Kompat-Shim `src/data/gamedata.json`)
+aus dem Factorio-Dump und den Locale-Dateien, `verify-samples.mjs` prüft das
+Ergebnis mit harten Asserts.
 
-Neben diesem Werkzeug existiert weiterhin `scripts/extract-game-data.js`, das
-`src/data/gamedata.json` aus den Lua-Prototypen regeneriert. Der Ablauf hier
-ist **nur Verifikation** (Diff-Report), nicht Regeneration.
+`scripts/extract-game-data.js` ist daneben auf einen reinen **Icon-Extractor**
+reduziert (kopiert die PNGs nach `public/images/icons/`) und liefert keine
+Spielwerte mehr.
 
 ## Bestätigter Datenstand
 
@@ -33,32 +34,16 @@ Vanilla-2.1 ohne DLC wird nicht unterstützt.
    copy "<Factorio>\data\quality\locale\en\quality.cfg"     tools\factorio-data\locale\en\
    ```
 
-3. **Diff-Report generieren:**
+3. **Regenerieren und verifizieren:**
    ```
-   node tools/extract-data.mjs
-   ```
-   Schreibt `tools/factorio-data/diff-2.1.md`. Nur Abweichungen zu App-Werten
-   werden gelistet — leere Tabelle = alles konsistent.
-
-4. **Abweichungen durchsehen und in die App übernehmen.** Es gibt zwei
-   einmalige Patch-Skripte, die für den Sprung von 2.0 auf 2.1 geschrieben
-   wurden — sie können bei zukünftigen Patches wiederverwendet werden, um
-   Rezept- und Tech-Werte automatisch aus dem Dump nachzuziehen:
-   ```
-   node tools/apply-2.1-recipe-fixes.mjs   # 16 gemeinsame Rezepte re-syncen
-   node tools/apply-2.1-tech-fixes.mjs     # alle Techs mit unit re-syncen
-   ```
-
-5. **Verifizieren:**
-   ```
-   node tools/extract-data.mjs      # Diff-Report neu erzeugen
-   node tools/verify-samples.mjs    # 3 Rechen-Stichproben + harte Quality-Assert
+   npm run data:sync    # extract-data.mjs --write + verify-samples.mjs
    npm run build
    ```
-   `verify-samples.mjs` prüft die Quality-Verteilung
-   (90 / 9 / 0.9 / 0.09 / 0.01 % @ q=0.10) als hartes Assert — Exit-Code 1
-   bei jeder Abweichung. Bei einem 2.1.x-Patch, der die Quality-Konstanten
-   oder die Formel bricht, meldet das Skript sofort.
+
+4. **Änderungen durchsehen:** `git diff src/data/generated/` zeigt, was der
+   Patch am Datenstand geändert hat. Einen eigenen Markdown-Diff-Report gibt
+   es seit der Pipeline-Migration nicht mehr — siehe
+   `factorio-data/archiv/diff-2.1-historisch.md`.
 
 ## Bewusst nicht integriert
 
@@ -87,23 +72,25 @@ Vanilla-2.1 ohne DLC wird nicht unterstützt.
   (Factorio nutzt `count_formula`); die App modelliert sie als diskrete Levels.
 - **`recycling`-Tech** hat im Dump keine `unit` (research-trigger). App-Fallback
   bleibt aktiv.
-- **`space-platform-hub`** ist in Factorio kein Crafting-Type — das Diff-
-  Skript findet ihn nicht in `assembling-machine`/`furnace`/`mining-drill`.
-  App-seitig als eigenständiger Maschinen-Typ modelliert.
+- **`space-platform-hub`** ist in Factorio kein Crafting-Type (weder
+  `assembling-machine` noch `furnace`/`mining-drill`). App-seitig als
+  eigenständiger Maschinen-Typ modelliert, siehe `src/data/curated/machines.js`.
 
 ## Verzeichnisstruktur
 
 ```
 tools/
 ├── README.md                    (diese Datei)
-├── extract-data.mjs             Diff-Generator (App ↔ Dump)
+├── migrationsplan.md            Warum die Architektur so ist (Historie)
+├── extract-data.mjs             Generator: Dump + Locale → src/data/generated/
 ├── apply-2.1-recipe-fixes.mjs   Rezept-Sync aus Dump (einmalig 2.0→2.1)
 ├── apply-2.1-tech-fixes.mjs     Tech-Sync aus Dump (einmalig 2.0→2.1)
-├── verify-samples.mjs           3 Rechen-Stichproben, harte Quality-Assert
+├── verify-samples.mjs           Stichproben + harte Asserts (s. o.)
 └── factorio-data/
     ├── data-raw-dump.json       (gitignored, ~29 MB)
     ├── locale/                  (gitignored, ~150 KB)
     │   ├── de/{base,space-age,quality}.cfg
     │   └── en/{base,space-age,quality}.cfg
-    └── diff-2.1.md              Aktueller Abgleich-Snapshot
+    └── archiv/
+        └── diff-2.1-historisch.md   ausgemusterter Diff-Report (Historie)
 ```

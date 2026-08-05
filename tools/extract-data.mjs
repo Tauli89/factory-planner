@@ -8,15 +8,19 @@
  *   tools/factorio-data/data-raw-dump.json                       (factorio.exe --dump-data)
  *   tools/factorio-data/locale/{de,en}/{base,space-age,quality}.cfg
  *
- * MODES:
- *   node tools/extract-data.mjs            → DIFF-only (nur Report, ohne Schreiben)
- *   node tools/extract-data.mjs --write    → GENERATE  (schreibt src/data/generated/*.json)
- *                                            und DIFF (Report am Ende).
+ * AUFRUF:
+ *   node tools/extract-data.mjs --write    → schreibt src/data/generated/*.json
+ *   npm run data:sync                      → --write + tools/verify-samples.mjs
  *
- * OUTPUT im Write-Modus:
+ * OUTPUT:
  *   src/data/generated/{items,recipes,machines,modules,quality,belts,
  *                       technologies,energy_sources,planets,locale,_meta}.json
- *   tools/factorio-data/diff-2.1.md
+ *   src/data/gamedata.json  (Kompat-Shim, aus generated/ zusammengesetzt)
+ *
+ * Änderungs-Diffs liefert seit der Pipeline-Migration `git diff` auf
+ * src/data/generated/ nach einem `npm run data:sync` — der frühere
+ * Markdown-Report (diff-2.1.md) verglich gegen hardcodierte App-Konstanten,
+ * die es nicht mehr gibt, und ist ersatzlos entfallen.
  *
  * Datenprinzip (CLAUDE.md): alle Spieldaten kommen aus dem Dump + Locale.
  * Kuratierte Werte (Solar-Faktor, App-Kategorien) bleiben in src/data/curated/.
@@ -31,7 +35,6 @@ const REPO      = path.resolve(__dirname, '..');
 const DUMP_DIR  = path.join(__dirname, 'factorio-data');
 
 const DUMP_JSON  = path.join(DUMP_DIR, 'data-raw-dump.json');
-const OUT_MD     = path.join(DUMP_DIR, 'diff-2.1.md');
 const GEN_DIR    = path.join(REPO, 'src', 'data', 'generated');
 
 const WRITE_MODE = process.argv.includes('--write');
@@ -527,345 +530,14 @@ function writeAll(data) {
   return written;
 }
 
-// ─── Diff-Modus: App-seitiges Parsen und Vergleichen (unverändert) ───────────
-//
-// Der Diff-Modus vergleicht den frischen Dump mit den kommittierten Werten
-// (gamedata.json + hardcodierte Konstanten in machines.js / modules.js / …).
-// Nach Schritt 3 der Session-2-Migration werden App-Werte aus generated/
-// gezogen — der Diff läuft dann trivial auf 0, was der gewünschte Zustand ist.
-
-function readSrc(rel) {
-  return fs.readFileSync(path.join(REPO, rel), 'utf8');
-}
-
-function parseMaschinenNumMap(text, name) {
-  const start = text.indexOf(`export const ${name}`);
-  if (start === -1) return {};
-  const open = text.indexOf('{', start);
-  const close = text.indexOf('};', open);
-  if (open === -1 || close === -1) return {};
-  const body = text.slice(open + 1, close);
-  const map = {};
-  const re = /\[MASCHINEN\.(\w+)\]\s*:\s*(-?[\d.]+)/g;
-  let m;
-  while ((m = re.exec(body)) !== null) map[m[1]] = parseFloat(m[2]);
-  return map;
-}
-
-function parseStringNumMap(text, name) {
-  const start = text.indexOf(`export const ${name}`);
-  if (start === -1) return {};
-  const open = text.indexOf('{', start);
-  const close = text.indexOf('};', open);
-  if (open === -1 || close === -1) return {};
-  const body = text.slice(open + 1, close);
-  const map = {};
-  const re = /['"]([\w-]+)['"]\s*:\s*(-?[\d.]+)/g;
-  let m;
-  while ((m = re.exec(body)) !== null) map[m[1]] = parseFloat(m[2]);
-  return map;
-}
-
-function parseLocalMaschinenNumMap(text, name) {
-  const start = text.indexOf(`const ${name}`);
-  if (start === -1) return {};
-  const open = text.indexOf('{', start);
-  const close = text.indexOf('};', open);
-  if (open === -1 || close === -1) return {};
-  const body = text.slice(open + 1, close);
-  const map = {};
-  const re = /\[MASCHINEN\.(\w+)\]\s*:\s*(-?[\d.]+)/g;
-  let m;
-  while ((m = re.exec(body)) !== null) map[m[1]] = parseFloat(m[2]);
-  return map;
-}
-
-function parseModuleTypen(text) {
-  const start = text.indexOf('MODULE_TYPEN');
-  const open  = text.indexOf('[', start);
-  const close = text.indexOf('];', open);
-  if (start === -1 || open === -1 || close === -1) return [];
-  const body = text.slice(open + 1, close);
-  const modules = [];
-  for (const line of body.split('\n')) {
-    if (!line.trim().startsWith('{')) continue;
-    const idM = line.match(/id:\s*'([^']+)'/);
-    if (!idM) continue;
-    const num = key => {
-      const m = line.match(new RegExp(`${key}\\s*:\\s*(-?[\\d.]+)`));
-      return m ? parseFloat(m[1]) : 0;
-    };
-    modules.push({
-      id: idM[1],
-      speedBonus:     num('speedBonus'),
-      produktivitaet: num('produktivitaet'),
-      qualityBonus:   num('qualityBonus'),
-      energyBonus:    num('energyBonus'),
-    });
-  }
-  return modules;
-}
-
-function parseQualitaeten(text) {
-  const start = text.indexOf('QUALITAETEN');
-  const open  = text.indexOf('[', start);
-  const close = text.indexOf('];', open);
-  if (start === -1 || open === -1 || close === -1) return [];
-  const body = text.slice(open + 1, close);
-  const items = [];
-  const blockRe = /\{([^{}]*)\}/g;
-  let m;
-  while ((m = blockRe.exec(body)) !== null) {
-    const blk = m[1];
-    const idM = blk.match(/id:\s*'([^']+)'/);
-    if (!idM) continue;
-    const num = key => {
-      const mm = blk.match(new RegExp(`${key}\\s*:\\s*(-?[\\d.]+)`));
-      return mm ? parseFloat(mm[1]) : null;
-    };
-    items.push({
-      id:                idM[1],
-      maschinenMulti:    num('maschinenMulti'),
-      qualityModulMulti: num('qualityModulMulti'),
-      tierIndex:         num('tierIndex'),
-    });
-  }
-  return items;
-}
-
-function parseFoerderbaender(text) {
-  const start = text.indexOf('FOERDERBAENDER');
-  const open  = text.indexOf('[', start);
-  const close = text.indexOf('];', open);
-  if (start === -1 || open === -1 || close === -1) return [];
-  const body = text.slice(open + 1, close);
-  const items = [];
-  const blockRe = /\{([^{}]*)\}/g;
-  let m;
-  while ((m = blockRe.exec(body)) !== null) {
-    const blk = m[1];
-    const idM = blk.match(/id:\s*'([^']+)'/);
-    if (!idM || idM[1] === 'keins') continue;
-    const durchM = blk.match(/durchsatz\s*:\s*(\d+)/);
-    items.push({ id: idM[1], durchsatz: durchM ? parseInt(durchM[1]) : null });
-  }
-  return items;
-}
-
-const ABSTRACT_TO_ID = {
-  BERGBAU:      'electric-mining-drill',
-  SCHMELZOFEN:  'electric-furnace',
-  ASSEMBLER:    'assembling-machine-2',
-  CHEMIEANLAGE: 'chemical-plant',
-  OELRAFFINERIE:'oil-refinery',
-  ZENTRIFUGE:   'centrifuge',
-  HOCHOFEN:     'foundry',
-  EM_ANLAGE:    'electromagnetic-plant',
-  BIOKAMMER:    'biochamber',
-  KRYOGENANLAGE:'cryogenic-plant',
-  RECYCLER:     'recycler',
-  RAUMPLATTFORM:'space-platform-hub',
-  CRUSHER:      'crusher',
-};
-
-function findMachine(dump, id) {
-  for (const t of MACHINE_PROTO_TYPES) if (dump[t]?.[id]) return { type: t, proto: dump[t][id] };
-  return null;
-}
-
-function num(v, digits = 3) {
-  if (v == null || Number.isNaN(v)) return '–';
-  if (Number.isInteger(v))          return String(v);
-  return Number(v.toFixed(digits)).toString();
-}
-
-function eq(a, b, tol = 1e-6) {
-  if (a == null && b == null) return true;
-  if (a == null || b == null) return false;
-  return Math.abs(a - b) < tol;
-}
-
-function diffMachines(dump, localeDE, localeEN, app) {
-  const rows = [];
-  for (const [abs, id] of Object.entries(ABSTRACT_TO_ID)) {
-    const hit = findMachine(dump, id);
-    if (!hit) { rows.push([abs, id, '—', '(nicht im Dump)', '']); continue; }
-    const p = hit.proto;
-    const dSpeed   = p.crafting_speed ?? p.mining_speed ?? null;
-    const dEnergy  = parseEnergyKw(p.energy_usage);
-    const dSlots   = p.module_slots ?? 0;
-    const emis     = emissionsOf(p);
-    const dPoll    = emis.pollution;
-    const dSpores  = emis.spores;
-    const diffs = [];
-    if (!eq(app.speed[abs], dSpeed))            diffs.push(`speed ${num(app.speed[abs])}→${num(dSpeed)}`);
-    if (!eq(app.strom[abs], dEnergy))           diffs.push(`kW ${num(app.strom[abs])}→${num(dEnergy)}`);
-    if (!eq(app.slots[abs], dSlots))            diffs.push(`slots ${num(app.slots[abs])}→${num(dSlots)}`);
-    if (dPoll != null && !eq(app.pollution[abs], dPoll))          diffs.push(`pollution ${num(app.pollution[abs])}→${num(dPoll)}`);
-    if (dPoll != null && !eq(app.pollutionById[id], dPoll))      diffs.push(`pollution(byId) ${num(app.pollutionById[id])}→${num(dPoll)}`);
-    if (dSpores != null)                                          diffs.push(`spores ${num(dSpores)} (app: keins)`);
-    if (diffs.length === 0) continue;
-    rows.push([abs, id, locName(localeDE, ['entity-name','item-name'], id) ?? id, locName(localeEN, ['entity-name','item-name'], id) ?? id, diffs.join('; ')]);
-  }
-  return rows;
-}
-
-function diffModules(dump, localeDE, localeEN, appModules) {
-  const rows = [];
-  const APP_ID_TO_DUMP = {
-    'geschwindigkeit-1': 'speed-module', 'geschwindigkeit-2': 'speed-module-2', 'geschwindigkeit-3': 'speed-module-3',
-    'produktivitaet-1':  'productivity-module', 'produktivitaet-2':  'productivity-module-2', 'produktivitaet-3':  'productivity-module-3',
-    'effizienz-1':       'efficiency-module', 'effizienz-2':       'efficiency-module-2', 'effizienz-3':       'efficiency-module-3',
-    'qualitaet-1':       'quality-module', 'qualitaet-2':       'quality-module-2', 'qualitaet-3':       'quality-module-3',
-  };
-  for (const app of appModules) {
-    const dumpId = APP_ID_TO_DUMP[app.id];
-    if (!dumpId) continue;
-    const proto = dump.module?.[dumpId];
-    if (!proto) { rows.push([app.id, dumpId, '(nicht im Dump)', '', '']); continue; }
-    const e = proto.effect ?? {};
-    const diffs = [];
-    if (!eq(app.speedBonus,     e.speed        ?? 0)) diffs.push(`speed ${num(app.speedBonus)}→${num(e.speed ?? 0)}`);
-    if (!eq(app.energyBonus,    e.consumption  ?? 0)) diffs.push(`consumption ${num(app.energyBonus)}→${num(e.consumption ?? 0)}`);
-    if (!eq(app.produktivitaet, e.productivity ?? 0)) diffs.push(`productivity ${num(app.produktivitaet)}→${num(e.productivity ?? 0)}`);
-    if (!eq(app.qualityBonus,   e.quality      ?? 0)) diffs.push(`quality ${num(app.qualityBonus)}→${num(e.quality ?? 0)}`);
-    if ((e.pollution ?? 0) !== 0)                    diffs.push(`pollution 0→${num(e.pollution)}`);
-    if (!diffs.length) continue;
-    rows.push([app.id, dumpId, locName(localeDE, ['item-name'], dumpId) ?? dumpId, locName(localeEN, ['item-name'], dumpId) ?? dumpId, diffs.join('; ')]);
-  }
-  return rows;
-}
-
-function diffQuality(dump, appQual) {
-  const rows = [];
-  for (const q of appQual) {
-    const proto = dump.quality?.[q.id];
-    if (!proto) { rows.push([q.id, '(nicht im Dump)', '', '', '']); continue; }
-    const diffs = [];
-    if (proto.level != null && q.tierIndex != null && !eq(q.tierIndex, proto.level))
-      diffs.push(`level/tierIndex ${num(q.tierIndex)}→${num(proto.level)}`);
-    rows.push([q.id, proto.level, q.tierIndex, q.maschinenMulti, diffs.join('; ') || 'ok']);
-  }
-  return rows;
-}
-
-function diffBelts(dump, localeDE, localeEN, appBelts) {
-  const APP_ID_TO_DUMP = { gelb: 'transport-belt', rot: 'fast-transport-belt', blau: 'express-transport-belt', turbo: 'turbo-transport-belt' };
-  const rows = [];
-  for (const b of appBelts) {
-    const dumpId = APP_ID_TO_DUMP[b.id];
-    if (!dumpId) continue;
-    const proto = dump['transport-belt']?.[dumpId];
-    if (!proto) { rows.push([b.id, dumpId, '(nicht im Dump)', '', '', '', '']); continue; }
-    const itemsPerLane = proto.speed * 60 * 8;
-    const diffStr = eq(b.durchsatz, itemsPerLane) ? 'ok' : `items/s ${num(b.durchsatz)}→${num(itemsPerLane)}`;
-    rows.push([b.id, dumpId, locName(localeDE, ['entity-name','item-name'], dumpId) ?? dumpId, locName(localeEN, ['entity-name','item-name'], dumpId) ?? dumpId, b.durchsatz, itemsPerLane, diffStr]);
-  }
-  return rows;
-}
-
-function diffRecipes(dump, gamedata) {
-  const rows = [];
-  const dumpRecipes = dump.recipe ?? {};
-  const appRecipes  = gamedata.recipes ?? {};
-  const missingInDump = [];
-  const missingInApp  = [];
-  for (const [id, appRec] of Object.entries(appRecipes)) {
-    const dRec = dumpRecipes[id];
-    if (!dRec) { missingInDump.push(id); continue; }
-    const dEnergy = dRec.energy_required ?? 0.5;
-    const dIngredients = normIngredients(dRec.ingredients);
-    const dResults     = normResults(dRec.results);
-    const diffs = [];
-    if (!eq(appRec.energy_required ?? 0.5, dEnergy))
-      diffs.push(`energy ${num(appRec.energy_required)}→${num(dEnergy)}`);
-    const appIng = (appRec.ingredients ?? []).map(i => `${i.item}=${i.amount}`).sort().join(',');
-    const dIng   = dIngredients.map(i => `${i.item}=${i.amount}`).sort().join(',');
-    if (appIng !== dIng) diffs.push(`ingredients "${appIng}"→"${dIng}"`);
-    const appRes = (appRec.results ?? []).map(r => `${r.item}=${r.amount}`).sort().join(',');
-    const dRes   = dResults.map(r => `${r.item}=${r.amount}`).sort().join(',');
-    if (appRes !== dRes) diffs.push(`results "${appRes}"→"${dRes}"`);
-    if (diffs.length) rows.push([id, diffs.join(' | ')]);
-  }
-  for (const id of Object.keys(dumpRecipes)) if (!appRecipes[id]) missingInApp.push(id);
-  return { rows, missingInDump, missingInApp };
-}
-
-function diffTechnologies(dump, gamedata) {
-  const rows = [];
-  const dumpTechs = dump.technology ?? {};
-  const appTechs  = gamedata.technologies ?? {};
-  for (const [id, appTech] of Object.entries(appTechs)) {
-    const dTech = dumpTechs[id];
-    if (!dTech) { rows.push([id, '(nicht im Dump)']); continue; }
-    const diffs = [];
-    const dUnit = dTech.unit ?? {};
-    const aUnit = appTech.cost ?? {};
-    if (!eq(aUnit.count, dUnit.count))                    diffs.push(`count ${num(aUnit.count)}→${num(dUnit.count)}`);
-    if (!eq(aUnit.time, dUnit.time))                      diffs.push(`time ${num(aUnit.time)}→${num(dUnit.time)}`);
-    const dIngStr = (dUnit.ingredients ?? []).map(i => `${i[0] ?? i.name}=${i[1] ?? i.amount ?? 1}`).sort().join(',');
-    const aIngStr = (aUnit.ingredients ?? []).map(i => `${i.item}=${i.amount}`).sort().join(',');
-    if (dIngStr !== aIngStr) diffs.push(`ingredients "${aIngStr}"→"${dIngStr}"`);
-    if (diffs.length) rows.push([id, diffs.join(' | ')]);
-  }
-  return rows;
-}
-
-function tableMd(header, rows) {
-  const esc = c => String(c ?? '').replaceAll('|', '\\|');
-  const line = arr => `| ${arr.map(esc).join(' | ')} |`;
-  return [line(header), line(header.map(() => '---')), ...rows.map(line)].join('\n');
-}
-
-function writeDiff({ machineRows, machineNameRows, moduleRows, qualityRows, beltRows, recipeRes, techRows }) {
-  const meta = [
-    `**Dump-Version:** Factorio 2.1.12 (mods: base, elevated-rails, quality, recycler, space-age)`,
-    `**Generated:** ${new Date().toISOString()}`,
-    `**Regeneration:** \`node tools/extract-data.mjs\` (Diff) bzw. \`npm run data:sync\` (Diff + Generate).`,
-  ].join('  \n');
-  const beltDiffs = beltRows.filter(r => r[6] !== 'ok').length;
-  const md = [
-    '# Datenabgleich: App vs. Factorio 2.1 Experimental', '',
-    meta, '',
-    '## Zusammenfassung', '',
-    `- Maschinen-Werte:            **${machineRows.length}** Abweichungen`,
-    `- Maschinen-Anzeigenamen:     **${machineNameRows.length}** Abweichungen`,
-    `- Module (Effekte):           **${moduleRows.length}** Abweichungen`,
-    `- Fließbänder:                **${beltDiffs}** Abweichungen`,
-    `- Rezepte (gemeinsame):       **${recipeRes.rows.length}** Abweichungen`,
-    `- Rezepte nur App / nur Dump: **${recipeRes.missingInDump.length}** / **${recipeRes.missingInApp.length}**`,
-    `- Technologien:               **${techRows.length}** Abweichungen`,
-    '',
-    '> Nur **Abweichungen** werden gelistet.',
-    '', '---', '',
-    `## Maschinen (${machineRows.length} Abweichungen)`, '',
-    machineRows.length ? tableMd(['Abstract','Factorio-ID','Name DE','Name EN','Änderung'], machineRows) : '_Keine Abweichungen._',
-    '',
-    `## Maschinen-Anzeigenamen (${machineNameRows.length} Abweichungen)`, '',
-    machineNameRows.length ? tableMd(['Abstract','Factorio-ID','Änderung'], machineNameRows) : '_Keine Abweichungen._',
-    '',
-    `## Module (${moduleRows.length} Abweichungen)`, '',
-    moduleRows.length ? tableMd(['App-ID','Factorio-ID','Name DE','Name EN','Änderung'], moduleRows) : '_Keine Abweichungen._',
-    '',
-    '## Qualitätsstufen (Referenz)', '',
-    tableMd(['ID','Level (2.1)','tierIndex (App)','maschinenMulti (App)','Status'], qualityRows),
-    '',
-    `## Fließbänder (${beltDiffs} Abweichungen)`, '',
-    tableMd(['App-ID','Factorio-ID','Name DE','Name EN','App items/s','Dump items/s (1 Lane)','Status'], beltRows),
-    '',
-    `## Rezepte (${recipeRes.rows.length} Abweichungen; ${recipeRes.missingInDump.length} nur in App; ${recipeRes.missingInApp.length} nur in Dump)`, '',
-    recipeRes.rows.length ? tableMd(['Recipe-ID','Änderung'], recipeRes.rows) : '_Keine Abweichungen bei gemeinsamen Rezepten._',
-    '',
-    `## Technologien (${techRows.length} Abweichungen)`, '',
-    techRows.length ? tableMd(['Tech-ID','Änderung'], techRows) : '_Keine Abweichungen._',
-    '',
-  ];
-  fs.writeFileSync(OUT_MD, md.join('\n'), 'utf8');
-}
-
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 function main() {
+  if (!WRITE_MODE) {
+    console.error('Nur --write wird unterstützt: das Skript erzeugt src/data/generated/*.json.');
+    console.error('Üblicher Aufruf:  npm run data:sync   (schreibt + verifiziert)');
+    process.exit(1);
+  }
   if (!fs.existsSync(DUMP_JSON)) {
     console.error(`Missing: ${DUMP_JSON}`);
     console.error('Run first:  "C:/Program Files (x86)/Steam/steamapps/common/Factorio/bin/x64/factorio.exe" --dump-data');
@@ -875,74 +547,12 @@ function main() {
   const deLoc = loadLocale('de');
   const enLoc = loadLocale('en');
 
-  if (WRITE_MODE) {
-    console.log('Baue generierte Datenbank …');
-    const data = buildAll(dump, deLoc, enLoc);
-    const written = writeAll(data);
-    let total = 0;
-    for (const w of written) { console.log(`  wrote ${w.file.padEnd(22)} ${w.bytes.toLocaleString().padStart(12)} bytes`); total += w.bytes; }
-    console.log(`  → ${written.length} Dateien, ${total.toLocaleString()} bytes gesamt`);
-  }
-
-  // Diff (immer)
-  console.log('\nBuilding diff …');
-  // gamedata.json existiert noch bis Schritt 2 der Migration.
-  let gamedata = null;
-  try {
-    gamedata = JSON.parse(readSrc('src/data/gamedata.json'));
-  } catch {
-    console.log('  (gamedata.json nicht mehr vorhanden — Diff für Rezepte/Techs übersprungen)');
-  }
-
-  const machinesJS   = readSrc('src/data/machines.js');
-  const modulesJS    = readSrc('src/data/modules.js');
-  const qualityJS    = readSrc('src/data/quality.js');
-  const beltsJS      = readSrc('src/data/belts.js');
-  const berechnungJS = readSrc('src/utils/berechnung.js');
-
-  const app = {
-    strom:         parseMaschinenNumMap(machinesJS, 'MASCHINEN_STROMVERBRAUCH'),
-    pollution:     parseMaschinenNumMap(machinesJS, 'MASCHINEN_VERSCHMUTZUNG'),
-    pollutionById: parseStringNumMap(machinesJS, 'MACHINE_ID_VERSCHMUTZUNG'),
-    slots:         parseMaschinenNumMap(modulesJS, 'MODUL_SLOTS'),
-    speed:         parseLocalMaschinenNumMap(berechnungJS, 'MASCHINENGESCHWINDIGKEIT'),
-    modules:       parseModuleTypen(modulesJS),
-    qualities:     parseQualitaeten(qualityJS),
-    belts:         parseFoerderbaender(beltsJS),
-  };
-
-  const machineRows = diffMachines(dump, deLoc, enLoc, app);
-  const moduleRows  = diffModules(dump, deLoc, enLoc, app.modules);
-  const qualityRows = diffQuality(dump, app.qualities);
-  const beltRows    = diffBelts(dump, deLoc, enLoc, app.belts);
-  const recipeRes   = gamedata ? diffRecipes(dump, gamedata) : { rows: [], missingInDump: [], missingInApp: [] };
-  const techRows    = gamedata ? diffTechnologies(dump, gamedata) : [];
-
-  const machineNameRows = [];
-  const detailNameMatch = machinesJS.match(/MASCHINEN_DETAIL_NAME\s*=\s*\{([\s\S]*?)\};/);
-  if (detailNameMatch) {
-    const body = detailNameMatch[1];
-    const re = /\[MASCHINEN\.(\w+)\]\s*:\s*\{\s*de:\s*'([^']+)'\s*,\s*en:\s*'([^']+)'/g;
-    let m;
-    while ((m = re.exec(body)) !== null) {
-      const abs = m[1], appDE = m[2], appEN = m[3];
-      const dumpId = ABSTRACT_TO_ID[abs];
-      if (!dumpId) continue;
-      const locDE = locName(deLoc, ['entity-name','item-name'], dumpId);
-      const locEN = locName(enLoc, ['entity-name','item-name'], dumpId);
-      const diffs = [];
-      if (locDE && locDE !== appDE) diffs.push(`de "${appDE}"→"${locDE}"`);
-      if (locEN && locEN !== appEN) diffs.push(`en "${appEN}"→"${locEN}"`);
-      if (diffs.length) machineNameRows.push([abs, dumpId, diffs.join('; ')]);
-    }
-  }
-
-  writeDiff({ machineRows, machineNameRows, moduleRows, qualityRows, beltRows, recipeRes, techRows });
-  console.log(`Wrote: ${OUT_MD}`);
-  console.log(`  ${machineRows.length} machine diffs, ${machineNameRows.length} name diffs`);
-  console.log(`  ${moduleRows.length} module diffs, ${beltRows.filter(r => r[6] !== 'ok').length} belt diffs`);
-  console.log(`  ${recipeRes.rows.length} recipe diffs, ${recipeRes.missingInDump.length} app-only, ${recipeRes.missingInApp.length} dump-only`);
-  console.log(`  ${techRows.length} tech diffs`);
+  console.log('Baue generierte Datenbank …');
+  const data = buildAll(dump, deLoc, enLoc);
+  const written = writeAll(data);
+  let total = 0;
+  for (const w of written) { console.log(`  wrote ${w.file.padEnd(22)} ${w.bytes.toLocaleString().padStart(12)} bytes`); total += w.bytes; }
+  console.log(`  → ${written.length} Dateien, ${total.toLocaleString()} bytes gesamt`);
 }
 
 main();

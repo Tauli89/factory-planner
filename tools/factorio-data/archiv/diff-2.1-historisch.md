@@ -1,8 +1,22 @@
 # Datenabgleich: App vs. Factorio 2.1 Experimental
 
+> **HISTORISCH — nicht mehr aktuell, wird nicht mehr erzeugt.**
+>
+> Dieser Report verglich den Dump gegen hardcodierte Konstanten in
+> `src/data/*.js` und `src/utils/berechnung.js`. Seit der Pipeline-Migration
+> gibt es diese Konstanten nicht mehr; der Report maß danach nichts mehr
+> (alle App-Werte erschienen als `–`). Der erzeugende Code wurde aus
+> `tools/extract-data.mjs` entfernt.
+>
+> Aktueller Weg für Änderungs-Diffs: `npm run data:sync`, danach
+> `git diff src/data/generated/`. Siehe `tools/README.md`.
+>
+> Der Stand unten ist der letzte sinnvolle Lauf (2026-08-04) und bleibt nur
+> als Beleg für den Datenstand der Migration erhalten.
+
 **Dump-Version:** Factorio 2.1.12 (mods: base, elevated-rails, quality, recycler, space-age)  
 **Generated:** 2026-08-04T19:09:18.370Z  
-**Regeneration:** `node tools/extract-data.mjs` (Diff) bzw. `npm run data:sync` (Diff + Generate).
+**Regeneration:** _(entfallen — siehe Hinweis oben)_
 
 ## Zusammenfassung
 
