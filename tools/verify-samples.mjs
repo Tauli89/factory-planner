@@ -22,6 +22,7 @@ import {
   TECH, TECH_LAYOUT, LEVEL_GRUPPE_VON_TECH, LEVEL_GRUPPE_MAP,
   zaehleTechStats, migriereLevelAltlasten, berechneBoni,
 } from '../src/data/research.js';
+import { ALIAS_MAP } from '../src/data/curated/aliases.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -494,6 +495,44 @@ if (fehltAufPlatte === 0 && fehltInGit === 0) {
   console.log(`  ✗ ${fehltAufPlatte} fehlen auf der Platte, ${fehltInGit} sind nicht versioniert`);
 }
 
+// ═════════ Stichprobe 10: Alias-Ziele sind auf Rezepte auflösbar ══════════════
+line();
+console.log('STICHPROBE 10 — Jedes Ziel in src/data/curated/aliases.js muss ein');
+console.log('  existierendes Rezept in den generierten Daten sein. Die Suche in');
+console.log('  ProduktAuswahl vergleicht Alias-Ziele gegen Rezept-IDs (r.id ===');
+console.log('  aliasId) — ein nicht auflösbares Ziel ist ein stiller Blindgänger:');
+console.log('  der Alias existiert, findet aber nie etwas.');
+line();
+
+const recipesGen = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/recipes.json'), 'utf8'));
+const REZEPT_IDS = new Set(Object.keys(recipesGen.recipes ?? recipesGen));
+const itemsGen   = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/items.json'), 'utf8'));
+const ITEM_IDS   = new Set(Object.keys(itemsGen.items ?? itemsGen));
+
+// Ziel → Alias-Schlüssel, die darauf zeigen (für aussagekräftige Fehlermeldung)
+const zielZuSchluessel = new Map();
+for (const [schluessel, ziel] of Object.entries(ALIAS_MAP)) {
+  if (!zielZuSchluessel.has(ziel)) zielZuSchluessel.set(ziel, []);
+  zielZuSchluessel.get(ziel).push(schluessel);
+}
+
+let aliasKaputt = 0;
+for (const [ziel, schluessel] of zielZuSchluessel) {
+  if (REZEPT_IDS.has(ziel)) continue;
+  aliasKaputt++;
+  // Nur-Item-Treffer separat melden: das ist der haeufigste Tippfehler-Fall
+  // (Item existiert, gleichnamiges Rezept nicht).
+  const zusatz = ITEM_IDS.has(ziel)
+    ? 'existiert nur als Item, nicht als Rezept'
+    : 'weder Rezept noch Item';
+  console.log(`  ✗ "${ziel}" → ${zusatz}`);
+  console.log(`      betroffene Aliase: ${schluessel.map(k => `"${k}"`).join(', ')}`);
+  failures.push(`Alias-Ziel nicht auflösbar: ${ziel} (${schluessel.join(', ')})`);
+}
+if (aliasKaputt === 0) {
+  console.log(`  ✓ alle ${zielZuSchluessel.size} Alias-Ziele aus ${Object.keys(ALIAS_MAP).length} Schlüsseln sind gültige Rezepte`);
+}
+
 line();
 
 if (failures.length) {
@@ -501,5 +540,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele).');
 }
