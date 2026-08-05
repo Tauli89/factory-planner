@@ -32,6 +32,7 @@ import { EinstellungenProvider, useEinstellungen } from './context/Einstellungen
 import { PlanetenProvider } from './context/PlanetenContext';
 import { berechneProduktion, maschinenAnzahl, getVerfuegbareRezepte } from './utils/berechnung';
 import { encodePlan, decodePlan } from './utils/planShare';
+import { getExtraktorenFuer, getStandardExtraktor } from './utils/minerBerechnung';
 import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
 import { MASCHINEN_PER_TYPE } from './data/gamedata-adapter';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from './data/belts';
@@ -405,10 +406,19 @@ function RechnerTab({ sprache, onReset }) {
     const maschinen = new Set();
     for (const id of Object.keys(combined)) {
       const rezept = REZEPTE_MAP[id];
-      if (rezept && rezept.zeit > 0) maschinen.add(rezept.maschine);
+      if (rezept && rezept.zeit > 0) { maschinen.add(rezept.maschine); continue; }
+      // Rohstoff: den gewählten Extraktor aufnehmen, damit er in der
+      // Modulkonfiguration auftaucht. Ignorierte Rohstoffe bleiben aussen vor,
+      // konsistent zur Miner-Tabelle.
+      if (ignorierteItems.has(id)) continue;
+      const moegliche = getExtraktorenFuer(id);
+      if (!moegliche.length) continue;
+      const gewaehlt = moegliche.find(m => m.id === minerOverrides[id])
+        ?? getStandardExtraktor(id);
+      if (gewaehlt && (gewaehlt.module_slots ?? 0) > 0) maschinen.add(gewaehlt.id);
     }
     return maschinen;
-  }, [combined]);
+  }, [combined, minerOverrides, ignorierteItems]);
 
   const foerderband = FOERDERBAENDER_MAP[bandId] ?? null;
   const hasResult   = Object.keys(combined).length > 0;

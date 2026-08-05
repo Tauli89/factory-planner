@@ -3,6 +3,42 @@ import { useQuality } from '../context/QualityContext';
 import { MODULE_TYPEN, MODUL_SLOTS } from '../data/modules';
 import { MASCHINEN_LABEL, MASCHINEN_LABEL_EN } from '../utils/berechnung';
 import { useSprache } from '../context/SprachContext';
+import machinesGen from '../data/generated/machines.json' with { type: 'json' };
+
+// Schluessel sind entweder abstrakte Maschinentypen (Haupttabelle) oder
+// konkrete Extraktor-IDs (Abbaumaschinen). Slots und Namen kommen fuer
+// Extraktoren direkt aus den generierten Daten.
+function slotsVon(key) {
+  return MODUL_SLOTS[key] ?? machinesGen.machines[key]?.module_slots ?? 0;
+}
+
+function labelVon(key, sprache, maschinenLabels) {
+  const gen = machinesGen.machines[key];
+  return maschinenLabels[key]
+    ?? (sprache === 'de' ? gen?.name?.de : gen?.name?.en)
+    ?? key;
+}
+
+// Welche Effekte ein Modul tatsaechlich mitbringt — daran entscheidet sich,
+// ob die Maschine es laut allowed_effects tragen darf. Keine eigene Liste.
+function benoetigteEffekte(modul) {
+  const noetig = [];
+  if (modul.speedBonus)     noetig.push('speed');
+  if (modul.produktivitaet) noetig.push('productivity');
+  if (modul.energyBonus)    noetig.push('consumption');
+  if (modul.pollutionBonus) noetig.push('pollution');
+  if (modul.qualityBonus)   noetig.push('quality');
+  return noetig;
+}
+
+function erlaubteModule(key) {
+  const erlaubt = machinesGen.machines[key]?.allowed_effects;
+  // Abstrakte Typen ohne Prototyp-Eintrag: unveraendert alle Module anbieten.
+  if (!erlaubt) return MODULE_TYPEN;
+  return MODULE_TYPEN.filter(m =>
+    m.id === 'keins' || benoetigteEffekte(m).every(e => erlaubt.includes(e)),
+  );
+}
 
 const T = {
   de: {
@@ -33,7 +69,7 @@ export default function ModulAuswahl({ aktiveMaschinen }) {
 
   if (!aktiveMaschinen || aktiveMaschinen.size === 0) return null;
 
-  const maschinen = [...aktiveMaschinen].filter(m => (MODUL_SLOTS[m] ?? 0) > 0);
+  const maschinen = [...aktiveMaschinen].filter(m => slotsVon(m) > 0);
   if (maschinen.length === 0) return null;
 
   return (
@@ -43,14 +79,15 @@ export default function ModulAuswahl({ aktiveMaschinen }) {
       </h3>
       <div className="grid gap-2">
         {maschinen.map(maschinenType => {
-          const maxSlots  = MODUL_SLOTS[maschinenType] ?? 0;
+          const maxSlots  = slotsVon(maschinenType);
           const config    = modulConfig[maschinenType] ?? { modulId: 'keins', anzahl: 0 };
           const modulName = sprache === 'de' ? 'name' : 'nameEn';
+          const module    = erlaubteModule(maschinenType);
 
           return (
             <div key={maschinenType} className="flex flex-wrap items-center gap-3">
               <span className="text-gray-300 text-sm w-44 shrink-0">
-                {maschinenLabels[maschinenType] ?? maschinenType}
+                {labelVon(maschinenType, sprache, maschinenLabels)}
               </span>
 
               <select
@@ -58,7 +95,7 @@ export default function ModulAuswahl({ aktiveMaschinen }) {
                 onChange={e => setMaschinenModul(maschinenType, e.target.value, config.anzahl || 0)}
                 className="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-amber-400"
               >
-                {MODULE_TYPEN.map(m => (
+                {module.map(m => (
                   <option key={m.id} value={m.id}>{m[modulName]}</option>
                 ))}
               </select>

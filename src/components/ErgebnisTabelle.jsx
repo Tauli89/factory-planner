@@ -142,6 +142,7 @@ const T = {
     gesamtPollution:        'Gesamt-Verschmutzung',
     minerMaschine:          'Abbau',
     minerTooltip:           'Abbaumaschinen für diesen Rohstoff — inkl. Bergbau-Produktivität aus dem Techtree',
+    minerModulHinweis:      (s, p, e) => `Module aktiv: Geschwindigkeit ${s} %, Produktivität ${p} %, Energie ${e} %. Konfiguration unter "Module" über der Tabelle.`,
     ergiebigkeitTooltip:    'Ergiebigkeit des Vorkommens in Prozent. Feldabhängig, deshalb Vorgabe 100 %.',
     minerFluidHinweis:      (fluid, menge, zeit) =>
       `Benötigt zusätzlich ${fluid} als Abbau-Input (Dump: ${menge} pro Abbauvorgang, mining_time ${zeit} s). Nicht in der Produktionskette oben enthalten.`,
@@ -205,6 +206,7 @@ const T = {
     gesamtPollution:        'Total Pollution',
     minerMaschine:          'Mining',
     minerTooltip:           'Mining machines for this resource — includes mining productivity from the tech tree',
+    minerModulHinweis:      (s, p, e) => `Modules active: speed ${s} %, productivity ${p} %, energy ${e} %. Configure under "Modules" above the table.`,
     ergiebigkeitTooltip:    'Yield of the deposit in percent. Field-dependent, hence the 100 % default.',
     minerFluidHinweis:      (fluid, menge, zeit) =>
       `Also requires ${fluid} as a mining input (dump: ${menge} per mining operation, mining_time ${zeit} s). Not included in the production chain above.`,
@@ -823,6 +825,16 @@ function Abschnitt({
                       <td className="px-4 py-2 text-right font-bold tabular-nums text-gray-200">
                         {e.miner ? (
                           <span className="inline-flex items-center justify-end gap-1">
+                            {e.miner.modulBonus && (
+                              <span
+                                title={tx.minerModulHinweis(
+                                  ((e.miner.modulBonus.speedBonus ?? 0) * 100).toFixed(0),
+                                  ((e.miner.modulBonus.produktivitaet ?? 0) * 100).toFixed(0),
+                                  ((e.miner.modulBonus.energyBonus ?? 0) * 100).toFixed(0),
+                                )}
+                                className="text-xs bg-green-900/40 text-green-400 border border-green-700/40 rounded px-1 font-bold cursor-help"
+                              >M</span>
+                            )}
                             {fmtNum(e.miner.anzahl, 0, sprache)}
                             {e.miner.benoetigtesFluid && (
                               <span
