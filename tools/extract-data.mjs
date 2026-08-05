@@ -136,8 +136,43 @@ function parseKjPerK(str) {
   return val * ({ k: 1, m: 1000 }[unit] ?? 0.001); // → in kJ/K
 }
 
+// Energiemenge (fuel_value) → MJ. Der Dump schreibt "4MJ", "250kJ", "1.21GJ".
+// MJ ist die Einheit, in der Factorio den Brennwert auch im Tooltip zeigt.
+function parseEnergyMj(str) {
+  const m = String(str ?? '').match(/([\d.]+)\s*(k|K|m|M|g|G|t|T)?J/);
+  if (!m) return 0;
+  const val  = parseFloat(m[1]);
+  const unit = (m[2] || '').toLowerCase();
+  return val * ({ k: 0.001, m: 1, g: 1000, t: 1e6 }[unit] ?? 1e-6);
+}
+
+// Verschmutzung hängt in 2.1 IMMER an der Energiequelle, nie an der Entität —
+// für alle 20 Maschinen-Prototypen (elektrisch, burner, void) gegen den Dump
+// geprüft. Bei Verbrennern ist damit derselbe Pfad gültig wie bei Elektro-
+// Maschinen; ein zusätzlicher Entitäts-Fallback wäre toter Code.
 function emissionsOf(proto) {
   return proto.energy_source?.emissions_per_minute ?? {};
+}
+
+// Energiequelle einer Maschine, auf die für die App relevanten Felder reduziert.
+//
+//   type          electric | burner | heat | fluid | void | …
+//   fuel_categories / effectivity  nur bei burner — sie bestimmen, WELCHE Items
+//                 als Brennstoff zulässig sind und wie viel des Brennwerts
+//                 tatsächlich ankommt.
+//
+// Ohne dieses Feld liest die App `energy_usage` blind als Strombedarf und zählt
+// Verbrenner (Steinofen, Stahlofen, Befeuerter Erzförderer, Biokammer) fälsch-
+// licherweise in die Stromtabelle.
+function energySourceOf(proto) {
+  const es = proto.energy_source ?? {};
+  const out = { type: es.type ?? 'electric' };
+  if (es.type === 'burner') {
+    out.fuel_categories = es.fuel_categories ?? [];
+    // Prototyp-Default ist 1; ein fehlendes Feld heißt "voller Brennwert".
+    out.effectivity     = es.effectivity ?? 1;
+  }
+  return out;
 }
 
 // Für Filter der Rezepte: Junk-IDs (recycling / barrel-Pärchen / parameter / unknown)
@@ -198,6 +233,18 @@ const MACHINE_PROTO_TYPES = ['assembling-machine', 'furnace', 'mining-drill', 'r
 // gelben Band) und Generatoren (steam-engine 900 kW, steam-turbine 5820 kW).
 const TICKS_PER_SECOND = 60;
 
+// Brennstoff-Felder eines Item-/Fluid-Prototyps. Nur gesetzt, wenn der Prototyp
+// überhaupt einen Brennwert hat — so bleibt `fuel_value_mj != null` das Kriterium
+// "dieses Item ist ein Brennstoff", ohne dass die App eine eigene Liste führt.
+// fuel_category-Default des Prototyps ist "chemical" (Factorio-Konvention).
+function fuelFieldsOf(proto) {
+  if (proto.fuel_value == null) return {};
+  return {
+    fuel_value_mj: parseEnergyMj(proto.fuel_value),
+    fuel_category: proto.fuel_category ?? 'chemical',
+  };
+}
+
 function buildItems(dump, deLoc, enLoc) {
   const out = {};
   for (const type of ITEM_TYPES) {
@@ -210,6 +257,7 @@ function buildItems(dump, deLoc, enLoc) {
         name:       namePair(proto, 'item', deLoc, enLoc, id),
         subgroup:   proto.subgroup ?? 'other',
         stack_size: proto.stack_size ?? 1,
+        ...fuelFieldsOf(proto),
         icon:       iconPath('items', id),
       };
     }
@@ -225,6 +273,7 @@ function buildItems(dump, deLoc, enLoc) {
       default_temperature: proto.default_temperature ?? 15,
       max_temperature:     proto.max_temperature ?? null,
       heat_capacity_kj_per_k: parseKjPerK(proto.heat_capacity),
+      ...fuelFieldsOf(proto),
       icon:       iconPath('fluids', id),
     };
   }
@@ -312,6 +361,9 @@ function buildMachines(dump, deLoc, enLoc) {
         crafting_speed:      proto.crafting_speed ?? proto.mining_speed ?? 1,
         energy_usage_kw:     parseEnergyKw(proto.energy_usage),
         drain_kw:            parseEnergyKw(proto.energy_source?.drain ?? '0kW'),
+        // Ohne energy_source ist energy_usage_kw NICHT als Strombedarf lesbar:
+        // bei type "burner" ist es Brennstoffleistung, bei "void" gar nichts.
+        energy_source:       energySourceOf(proto),
         module_slots:        proto.module_slots ?? 0,
         emissions_per_minute: emis,
         crafting_categories: proto.crafting_categories ?? [],

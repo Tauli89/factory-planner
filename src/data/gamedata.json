@@ -2,7 +2,7 @@
   "_meta": {
     "compatShim": "gamedata.json wird aus src/data/generated/* zusammengesetzt (Kompat für Icon.jsx). Nicht von Hand editieren.",
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-05T13:42:27.696Z",
+    "generatedAt": "2026-08-05T19:50:36.018Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {
@@ -440,6 +440,8 @@
       "subgroup": "agriculture"
     },
     "bioflux": {
+      "fuel_category": "food",
+      "fuel_value_mj": 6,
       "icon": "/images/icons/items/bioflux.png",
       "id": "bioflux",
       "kind": "item",
@@ -464,6 +466,8 @@
       "subgroup": "production-machine"
     },
     "biter-egg": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 6,
       "icon": "/images/icons/items/biter-egg.png",
       "id": "biter-egg",
       "kind": "item",
@@ -644,6 +648,8 @@
       "subgroup": "transport"
     },
     "carbon": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 2,
       "icon": "/images/icons/items/carbon.png",
       "id": "carbon",
       "kind": "item",
@@ -776,6 +782,8 @@
       "subgroup": "capsule"
     },
     "coal": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 4,
       "icon": "/images/icons/items/coal.png",
       "id": "coal",
       "kind": "item",
@@ -1642,6 +1650,8 @@
       "subgroup": "fluid"
     },
     "fusion-power-cell": {
+      "fuel_category": "fusion",
+      "fuel_value_mj": 40000,
       "icon": "/images/icons/items/fusion-power-cell.png",
       "id": "fusion-power-cell",
       "kind": "item",
@@ -2018,6 +2028,8 @@
       "subgroup": "other"
     },
     "jelly": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 1,
       "icon": "/images/icons/items/jelly.png",
       "id": "jelly",
       "kind": "item",
@@ -2030,6 +2042,8 @@
       "subgroup": "agriculture-products"
     },
     "jellynut": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 10,
       "icon": "/images/icons/items/jellynut.png",
       "id": "jellynut",
       "kind": "item",
@@ -2042,6 +2056,8 @@
       "subgroup": "agriculture-processes"
     },
     "jellynut-seed": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 4,
       "icon": "/images/icons/items/jellynut-seed.png",
       "id": "jellynut-seed",
       "kind": "item",
@@ -2486,6 +2502,8 @@
       "subgroup": "other"
     },
     "nuclear-fuel": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 1210,
       "icon": "/images/icons/items/nuclear-fuel.png",
       "id": "nuclear-fuel",
       "kind": "item",
@@ -2510,6 +2528,8 @@
       "subgroup": "energy"
     },
     "nutrients": {
+      "fuel_category": "nutrients",
+      "fuel_value_mj": 2,
       "icon": "/images/icons/items/nutrients.png",
       "id": "nutrients",
       "kind": "item",
@@ -2618,6 +2638,8 @@
       "subgroup": "logistic-network"
     },
     "pentapod-egg": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 5,
       "icon": "/images/icons/items/pentapod-egg.png",
       "id": "pentapod-egg",
       "kind": "item",
@@ -3136,6 +3158,8 @@
       "subgroup": "ammo"
     },
     "rocket-fuel": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 100,
       "icon": "/images/icons/items/rocket-fuel.png",
       "id": "rocket-fuel",
       "kind": "item",
@@ -3352,6 +3376,8 @@
       "subgroup": "equipment"
     },
     "solid-fuel": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 12,
       "icon": "/images/icons/items/solid-fuel.png",
       "id": "solid-fuel",
       "kind": "item",
@@ -3496,6 +3522,8 @@
       "subgroup": "belt"
     },
     "spoilage": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 0.25,
       "icon": "/images/icons/items/spoilage.png",
       "id": "spoilage",
       "kind": "item",
@@ -3849,6 +3877,8 @@
     },
     "thruster-fuel": {
       "default_temperature": 25,
+      "fuel_category": "chemical",
+      "fuel_value_mj": 0.05,
       "heat_capacity_kj_per_k": 0,
       "icon": "/images/icons/fluids/thruster-fuel.png",
       "id": "thruster-fuel",
@@ -3863,6 +3893,8 @@
     },
     "thruster-oxidizer": {
       "default_temperature": 25,
+      "fuel_category": "chemical",
+      "fuel_value_mj": 0.05,
       "heat_capacity_kj_per_k": 0,
       "icon": "/images/icons/fluids/thruster-oxidizer.png",
       "id": "thruster-oxidizer",
@@ -3924,6 +3956,8 @@
       "subgroup": "belt"
     },
     "tree-seed": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 0.1,
       "icon": "/images/icons/items/tree-seed.png",
       "id": "tree-seed",
       "kind": "item",
@@ -4080,6 +4114,8 @@
       "subgroup": "ammo"
     },
     "uranium-fuel-cell": {
+      "fuel_category": "nuclear",
+      "fuel_value_mj": 8000,
       "icon": "/images/icons/items/uranium-fuel-cell.png",
       "id": "uranium-fuel-cell",
       "kind": "item",
@@ -4166,6 +4202,8 @@
       "subgroup": "barrel"
     },
     "wood": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 2,
       "icon": "/images/icons/items/wood.png",
       "id": "wood",
       "kind": "item",
@@ -4190,6 +4228,8 @@
       "subgroup": "storage"
     },
     "yumako": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 2,
       "icon": "/images/icons/items/yumako.png",
       "id": "yumako",
       "kind": "item",
@@ -4202,6 +4242,8 @@
       "subgroup": "agriculture-processes"
     },
     "yumako-mash": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 1,
       "icon": "/images/icons/items/yumako-mash.png",
       "id": "yumako-mash",
       "kind": "item",
@@ -4214,6 +4256,8 @@
       "subgroup": "agriculture-products"
     },
     "yumako-seed": {
+      "fuel_category": "chemical",
+      "fuel_value_mj": 4,
       "icon": "/images/icons/items/yumako-seed.png",
       "id": "yumako-seed",
       "kind": "item",
@@ -4241,6 +4285,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 4
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 75,
       "icon": "/images/icons/machines/assembling-machine-1.png",
@@ -4271,6 +4318,9 @@
       "emissions_per_minute": {
         "pollution": 3
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 150,
       "icon": "/images/icons/machines/assembling-machine-2.png",
       "id": "assembling-machine-2",
@@ -4300,6 +4350,9 @@
       "emissions_per_minute": {
         "pollution": 2
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 375,
       "icon": "/images/icons/machines/assembling-machine-3.png",
       "id": "assembling-machine-3",
@@ -4324,6 +4377,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 40
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 300,
       "icon": "/images/icons/machines/big-mining-drill.png",
@@ -4355,6 +4411,13 @@
       "emissions_per_minute": {
         "pollution": -1
       },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "nutrients"
+        ],
+        "type": "burner"
+      },
       "energy_usage_kw": 500,
       "icon": "/images/icons/machines/biochamber.png",
       "id": "biochamber",
@@ -4373,6 +4436,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 12
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 150,
       "icon": "/images/icons/machines/burner-mining-drill.png",
@@ -4396,6 +4466,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": -1
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "food"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 100,
       "icon": "/images/icons/machines/captive-biter-spawner.png",
@@ -4424,6 +4501,9 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 350,
       "icon": "/images/icons/machines/centrifuge.png",
       "id": "centrifuge",
@@ -4450,6 +4530,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 4
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 210,
       "icon": "/images/icons/machines/chemical-plant.png",
@@ -4478,6 +4561,9 @@
       "emissions_per_minute": {
         "pollution": 1
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 540,
       "icon": "/images/icons/machines/crusher.png",
       "id": "crusher",
@@ -4504,6 +4590,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 6
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 1500,
       "icon": "/images/icons/machines/cryogenic-plant.png",
@@ -4532,6 +4621,9 @@
       "emissions_per_minute": {
         "pollution": 1
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 180,
       "icon": "/images/icons/machines/electric-furnace.png",
       "id": "electric-furnace",
@@ -4556,6 +4648,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 10
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/electric-mining-drill.png",
@@ -4586,6 +4681,9 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 2000,
       "icon": "/images/icons/machines/electromagnetic-plant.png",
       "id": "electromagnetic-plant",
@@ -4613,6 +4711,9 @@
       "emissions_per_minute": {
         "pollution": 6
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 2500,
       "icon": "/images/icons/machines/foundry.png",
       "id": "foundry",
@@ -4636,6 +4737,9 @@
       "crafting_speed": 1,
       "drain_kw": 0,
       "emissions_per_minute": {},
+      "energy_source": {
+        "type": "void"
+      },
       "energy_usage_kw": 60,
       "icon": "/images/icons/machines/offshore-pump.png",
       "id": "offshore-pump",
@@ -4663,6 +4767,9 @@
       "emissions_per_minute": {
         "pollution": 6
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 420,
       "icon": "/images/icons/machines/oil-refinery.png",
       "id": "oil-refinery",
@@ -4686,6 +4793,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 10
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/pumpjack.png",
@@ -4715,6 +4825,9 @@
       "emissions_per_minute": {
         "pollution": 2
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 180,
       "icon": "/images/icons/machines/recycler.png",
       "id": "recycler",
@@ -4739,6 +4852,9 @@
       "crafting_speed": 1,
       "drain_kw": 0,
       "emissions_per_minute": {},
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 250,
       "icon": "/images/icons/machines/rocket-silo.png",
       "id": "rocket-silo",
@@ -4764,6 +4880,13 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
+      },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/steel-furnace.png",
       "id": "steel-furnace",
@@ -4788,6 +4911,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 2
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/stone-furnace.png",

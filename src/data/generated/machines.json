@@ -1,7 +1,7 @@
 {
   "_meta": {
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-05T13:42:27.696Z",
+    "generatedAt": "2026-08-05T19:50:36.018Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {
@@ -30,6 +30,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 4
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 75,
       "icon": "/images/icons/machines/assembling-machine-1.png",
@@ -60,6 +63,9 @@
       "emissions_per_minute": {
         "pollution": 3
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 150,
       "icon": "/images/icons/machines/assembling-machine-2.png",
       "id": "assembling-machine-2",
@@ -89,6 +95,9 @@
       "emissions_per_minute": {
         "pollution": 2
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 375,
       "icon": "/images/icons/machines/assembling-machine-3.png",
       "id": "assembling-machine-3",
@@ -113,6 +122,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 40
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 300,
       "icon": "/images/icons/machines/big-mining-drill.png",
@@ -144,6 +156,13 @@
       "emissions_per_minute": {
         "pollution": -1
       },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "nutrients"
+        ],
+        "type": "burner"
+      },
       "energy_usage_kw": 500,
       "icon": "/images/icons/machines/biochamber.png",
       "id": "biochamber",
@@ -162,6 +181,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 12
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 150,
       "icon": "/images/icons/machines/burner-mining-drill.png",
@@ -185,6 +211,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": -1
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "food"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 100,
       "icon": "/images/icons/machines/captive-biter-spawner.png",
@@ -213,6 +246,9 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 350,
       "icon": "/images/icons/machines/centrifuge.png",
       "id": "centrifuge",
@@ -239,6 +275,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 4
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 210,
       "icon": "/images/icons/machines/chemical-plant.png",
@@ -267,6 +306,9 @@
       "emissions_per_minute": {
         "pollution": 1
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 540,
       "icon": "/images/icons/machines/crusher.png",
       "id": "crusher",
@@ -293,6 +335,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 6
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 1500,
       "icon": "/images/icons/machines/cryogenic-plant.png",
@@ -321,6 +366,9 @@
       "emissions_per_minute": {
         "pollution": 1
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 180,
       "icon": "/images/icons/machines/electric-furnace.png",
       "id": "electric-furnace",
@@ -345,6 +393,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 10
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/electric-mining-drill.png",
@@ -375,6 +426,9 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 2000,
       "icon": "/images/icons/machines/electromagnetic-plant.png",
       "id": "electromagnetic-plant",
@@ -402,6 +456,9 @@
       "emissions_per_minute": {
         "pollution": 6
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 2500,
       "icon": "/images/icons/machines/foundry.png",
       "id": "foundry",
@@ -425,6 +482,9 @@
       "crafting_speed": 1,
       "drain_kw": 0,
       "emissions_per_minute": {},
+      "energy_source": {
+        "type": "void"
+      },
       "energy_usage_kw": 60,
       "icon": "/images/icons/machines/offshore-pump.png",
       "id": "offshore-pump",
@@ -452,6 +512,9 @@
       "emissions_per_minute": {
         "pollution": 6
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 420,
       "icon": "/images/icons/machines/oil-refinery.png",
       "id": "oil-refinery",
@@ -475,6 +538,9 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 10
+      },
+      "energy_source": {
+        "type": "electric"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/pumpjack.png",
@@ -504,6 +570,9 @@
       "emissions_per_minute": {
         "pollution": 2
       },
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 180,
       "icon": "/images/icons/machines/recycler.png",
       "id": "recycler",
@@ -528,6 +597,9 @@
       "crafting_speed": 1,
       "drain_kw": 0,
       "emissions_per_minute": {},
+      "energy_source": {
+        "type": "electric"
+      },
       "energy_usage_kw": 250,
       "icon": "/images/icons/machines/rocket-silo.png",
       "id": "rocket-silo",
@@ -553,6 +625,13 @@
       "emissions_per_minute": {
         "pollution": 4
       },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
+      },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/steel-furnace.png",
       "id": "steel-furnace",
@@ -577,6 +656,13 @@
       "drain_kw": 0,
       "emissions_per_minute": {
         "pollution": 2
+      },
+      "energy_source": {
+        "effectivity": 1,
+        "fuel_categories": [
+          "chemical"
+        ],
+        "type": "burner"
       },
       "energy_usage_kw": 90,
       "icon": "/images/icons/machines/stone-furnace.png",
