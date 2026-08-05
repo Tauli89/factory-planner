@@ -96,12 +96,19 @@ mit auf, es ist also nicht optional.
 | 11 | Abbaumaschinen je Rohstoff, Kategorie-Regeln, Ergiebigkeit | Miner-Rechnung inkl. Bergbau-Produktivität |
 | 12 | Frei- und Techtree-Modus im selben Lauf | Techtree-Einflüsse, die in den Frei-Modus zurückwandern |
 | 13 | Module in Abbaumaschinen, Energie-/Verschmutzungsfaktoren | Modul-Effekte und die −80 %-Kappe |
+| 14 | Verbrenner: Strom-Weiche, Brennstoff-Formel, Fixpunkt | Verbrenner in der Stromtabelle, fehlender Brennstoffbedarf |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 14 kam mit der Verbrenner-Session. Sie prüft denselben Plan
+zweimal — mit Elektro-Ofen (Regressionsschutz: unverändert 1200 kW) und
+mit Steinofen (9 Öfen, 0 kW Strom, 12,15 Kohle/min, 18 Verschmutzung/min)
+— plus den Befeuerten Erzförderer als Abbaumaschine und den Fixpunkt für
+einen Verbrenner, der seinen eigenen Brennstoff fördert.
 
 ## Weiterführend
 

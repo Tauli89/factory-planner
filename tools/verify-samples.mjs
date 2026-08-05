@@ -24,8 +24,14 @@ import {
   zaehleTechStats, migriereLevelAltlasten, berechneBoni,
 } from '../src/data/research.js';
 import { ALIAS_MAP } from '../src/data/curated/aliases.js';
-import { berechneMiner, getExtraktorenFuer } from '../src/utils/minerBerechnung.js';
+import {
+  berechneMiner, getExtraktorenFuer, fasseMinerZusammen, berechneMinerMitBrennstoff,
+} from '../src/utils/minerBerechnung.js';
 import { energieFaktor, verschmutzungsFaktor } from '../src/utils/modulEffekte.js';
+import {
+  istVerbrenner, getBrennstoffeFuer, getStandardBrennstoff,
+  brennstoffRateProSekunde, brennstoffBedarfProSekunde,
+} from '../src/utils/brennstoff.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -87,9 +93,14 @@ function qualityP(q, tier) {
 function findRecipe(id) { return gd.recipes[id]; }
 function abstractFor(recipe) { return RECIPE_CAT_TO_ABSTRACT[recipe.category] ?? 'assembler'; }
 
-// BFS über Rezeptkette; miningBonus + prodModulBonus optional
+// BFS über Rezeptkette; miningBonus + prodModulBonus optional.
+// maschinenWahl überschreibt je abstraktem Typ die konkrete Factorio-Maschine
+// (z. B. { schmelzofen: 'stone-furnace' }) — Geschwindigkeit, kW und
+// Energiequelle kommen dann aus deren Prototyp. Ohne Angabe gilt
+// ABSTRACT_STANDARD_ID wie bisher.
 function berechne(rootId, rootRatePerSec, opts = {}) {
-  const { miningBonus = 0, prodModulBonusPerMachine = {} } = opts;
+  const { miningBonus = 0, prodModulBonusPerMachine = {}, maschinenWahl = {} } = opts;
+  const maschineFuer = (abs) => maschinenWahl[abs] ?? ABSTRACT_STANDARD_ID[abs];
   // per-item consumption rate in items/sec
   const consumption = {};
   let pending = { [rootId]: rootRatePerSec };
@@ -117,15 +128,40 @@ function berechne(rootId, rootRatePerSec, opts = {}) {
     const r = findRecipe(id);
     if (!r || r.energy_required === 0) continue;
     const abs = abstractFor(r);
-    let speed = SPEED_MACHINE[abs] ?? 1;
+    const maschinenId = maschineFuer(abs);
+    const proto = machinesGen.machines[maschinenId];
+    let speed = proto?.crafting_speed ?? SPEED_MACHINE[abs] ?? 1;
     const prod = prodModulBonusPerMachine[abs] ?? 0;
     const ergibt = r.results?.[0]?.amount ?? 1;
     let basisRate = (ergibt * (1 + prod) / r.energy_required) * speed;
     if (abs === 'bergbau' && miningBonus > 0) basisRate *= (1 + miningBonus);
     const machines = Math.ceil(ratePerSec / basisRate);
-    rows.push({ id, abs, ratePerSec, basisRatePerMachine: basisRate, machines, kw: KW[abs] * machines });
+    const kwPro = proto?.energy_usage_kw ?? KW[abs] ?? 0;
+    rows.push({
+      id, abs, maschinenId, ratePerSec, basisRatePerMachine: basisRate, machines,
+      kw: kwPro * machines, kwProMaschine: kwPro,
+      pollutionProMin: (proto?.emissions_per_minute?.pollution ?? 0) * machines,
+    });
   }
   return { consumption, rows };
+}
+
+// Strom/Brennstoff-Weiche wie in berechneStromverbrauch: entscheidend ist
+// energy_source.type der konkreten Maschine, geprüft mit derselben Funktion,
+// die auch die App benutzt (istVerbrenner aus utils/brennstoff.js).
+function teileStromUndBrennstoff(rows) {
+  let stromKW = 0;
+  const brennstoffTypen = {};
+  for (const row of rows) {
+    if (!istVerbrenner(row.maschinenId)) { stromKW += row.kw; continue; }
+    const eintrag = brennstoffTypen[row.maschinenId] ??= {
+      anzahl: 0, leistungKW: 0,
+      effectivity: machinesGen.machines[row.maschinenId]?.energy_source?.effectivity ?? 1,
+    };
+    eintrag.anzahl     += row.machines;
+    eintrag.leistungKW += row.kw;
+  }
+  return { stromKW, brennstoffTypen };
 }
 
 function line() { console.log('─'.repeat(78)); }
@@ -747,10 +783,162 @@ if (!verschmOk) failures.push('verschmutzungsFaktor falsch');
 
 line();
 
+// ══════════════ Stichprobe 14: Verbrenner ziehen Brennstoff, keinen Strom ═════
+line();
+console.log('STICHPROBE 14 — Verbrenner-Maschinen. Prueft die Weiche ueber');
+console.log('  energy_source.type (istVerbrenner) und die Brennstoff-Formel aus');
+console.log('  utils/brennstoff.js — denselben Rechenweg, den Stromtabelle und');
+console.log('  Rohstoffzeilen benutzen.');
+console.log('');
+console.log('    Items/s je Maschine = energy_usage_kw / (fuel_value_mj x 1000 x effectivity)');
+line();
+
+const KOHLE = getStandardBrennstoff('stone-furnace');
+const kohleOk = KOHLE?.id === 'coal' && KOHLE.fuel_value_mj === 4;
+console.log(`  Vorauswahl Steinofen: ${KOHLE?.id} (${KOHLE?.fuel_value_mj} MJ)   ${kohleOk ? '✓' : '✗ FAIL'}`);
+if (!kohleOk) failures.push(`Standard-Brennstoff Steinofen ist ${KOHLE?.id}, erwartet coal mit 4 MJ`);
+
+// Auswahl kommt ausschliesslich aus den Daten: fuel_category muss passen.
+const kategorienOk = getBrennstoffeFuer('stone-furnace').every(b => b.fuel_category === 'chemical')
+  && getBrennstoffeFuer('biochamber').every(b => b.fuel_category === 'nutrients')
+  && getBrennstoffeFuer('electric-furnace').length === 0;
+console.log(`  Brennstoffliste folgt fuel_categories (Ofen chemical, Biokammer nutrients,`);
+console.log(`  Elektro-Ofen leer)   ${kategorienOk ? '✓' : '✗ FAIL'}`);
+if (!kategorienOk) failures.push('getBrennstoffeFuer respektiert fuel_categories nicht');
+
+// ── (a) Elektro-Schmelze: Regressionsschutz ──────────────────────────────────
+const s14a = berechne('electronic-circuit', 60 / 60, {});
+const a14   = teileStromUndBrennstoff(s14a.rows);
+const s14aOefen = s14a.rows.filter(r => r.abs === 'schmelzofen').reduce((s, r) => s + r.machines, 0);
+// Erwartung wie Stichprobe 1: 2 Assembler a 150 kW + 5 Elektro-Oefen a 180 kW.
+const a14Soll = 2 * 150 + 5 * 180;
+const a14Ok = a14.stromKW === a14Soll
+  && Object.keys(a14.brennstoffTypen).length === 0
+  && s14aOefen === 5;
+console.log(`\n  (a) Elektro-Schmelze  ${s14aOefen} Oefen, Strom ${a14.stromKW} kW (erwartet ${a14Soll}), ` +
+            `Brennstoff-Typen ${Object.keys(a14.brennstoffTypen).length} (erwartet 0)   ${a14Ok ? '✓' : '✗ FAIL'}`);
+console.log('      Regressionsschutz: identisch zu Stichprobe 1 (1200 kW Assembler+Oefen).');
+if (!a14Ok) failures.push(`Elektro-Schmelze: ${a14.stromKW} kW statt ${a14Soll}, Verbrenner ${Object.keys(a14.brennstoffTypen).length}`);
+
+// ── (b) Derselbe Plan mit Steinofen ──────────────────────────────────────────
+const s14b = berechne('electronic-circuit', 60 / 60, { maschinenWahl: { schmelzofen: 'stone-furnace' } });
+const b14  = teileStromUndBrennstoff(s14b.rows);
+const b14Bedarf = brennstoffBedarfProSekunde(b14.brennstoffTypen, {});
+const s14bOefen = b14.brennstoffTypen['stone-furnace']?.anzahl ?? 0;
+
+// Longhand-Erwartung, unabhaengig vom Util gerechnet:
+//   Steinofen speed 1, iron-plate/copper-plate energy_required 3.2 s
+//   -> 1/3.2 = 0.3125 Platten/s je Ofen
+//   Eisen  60/min = 1.0/s   -> ceil(1.0 / 0.3125) = ceil(3.2) = 4 Oefen
+//   Kupfer 90/min = 1.5/s   -> ceil(1.5 / 0.3125) = ceil(4.8) = 5 Oefen
+const b14OefenSoll = Math.ceil(1.0 / (1 / 3.2)) + Math.ceil(1.5 / (1 / 3.2));
+//   9 Oefen x 90 kW = 810 kW Brennstoffleistung
+//   810 / (4 MJ x 1000 x 1) = 0.2025 Kohle/s = 12.15 Kohle/min
+const b14KohleSoll = (b14OefenSoll * 90) / (4 * 1000 * 1);
+const b14PollSoll  = b14OefenSoll * 2;   // stone-furnace emissions_per_minute 2
+const b14Poll = s14b.rows.filter(r => r.maschinenId === 'stone-furnace').reduce((s, r) => s + r.pollutionProMin, 0);
+
+const b14Ok = s14bOefen === b14OefenSoll
+  && Math.abs((b14Bedarf.coal ?? 0) - b14KohleSoll) < 1e-9
+  && b14.stromKW === 2 * 150
+  && Math.abs(b14Poll - b14PollSoll) < 1e-9;
+console.log(`\n  (b) Steinofen         ${s14bOefen} Oefen (erwartet ${b14OefenSoll}), ` +
+            `Strom ${b14.stromKW} kW (erwartet ${2 * 150}, nur Assembler)`);
+console.log(`      Kohle ${fmt((b14Bedarf.coal ?? 0) * 60, 3)}/min (erwartet ${fmt(b14KohleSoll * 60, 3)}), ` +
+            `Verschmutzung ${fmt(b14Poll, 1)}/min (erwartet ${b14PollSoll})   ${b14Ok ? '✓' : '✗ FAIL'}`);
+console.log('      Die 810 kW der Oefen verschwinden nicht — sie werden zu Kohle.');
+if (!b14Ok) {
+  failures.push(`Steinofen-Plan: ${s14bOefen} Oefen (soll ${b14OefenSoll}), ` +
+    `Kohle ${b14Bedarf.coal} (soll ${b14KohleSoll}), Strom ${b14.stromKW} (soll ${2 * 150}), ` +
+    `Verschmutzung ${b14Poll} (soll ${b14PollSoll})`);
+}
+
+// Kohle wird wie jeder andere Rohstoff abgebaut: der Bedarf aus (b) landet in
+// der Miner-Rechnung und bringt Strom fuer den Elektrischen Erzfoerderer zurueck.
+const b14Miner = berechneMinerMitBrennstoff(
+  Object.entries(s14b.consumption)
+    .filter(([id]) => !findRecipe(id) || findRecipe(id).energy_required === 0)
+    .map(([id, rateProSek]) => ({ id, rateProSek })),
+  b14Bedarf,
+  {},
+);
+const b14KohleMiner = b14Miner.minerZeilen.coal;
+const b14KohleMinerSoll = Math.ceil(b14KohleSoll / 0.5);  // electric-mining-drill 0.5 Erz/s
+const b14MinerOk = !!b14KohleMiner
+  && b14KohleMiner.anzahl === b14KohleMinerSoll
+  && b14KohleMiner.extraktor.id === 'electric-mining-drill'
+  && b14Miner.konvergiert;
+console.log(`      Kohle-Abbau: ${b14KohleMiner?.anzahl} x ${b14KohleMiner?.extraktor.id} ` +
+            `(erwartet ${b14KohleMinerSoll})   ${b14MinerOk ? '✓' : '✗ FAIL'}`);
+if (!b14MinerOk) failures.push(`Kohlebedarf erreicht die Miner-Rechnung nicht: ${b14KohleMiner?.anzahl} statt ${b14KohleMinerSoll}`);
+
+// ── (c) Befeuerter Erzfoerderer als Abbau-Maschine ───────────────────────────
+// Eisenerz-Rate aus (a): 60/min = 1.0/s.
+const c14Rate  = s14a.consumption['iron-ore'] ?? 0;
+const c14Zeile = berechneMiner('iron-ore', c14Rate, { extraktorId: 'burner-mining-drill' });
+const c14Summe = fasseMinerZusammen({ 'iron-ore': c14Zeile });
+const c14Bedarf = brennstoffBedarfProSekunde(c14Summe.brennstoffTypen, {});
+
+//   burner-mining-drill: mining_speed 0.25 / mining_time 1 = 0.25 Erz/s
+//   1.0 / 0.25 = 4 Foerderer
+//   4 x 150 kW / (4 MJ x 1000) = 0.15 Kohle/s = 9 Kohle/min
+//   Verschmutzung 4 x 12 = 48/min — sie entfaellt NICHT mit dem Strom
+const c14AnzahlSoll = Math.ceil(c14Rate / 0.25);
+const c14KohleSoll  = (c14AnzahlSoll * 150) / (4 * 1000);
+const c14PollSoll   = c14AnzahlSoll * 12;
+const c14Ok = c14Zeile.anzahl === c14AnzahlSoll
+  && Object.keys(c14Summe.perTyp).length === 0
+  && c14Summe.gesamtKW === 0
+  && Math.abs((c14Bedarf.coal ?? 0) - c14KohleSoll) < 1e-9
+  && Math.abs(c14Summe.gesamtPollutionProMin - c14PollSoll) < 1e-9;
+console.log(`\n  (c) Befeuerter Erzfoerderer  ${c14Zeile.anzahl} Stueck (erwartet ${c14AnzahlSoll}), ` +
+            `Strom ${c14Summe.gesamtKW} kW (erwartet 0)`);
+console.log(`      Kohle ${fmt((c14Bedarf.coal ?? 0) * 60, 3)}/min (erwartet ${fmt(c14KohleSoll * 60, 3)}), ` +
+            `Verschmutzung ${fmt(c14Summe.gesamtPollutionProMin, 1)}/min (erwartet ${c14PollSoll})   ${c14Ok ? '✓' : '✗ FAIL'}`);
+if (!c14Ok) {
+  failures.push(`Befeuerter Erzfoerderer: ${c14Zeile.anzahl} Stueck (soll ${c14AnzahlSoll}), ` +
+    `Strom ${c14Summe.gesamtKW} (soll 0), Kohle ${c14Bedarf.coal} (soll ${c14KohleSoll}), ` +
+    `Verschmutzung ${c14Summe.gesamtPollutionProMin} (soll ${c14PollSoll})`);
+}
+
+// Selbstversorger: Kohle mit dem Befeuerten Erzfoerderer foerdern.
+// 10 Kohle/s Bedarf, 0.25 Erz/s je Maschine, 0.0375 Kohle/s Eigenbedarf.
+// Fixpunkt: 48 Maschinen, 1.8/s Eigenbedarf, 11.8/s Gesamtrate
+// (11.8 / 0.25 = 47.2 -> 48; 48 x 0.0375 = 1.8).
+const selbst = berechneMinerMitBrennstoff(
+  [{ id: 'coal', rateProSek: 10 }], {},
+  { extraktorIds: { coal: 'burner-mining-drill' } },
+);
+const selbstOk = selbst.konvergiert
+  && selbst.minerZeilen.coal.anzahl === 48
+  && Math.abs(selbst.brennstoffBedarf.coal - 1.8) < 1e-9
+  && Math.abs(selbst.rohstoffRaten.coal - 11.8) < 1e-9;
+console.log(`\n  Selbstversorger-Fixpunkt: Kohle 10/s -> ${selbst.minerZeilen.coal.anzahl} Foerderer, ` +
+            `Eigenbedarf ${fmt(selbst.brennstoffBedarf.coal, 4)}/s, Gesamtrate ${fmt(selbst.rohstoffRaten.coal, 4)}/s`);
+console.log(`  (erwartet 48 / 1.8 / 11.8, konvergiert)   ${selbstOk ? '✓' : '✗ FAIL'}`);
+if (!selbstOk) {
+  failures.push(`Selbstversorger-Fixpunkt: ${selbst.minerZeilen.coal.anzahl} Foerderer, ` +
+    `Eigenbedarf ${selbst.brennstoffBedarf.coal}, Rate ${selbst.rohstoffRaten.coal}, ` +
+    `konvergiert=${selbst.konvergiert}`);
+}
+
+// Modul-Effekte auf den Energieverbrauch wirken auf den Brennstoff mit:
+// halbe Leistung -> halber Brennstoff. Prueft, dass gerechnet wird und nicht
+// der Prototyp-kW blind eingesetzt wird.
+const halbeLeistung = brennstoffRateProSekunde(45, KOHLE, 1);
+const vollLeistung  = brennstoffRateProSekunde(90, KOHLE, 1);
+const skalaOk = Math.abs(vollLeistung - 0.0225) < 1e-12 && Math.abs(halbeLeistung * 2 - vollLeistung) < 1e-12;
+console.log(`\n  1 Steinofen 90 kW mit Kohle: ${fmt(vollLeistung, 4)}/s = ${fmt(vollLeistung * 60, 3)}/min ` +
+            `(90 / (4 x 1000 x 1))   ${skalaOk ? '✓' : '✗ FAIL'}`);
+console.log('  Halbe Leistung (Effizienzmodule) -> halber Brennstoff   ' + (skalaOk ? '✓' : '✗ FAIL'));
+if (!skalaOk) failures.push(`brennstoffRateProSekunde falsch: 90 kW -> ${vollLeistung} statt 0.0225`);
+
+line();
+
 if (failures.length) {
   console.error(`\nFAILED (${failures.length} assertion${failures.length > 1 ? 's' : ''}):`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner).');
 }
