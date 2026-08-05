@@ -6,7 +6,9 @@ import {
 } from '../utils/berechnung';
 import {
   MASCHINEN_STROMVERBRAUCH, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG,
+  ABSTRACT_STANDARD_ID,
 } from '../data/machines';
+import { brennstoffBedarfProSekunde, istVerbrenner } from '../utils/brennstoff';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
 import { useForschung } from '../context/ForschungContext';
 import { useModul } from '../context/ModulContext';
@@ -43,6 +45,7 @@ const TX = {
     strom:           'STROM:',
     solar:           'Solarpanel',
     dampf:           'Dampfmaschine',
+    brennstoffHinweis: 'enthaelt Brennstoffbedarf der Verbrenner-Maschinen',
     footer:          'Erstellt mit factory-planner-nine.vercel.app',
     csvColProdukt:   'Produkt',
     csvColProMin:    'Menge_pro_Min',
@@ -70,6 +73,7 @@ const TX = {
     strom:           'POWER:',
     solar:           'Solar Panel',
     dampf:           'Steam Engine',
+    brennstoffHinweis: 'includes fuel demand of burner machines',
     footer:          'Created with factory-planner-nine.vercel.app',
     csvColProdukt:   'Product',
     csvColProMin:    'Amount_per_Min',
@@ -88,7 +92,7 @@ const TX = {
 
 function buildExportData({
   combined, maschinenOverrides, beaconConfigs, items,
-  boni, modulBoni, mQMulti, sprache, foerderband,
+  boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl = {},
 }) {
   const isDE = sprache === 'de';
   const maschinenLabels = isDE ? MASCHINEN_LABEL : MASCHINEN_LABEL_EN;
@@ -109,7 +113,12 @@ function buildExportData({
       const overrideId = maschinenOverrides[id] ?? null;
       const beaconCfg  = beaconConfigs[id] ?? null;
       const anzahl     = maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId, beaconCfg) ?? 0;
-      const kwPro      = MASCHINEN_STROMVERBRAUCH[r.maschine] ?? 0;
+      // Verbrenner ziehen keinen Strom — ihr energy_usage ist Brennstoff-
+      // leistung. Der Bedarf steht unten bei den Rohstoffen.
+      const konkreteId = overrideId ?? ABSTRACT_STANDARD_ID[r.maschine] ?? null;
+      const kwPro      = (konkreteId && istVerbrenner(konkreteId))
+        ? 0
+        : (MASCHINEN_STROMVERBRAUCH[r.maschine] ?? 0);
       const ppm        = overrideId
         ? (MACHINE_ID_VERSCHMUTZUNG[overrideId] ?? MASCHINEN_VERSCHMUTZUNG[r.maschine] ?? 0)
         : (MASCHINEN_VERSCHMUTZUNG[r.maschine] ?? 0);
@@ -129,8 +138,24 @@ function buildExportData({
       };
     });
 
-  const rohstoffe = Object.entries(combined)
-    .filter(([id]) => { const r = REZEPTE_MAP[id]; return !r || r.zeit === 0; })
+  const stromDaten = berechneStromverbrauch(combined, boni, modulBoni, mQMulti, maschinenOverrides, beaconConfigs);
+  // Brennstoffbedarf der Verbrenner-Produktionsmaschinen. Er gehoert zu den
+  // Rohstoffen, wird auf eine vorhandene Zeile addiert oder legt eine neue an.
+  // Der Export kennt (unveraendert) keine Abbaumaschinen, ihr Eigenbedarf
+  // fehlt hier deshalb genauso wie ihre Maschinenzahl.
+  const brennstoffBedarf = brennstoffBedarfProSekunde(stromDaten.brennstoffTypen, brennstoffWahl);
+
+  const rohstoffRaten = {};
+  for (const [id, rateProSek] of Object.entries(combined)) {
+    const r = REZEPTE_MAP[id];
+    if (r && r.zeit > 0) continue;
+    rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rateProSek;
+  }
+  for (const [id, rate] of Object.entries(brennstoffBedarf)) {
+    rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rate;
+  }
+
+  const rohstoffe = Object.entries(rohstoffRaten)
     .map(([id, rateProSek]) => {
       const r           = REZEPTE_MAP[id];
       const isFluidItem = istFluid(id);
@@ -140,12 +165,12 @@ function buildExportData({
         name:    isDE ? (r?.name ?? getItemName(id, 'de')) : (r?.nameEn ?? getItemName(id, 'en')),
         rateProMin,
         rateProSek,
+        istBrennstoff: brennstoffBedarf[id] != null,
         baender: foerderband?.durchsatz ? Math.ceil(rateProSek / foerderband.durchsatz) : null,
         wagons:  isFluidItem ? Math.ceil(rateProMin / 25000) : Math.ceil(rateProMin / 2400),
       };
     });
 
-  const stromDaten         = berechneStromverbrauch(combined, boni, modulBoni, mQMulti, maschinenOverrides, beaconConfigs);
   const gesamtVerschmutzung = herstellung.reduce((s, h) => s + h.pollutionProMin, 0);
 
   return { planName, herstellung, rohstoffe, stromDaten, gesamtVerschmutzung };
@@ -173,7 +198,11 @@ function genText(data, withEmojis, sprache, tx) {
     lines.push('');
     lines.push(`${e('⛏')}${tx.rohstoffe}`);
     for (const r of data.rohstoffe) {
-      lines.push(`  ${withEmojis ? '• ' : '- '}${r.name}: ${r.rateProMin.toFixed(1)}/min`);
+      const brennstoffTag = r.istBrennstoff ? ` ${withEmojis ? '🔥' : '(*)'}` : '';
+      lines.push(`  ${withEmojis ? '• ' : '- '}${r.name}: ${r.rateProMin.toFixed(1)}/min${brennstoffTag}`);
+    }
+    if (data.rohstoffe.some(r => r.istBrennstoff)) {
+      lines.push(`  ${withEmojis ? '🔥' : '(*)'} ${tx.brennstoffHinweis}`);
     }
   }
 
@@ -357,7 +386,7 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 
 export default function ExportModal({
   combined, maschinenOverrides, beaconConfigs, items,
-  onClose, sprache, foerderband = null,
+  onClose, sprache, foerderband = null, brennstoffWahl = {},
 }) {
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
   const { effektiveBoni: boni } = useForschung();
@@ -374,8 +403,8 @@ export default function ExportModal({
   const spalten = useMemo(() => ladeSpaltenConfig(), []);
 
   const data = useMemo(
-    () => buildExportData({ combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband }),
-    [combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband],
+    () => buildExportData({ combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl }),
+    [combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl],
   );
 
   const textContent = useMemo(() => genText(data, mitEmojis, sprache, tx), [data, mitEmojis, sprache, tx]);

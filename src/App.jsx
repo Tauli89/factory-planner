@@ -254,6 +254,9 @@ function RechnerTab({ sprache, onReset }) {
   const [beaconConfigs, setBeaconConfigs]           = useState(ladeInitialBeaconConfigs);
   const [minerOverrides, setMinerOverrides]         = useState(() => ladeInitialObjekt('minerOverrides'));
   const [ergiebigkeiten, setErgiebigkeiten]         = useState(() => ladeInitialObjekt('ergiebigkeiten'));
+  // Brennstoff je Verbrenner-Maschine (maschinenId → Item-ID). Leer = Vorauswahl
+  // aus den Daten (Kohle, wo zulässig) — siehe utils/brennstoff.js.
+  const [brennstoffWahl, setBrennstoffWahl]         = useState(() => ladeInitialObjekt('brennstoffWahl'));
   const [bandId, setBandId]                         = useState(() => einstellungen.standardBandId ?? 'keins');
   const [zeigeModule, setZeigeModule]               = useState(false);
   const [linkKopiert, setLinkKopiert]               = useState(false);
@@ -275,8 +278,9 @@ function RechnerTab({ sprache, onReset }) {
       beaconConfigs,
       minerOverrides,
       ergiebigkeiten,
+      brennstoffWahl,
     }));
-  }, [items, maschinenOverrides, beaconConfigs, minerOverrides, ergiebigkeiten]);
+  }, [items, maschinenOverrides, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl]);
 
   useEffect(() => {
     try { localStorage.setItem(LS_ANSICHT, ansicht); } catch { /* ignore */ }
@@ -312,6 +316,9 @@ function RechnerTab({ sprache, onReset }) {
 
   const updateErgiebigkeit = (itemId, faktor) =>
     setErgiebigkeiten(prev => ({ ...prev, [itemId]: faktor }));
+
+  const updateBrennstoffWahl = (maschinenId, brennstoffId) =>
+    setBrennstoffWahl(prev => ({ ...prev, [maschinenId]: brennstoffId }));
 
   const teilePlan  = () => {
     const encoded = encodePlan(items);
@@ -640,6 +647,8 @@ function RechnerTab({ sprache, onReset }) {
               onMinerOverrideChange={updateMinerOverride}
               ergiebigkeiten={ergiebigkeiten}
               onErgiebigkeitChange={updateErgiebigkeit}
+              brennstoffWahl={brennstoffWahl}
+              onBrennstoffWahlChange={updateBrennstoffWahl}
             />
           )}
           {ansicht === 'baum' && (
@@ -671,6 +680,7 @@ function RechnerTab({ sprache, onReset }) {
           maschinenOverrides={maschinenOverrides}
           beaconConfigs={beaconConfigs}
           items={items}
+          brennstoffWahl={brennstoffWahl}
           onClose={() => setZeigeExport(false)}
           sprache={sprache}
           foerderband={foerderband?.id !== 'keins' ? foerderband : null}

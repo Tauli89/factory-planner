@@ -20,7 +20,10 @@ import { formatQualityFaktor } from '../data/quality';
 import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG, ENERGIEQUELLEN } from '../data/machines';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
 import { berechneMinerMitBrennstoff, fasseMinerZusammen } from '../utils/minerBerechnung';
-import { brennstoffBedarfProSekunde, istHerstellbarerBrennstoff } from '../utils/brennstoff';
+import {
+  brennstoffBedarfProSekunde, brennstoffRateProSekunde, getBrennstoffeFuer,
+  getBrennstoffFuer, istHerstellbarerBrennstoff,
+} from '../utils/brennstoff';
 import { verschmutzungProMinute } from '../utils/modulEffekte';
 import Icon from './Icon';
 
@@ -179,6 +182,13 @@ const T = {
     gesamtverbrauch:   'Gesamtverbrauch Fabrik',
     solarEmpfehlung:   'Solarpanels',
     dampfEmpfehlung:   'Dampfmaschinen',
+    brennstoffZeile:   'Brennstoff',
+    brennstoffGruppe:  'Brennstoffbetrieben (kein Strom)',
+    brennstoffTooltip: 'Diese Maschinen ziehen keinen Strom, sondern verbrennen Brennstoff. Sie zählen deshalb nicht in Gesamtverbrauch, Solarpanels oder Dampfmaschinen — ihr Brennstoffbedarf steht unter „Rohstoffe / Fluide".',
+    brennstoffWahlTip: 'Brennstoff für diesen Maschinentyp — Auswahl aus allen Items der zulässigen Brennstoffkategorie',
+    brennstoffBadge:   'Brennstoffbedarf enthalten',
+    brennstoffOhneKette:    'Herstellungskette nicht mitberechnet',
+    brennstoffOhneKetteTip: 'Dieser Brennstoff ist herstellbar. Sein Bedarf wird ausgewiesen, aber bewusst nicht in die Produktionskette oben zurückgeführt.',
     beaconAnzahl:      'Beacons',
     beaconModul:       'Modultyp',
     beaconProBeacon:   'Module/Beacon',
@@ -243,6 +253,13 @@ const T = {
     gesamtverbrauch:   'Total factory power',
     solarEmpfehlung:   'Solar Panels',
     dampfEmpfehlung:   'Steam Engines',
+    brennstoffZeile:   'Fuel',
+    brennstoffGruppe:  'Fuel-burning (no electricity)',
+    brennstoffTooltip: 'These machines draw no electricity, they burn fuel. They are therefore excluded from total consumption, solar panels and steam engines — their fuel demand is listed under "Resources / Fluids".',
+    brennstoffWahlTip: 'Fuel for this machine type — chosen from every item in the allowed fuel category',
+    brennstoffBadge:   'includes fuel demand',
+    brennstoffOhneKette:    'production chain not included',
+    brennstoffOhneKetteTip: 'This fuel is craftable. Its demand is shown but deliberately not fed back into the production chain above.',
     beaconAnzahl:      'Beacons',
     beaconModul:       'Module type',
     beaconProBeacon:   'Modules/Beacon',
@@ -495,8 +512,11 @@ function QualityBadge({ qualitaet }) {
   );
 }
 
-function StromverbrauchAbschnitt({ stromDaten, gesamtVerschmutzung = 0, tx, sprache, maschinenLabels }) {
-  const { perTyp, gesamtMW, solarPanels, dampfmaschinen } = stromDaten;
+function StromverbrauchAbschnitt({
+  stromDaten, gesamtVerschmutzung = 0, tx, sprache, maschinenLabels,
+  brennstoffWahl = {}, onBrennstoffWahlChange = null, einheitMulti = 60, einheitLabel = '/ Min',
+}) {
+  const { perTyp, brennstoffTypen = {}, gesamtMW, solarPanels, dampfmaschinen } = stromDaten;
   const [sortKey, setSortKey] = useState(null);
   const [sortDir, setSortDir] = useState('asc');
 
@@ -528,6 +548,23 @@ function StromverbrauchAbschnitt({ stromDaten, gesamtVerschmutzung = 0, tx, spra
       return sortDir === 'asc' ? va - vb : vb - va;
     });
   }, [perTyp, sortKey, sortDir]);
+
+  // Verbrenner stehen als eigene Gruppe unter den Stromzeilen: statt kW zeigen
+  // sie den gewaehlten Brennstoff und dessen Verbrauch. Reihenfolge stabil
+  // nach Maschinen-ID, damit sie beim Sortieren der Stromspalten nicht springt.
+  const brennstoffEintraege = useMemo(() => (
+    Object.entries(brennstoffTypen)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([maschinenId, entry]) => {
+        const brennstoff = getBrennstoffFuer(maschinenId, brennstoffWahl);
+        return [maschinenId, {
+          ...entry,
+          brennstoff,
+          moegliche: getBrennstoffeFuer(maschinenId),
+          rateProSek: brennstoffRateProSekunde(entry.leistungKW, brennstoff, entry.effectivity ?? 1),
+        }];
+      })
+  ), [brennstoffTypen, brennstoffWahl]);
 
   return (
     <div>
@@ -573,6 +610,48 @@ function StromverbrauchAbschnitt({ stromDaten, gesamtVerschmutzung = 0, tx, spra
                 </tr>
               );
             })}
+            {brennstoffEintraege.length > 0 && (
+              <tr className="bg-gray-800/60">
+                <td colSpan={4} className="px-4 py-1.5 text-xs uppercase tracking-wide text-orange-300/80" title={tx.brennstoffTooltip}>
+                  🔥 {tx.brennstoffGruppe}
+                </td>
+              </tr>
+            )}
+            {brennstoffEintraege.map(([maschinenId, entry], i) => (
+              <tr key={maschinenId} className={i % 2 === 0 ? 'bg-gray-900' : 'bg-gray-800/30'}>
+                <td className="px-4 py-2 font-medium text-orange-300">
+                  {entry.name ? (sprache === 'de' ? entry.name.de : entry.name.en) : maschinenId}
+                </td>
+                <td className="px-4 py-2 text-right text-gray-300">{fmtNum(entry.anzahl, 0, sprache)}</td>
+                <td className="px-4 py-2 text-right">
+                  {entry.moegliche.length > 1 && onBrennstoffWahlChange ? (
+                    <select
+                      value={entry.brennstoff?.id ?? ''}
+                      onChange={ev => onBrennstoffWahlChange(maschinenId, ev.target.value)}
+                      title={tx.brennstoffWahlTip}
+                      className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-orange-400 max-w-[180px] cursor-pointer"
+                    >
+                      {entry.moegliche.map(b => (
+                        <option key={b.id} value={b.id}>
+                          {sprache === 'de' ? b.name.de : b.name.en} ({fmtNum(b.fuel_value_mj, 2, sprache)} MJ)
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="text-xs text-gray-400">
+                      {entry.brennstoff
+                        ? (sprache === 'de' ? entry.brennstoff.name.de : entry.brennstoff.name.en)
+                        : tx.brennstoffZeile}
+                    </span>
+                  )}
+                </td>
+                <td className="px-4 py-2 text-right font-bold text-orange-400 whitespace-nowrap tabular-nums">
+                  {entry.brennstoff
+                    ? `${fmtNum(entry.rateProSek * einheitMulti, 2, sprache)} ${einheitLabel}`
+                    : '—'}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -755,8 +834,20 @@ function Abschnitt({
                               title={nichtverfuegbarLabel}
                             >⚠</span>
                           )}
+                          {e.istBrennstoff && (
+                            <span
+                              className="text-xs leading-none"
+                              title={tx.brennstoffBadge}
+                            >🔥</span>
+                          )}
                         </span>
                       </WithTooltip>
+                      {e.brennstoffOhneKette && (
+                        <span
+                          className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded border border-orange-700/50 bg-orange-900/30 text-orange-300/90 align-middle cursor-help"
+                          title={tx.brennstoffOhneKetteTip}
+                        >{tx.brennstoffOhneKette}</span>
+                      )}
                       {istQualityAktiv && e.qualitaet && (
                         <QualityBadge qualitaet={e.qualitaet} />
                       )}
@@ -1016,7 +1107,7 @@ export default function ErgebnisTabelle({
   ignorierteItems = new Set(), onToggleIgnoriertesItem = null,
   minerOverrides = {}, onMinerOverrideChange = null,
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
-  brennstoffWahl = {},
+  brennstoffWahl = {}, onBrennstoffWahlChange = null,
 }) {
   // effektiveBoni ist ein useMemo im ForschungContext und behaelt seine
   // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
@@ -1495,6 +1586,10 @@ export default function ErgebnisTabelle({
           tx={tx}
           sprache={sprache}
           maschinenLabels={maschinenLabels}
+          brennstoffWahl={brennstoffWahl}
+          onBrennstoffWahlChange={onBrennstoffWahlChange}
+          einheitMulti={einheitMulti}
+          einheitLabel={einheitLabel}
         />
       )}
 
