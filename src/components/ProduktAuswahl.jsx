@@ -38,11 +38,27 @@ const KATEGORIE_FALLBACK_FARBE = {
 // ALIAS_MAP wurde nach src/data/curated/aliases.js ausgelagert
 // und dort um die Session-2-Rezept-Renames erweitert.
 
+// Verzögerung, bis eine Eingabe die Trefferliste neu berechnet.
+const SUCH_DEBOUNCE_MS = 150;
+
+// Einmalig vorberechneter Suchindex: spart pro Tastendruck das erneute
+// toLowerCase() über alle Rezeptnamen.
+const SUCH_INDEX = new Map(
+  REZEPTE.map(r => [r.id, {
+    name:   r.name.toLowerCase(),
+    nameEn: r.nameEn.toLowerCase(),
+    id:     r.id.toLowerCase(),
+  }]),
+);
+
 export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
   const { freigeschalteteRezepte } = useForschung();
   const { sprache } = useSprache();
   const [offen, setOffen] = useState(false);
   const [suche, setSuche] = useState('');
+  // Entkoppelt die Trefferberechnung vom Tippen: das Eingabefeld bleibt bei
+  // jedem Zeichen responsiv, gefiltert wird erst nach SUCH_DEBOUNCE_MS Ruhe.
+  const [sucheDebounced, setSucheDebounced] = useState('');
   const ref = useRef(null);
   const suchRef = useRef(null);
 
@@ -57,9 +73,16 @@ export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
   useEffect(() => {
     if (offen && suchRef.current) {
       setSuche('');
+      setSucheDebounced('');
       setTimeout(() => suchRef.current?.focus(), 30);
     }
   }, [offen]);
+
+  useEffect(() => {
+    if (suche === sucheDebounced) return;
+    const t = setTimeout(() => setSucheDebounced(suche), SUCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [suche, sucheDebounced]);
 
   const herstellbar = useMemo(() => REZEPTE.filter(r => {
     if (r.zeit === 0) return false;
@@ -76,17 +99,21 @@ export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
   const placeholder = sprache === 'de' ? '— Produkt wählen —' : '— Select product —';
   const suchPlaceholder = sprache === 'de' ? 'Suchen…' : 'Search…';
 
-  const sucheNorm = suche.trim().toLowerCase();
+  const sucheNorm = sucheDebounced.trim().toLowerCase();
 
   const gefiltert = useMemo(() => {
     if (!sucheNorm) return null;
-    const aliasId = ALIAS_MAP[sucheNorm];
-    return herstellbar.filter(r =>
-      r.name.toLowerCase().includes(sucheNorm) ||
-      r.nameEn.toLowerCase().includes(sucheNorm) ||
-      r.id.includes(sucheNorm) ||
-      (aliasId && r.id === aliasId)
-    );
+    const aliasId = Object.prototype.hasOwnProperty.call(ALIAS_MAP, sucheNorm)
+      ? ALIAS_MAP[sucheNorm]
+      : undefined;
+    return herstellbar.filter(r => {
+      if (aliasId && r.id === aliasId) return true;
+      const idx = SUCH_INDEX.get(r.id);
+      if (!idx) return false;
+      return idx.name.includes(sucheNorm)
+        || idx.nameEn.includes(sucheNorm)
+        || idx.id.includes(sucheNorm);
+    });
   }, [herstellbar, sucheNorm]);
 
   const nachKategorie = useMemo(() => KATEGORIE_REIHENFOLGE.map(kat => ({
