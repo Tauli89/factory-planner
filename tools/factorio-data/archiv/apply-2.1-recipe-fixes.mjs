@@ -1,6 +1,18 @@
 #!/usr/bin/env node
 /**
- * tools/apply-2.1-recipe-fixes.mjs
+ * ARCHIVIERT — NICHT AUSFÜHREN.
+ *
+ * Einmaliger 2.0→2.1-Patch. Das Skript schreibt src/data/gamedata.json
+ * direkt; diese Datei ist seit der Pipeline-Migration ein generierter
+ * Kompat-Shim und wird beim nächsten `npm run data:sync` neu aus
+ * src/data/generated/ aufgebaut. Änderungen von hier gingen also verloren
+ * und würden zwischenzeitlich das Datenprinzip aus CLAUDE.md verletzen
+ * (Spieldaten ausschließlich über tools/extract-data.mjs aus Dump + Locale).
+ *
+ * Bleibt nur als Beleg für die damalige Migration erhalten.
+ *
+ * ---
+ * tools/apply-2.1-recipe-fixes.mjs (historischer Kopf)
  *
  * One-shot patch that brings src/data/gamedata.json in line with Factorio 2.1
  * for the 16 recipes that changed between 2.0 and 2.1, plus renames three

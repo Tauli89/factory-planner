@@ -1,6 +1,22 @@
 #!/usr/bin/env node
 /**
- * tools/apply-2.1-tech-fixes.mjs
+ * ARCHIVIERT — NICHT AUSFÜHREN.
+ *
+ * Einmaliger 2.0→2.1-Patch. Das Skript schreibt src/data/gamedata.json
+ * direkt; diese Datei ist seit der Pipeline-Migration ein generierter
+ * Kompat-Shim und wird beim nächsten `npm run data:sync` neu aus
+ * src/data/generated/ aufgebaut. Änderungen von hier gingen also verloren
+ * und würden zwischenzeitlich das Datenprinzip aus CLAUDE.md verletzen
+ * (Spieldaten ausschließlich über tools/extract-data.mjs aus Dump + Locale).
+ *
+ * Hinweis: der Kopf unten beschreibt mining-productivity-4 noch nach dem
+ * alten Modell (diskrete Levels). Seit R1 gilt: Dump kennt -1..-3, -3 ist
+ * unendlich, ab Level 4 Extra-Level der Infinite-Gruppe.
+ *
+ * Bleibt nur als Beleg für die damalige Migration erhalten.
+ *
+ * ---
+ * tools/apply-2.1-tech-fixes.mjs (historischer Kopf)
  *
  * Synchronises tech costs in src/data/gamedata.json with data-raw-dump.json
  * for every technology that both files know about. For each shared tech we

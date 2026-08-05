@@ -3,12 +3,13 @@
  * tools/verify-samples.mjs
  *
  * Regressions-Stichproben für den Factorio-2.1-Datenabgleich. Reproduziert
- * drei App-Rechnungen anhand von src/data/gamedata.json und den Konstanten
- * in src/data/*.js — ohne die React-App laden zu müssen. Zeigt jeden Schritt
- * und assertet die Quality-Invariante hart (Exit-Code 1 bei Abweichung).
+ * App-Rechnungen anhand der generierten Daten — ohne die React-App laden zu
+ * müssen — und assertet die Invarianten hart (Exit-Code 1 bei Abweichung).
+ * Welche Stichproben es gibt und was sie abfangen: tools/README.md.
  *
- * Bei jedem 2.1.x-Patch nach `apply-2.1-recipe-fixes.mjs` /
- * `apply-2.1-tech-fixes.mjs` erneut laufen lassen.
+ * Läuft automatisch als zweiter Schritt von `npm run data:sync` und gehört
+ * zusammen mit `npm run build` und `npm run lint` zu den Pflicht-Gates vor
+ * jedem Push (siehe CLAUDE.md).
  *
  * Run:  node tools/verify-samples.mjs
  */

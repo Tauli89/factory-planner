@@ -126,14 +126,14 @@ tools/
 ├── README.md                    (diese Datei)
 ├── migrationsplan.md            Warum die Architektur so ist (Historie)
 ├── extract-data.mjs             Generator: Dump + Locale → src/data/generated/
-├── apply-2.1-recipe-fixes.mjs   Rezept-Sync aus Dump (einmalig 2.0→2.1)
-├── apply-2.1-tech-fixes.mjs     Tech-Sync aus Dump (einmalig 2.0→2.1)
 ├── verify-samples.mjs           Stichproben + harte Asserts (s. o.)
 └── factorio-data/
     ├── data-raw-dump.json       (gitignored, ~29 MB)
     ├── locale/                  (gitignored, ~150 KB)
     │   ├── de/{base,space-age,quality}.cfg
     │   └── en/{base,space-age,quality}.cfg
-    └── archiv/
-        └── diff-2.1-historisch.md   ausgemusterter Diff-Report (Historie)
+    └── archiv/                  Historie — NICHTS davon ausführen
+        ├── diff-2.1-historisch.md      ausgemusterter Diff-Report
+        ├── apply-2.1-recipe-fixes.mjs  einmaliger 2.0→2.1-Patch
+        └── apply-2.1-tech-fixes.mjs    einmaliger 2.0→2.1-Patch
 ```
