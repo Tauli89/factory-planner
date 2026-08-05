@@ -19,6 +19,7 @@ import resourcesGen from '../data/generated/resources.json' with { type: 'json' 
 import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
 import offshoreGen  from '../data/generated/offshore_fluids.json' with { type: 'json' };
 import { energieFaktor, verschmutzungProMinute } from './modulEffekte.js';
+import { istVerbrenner, getEnergieQuelle, brennstoffBedarfProSekunde } from './brennstoff.js';
 
 const RESOURCES = resourcesGen.resources;
 const MACHINES  = machinesGen.machines;
@@ -197,14 +198,38 @@ export function berechneAlleMiner(rohstoffe, opts = {}) {
  * Summen über alle Miner-Zeilen, für die bestehenden Gesamt-Anzeigen.
  * Gruppiert nach Extraktor-Typ, damit die Stromtabelle je Miner-Typ eine
  * eigene Zeile bekommt — gleiche Form wie perTyp in berechneStromverbrauch.
+ *
+ * Befeuerte Extraktoren (Befeuerter Erzförderer) landen wie die Verbrenner
+ * der Produktionsseite in `brennstoffTypen` statt in perTyp: sie ziehen
+ * keinen Strom. Verschmutzung zählt bei ihnen unverändert mit — sie entfällt
+ * nicht mit dem Strom.
  */
 export function fasseMinerZusammen(minerZeilen) {
-  const perTyp = {};
+  const perTyp          = {};
+  const brennstoffTypen = {};
   let gesamtKW = 0;
   let gesamtPollutionProMin = 0;
 
   for (const zeile of Object.values(minerZeilen)) {
     const key = zeile.extraktor.id;
+    gesamtPollutionProMin += zeile.pollutionProMin;
+
+    if (istVerbrenner(key)) {
+      if (!brennstoffTypen[key]) {
+        brennstoffTypen[key] = {
+          anzahl: 0,
+          kwProMaschine: zeile.kwProMaschine,
+          leistungKW: 0,
+          effectivity: getEnergieQuelle(key)?.effectivity ?? 1,
+          name: { de: zeile.extraktor.name.de, en: zeile.extraktor.name.en },
+          istMiner: true,
+        };
+      }
+      brennstoffTypen[key].anzahl     += zeile.anzahl;
+      brennstoffTypen[key].leistungKW += zeile.kwGesamt;
+      continue;
+    }
+
     if (!perTyp[key]) {
       perTyp[key] = {
         anzahl: 0,
@@ -217,8 +242,84 @@ export function fasseMinerZusammen(minerZeilen) {
     perTyp[key].anzahl  += zeile.anzahl;
     perTyp[key].totalKW += zeile.kwGesamt;
     gesamtKW            += zeile.kwGesamt;
-    gesamtPollutionProMin += zeile.pollutionProMin;
   }
 
-  return { perTyp, gesamtKW, gesamtPollutionProMin };
+  return { perTyp, brennstoffTypen, gesamtKW, gesamtPollutionProMin };
+}
+
+// Ein befeuerter Extraktor, der genau den Brennstoff fördert, den er selbst
+// verbrennt (Kohle mit dem Befeuerten Erzförderer), erhöht mit jeder Maschine
+// den eigenen Bedarf. Mehr Bedarf → mehr Maschinen → mehr Bedarf: die
+// Abbildung ist monoton steigend, startet bei 0 und ist durch die Förderrate
+// je Maschine nach oben beschränkt. Von unten iteriert erreicht sie deshalb
+// nach endlich vielen Schritten einen Fixpunkt statt zu schwingen.
+// Die Obergrenze greift nur, wenn der Brennstoff sich nicht selbst trägt
+// (Verbrauch je Maschine ≥ Förderung) — dann steht das Ergebnis mit
+// `konvergiert: false` da, statt still falsch zu sein.
+const FIXPUNKT_MAX_ITERATIONEN = 25;
+
+/**
+ * Miner-Zeilen inklusive des Brennstoffs, den Verbrenner-Maschinen selbst
+ * verlangen. `zusatzBedarf` ist der Bedarf, der schon vor den Minern feststeht
+ * (Produktionsmaschinen wie der Steinofen); er fließt als zusätzliche
+ * Rohstoffrate ein und wird damit genauso abgebaut wie jeder andere Rohstoff.
+ *
+ * Die BFS in berechnung.js bleibt unangetastet — das hier ist ihr
+ * nachgelagert und arbeitet nur auf fertigen Rohstoff-Raten.
+ *
+ * @param {Array<{id: string, rateProSek: number}>} rohstoffe   Basis-Raten aus der Kette
+ * @param {object} zusatzBedarf   itemId → Items/s aus Produktions-Verbrennern
+ * @param {object} opts           wie berechneAlleMiner, plus brennstoffWahl
+ * @returns {{ minerZeilen, brennstoffBedarf, rohstoffRaten, konvergiert }}
+ */
+export function berechneMinerMitBrennstoff(rohstoffe, zusatzBedarf = {}, opts = {}) {
+  const { brennstoffWahl = {}, ...minerOpts } = opts;
+
+  const basisRaten = {};
+  for (const { id, rateProSek } of rohstoffe) {
+    basisRaten[id] = (basisRaten[id] ?? 0) + rateProSek;
+  }
+
+  let minerBedarf = {};
+  let minerZeilen = {};
+  let rohstoffRaten = {};
+  let konvergiert = false;
+
+  for (let i = 0; i < FIXPUNKT_MAX_ITERATIONEN; i++) {
+    rohstoffRaten = { ...basisRaten };
+    for (const [id, rate] of Object.entries(zusatzBedarf)) {
+      rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rate;
+    }
+    for (const [id, rate] of Object.entries(minerBedarf)) {
+      rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rate;
+    }
+
+    minerZeilen = berechneAlleMiner(
+      Object.entries(rohstoffRaten).map(([id, rateProSek]) => ({ id, rateProSek })),
+      minerOpts,
+    );
+    const neuerBedarf = brennstoffBedarfProSekunde(
+      fasseMinerZusammen(minerZeilen).brennstoffTypen,
+      brennstoffWahl,
+    );
+
+    if (gleicheRaten(neuerBedarf, minerBedarf)) { konvergiert = true; break; }
+    minerBedarf = neuerBedarf;
+  }
+
+  // Gesamtbedarf, den die Rohstoffzeilen ausweisen: Produktion + Miner.
+  const brennstoffBedarf = { ...zusatzBedarf };
+  for (const [id, rate] of Object.entries(minerBedarf)) {
+    brennstoffBedarf[id] = (brennstoffBedarf[id] ?? 0) + rate;
+  }
+
+  return { minerZeilen, brennstoffBedarf, rohstoffRaten, konvergiert };
+}
+
+function gleicheRaten(a, b) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > 1e-9) return false;
+  }
+  return true;
 }

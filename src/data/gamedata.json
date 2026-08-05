@@ -2,7 +2,7 @@
   "_meta": {
     "compatShim": "gamedata.json wird aus src/data/generated/* zusammengesetzt (Kompat für Icon.jsx). Nicht von Hand editieren.",
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-05T19:50:36.018Z",
+    "generatedAt": "2026-08-05T20:28:39.076Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {

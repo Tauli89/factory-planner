@@ -6,6 +6,7 @@ import machinesGen  from '../data/generated/machines.json' with { type: 'json' }
 import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
 import { kuratierteMaschine } from '../data/curated/machines';
 import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
+import { getEnergieQuelle } from './brennstoff.js';
 
 // ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
 // Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
@@ -219,9 +220,20 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
  * Berechnet den Gesamtstromverbrauch der Produktionskette.
  * Gibt pro Maschinen-Typ die Anzahl und kW-Werte zurück,
  * sowie den Gesamtverbrauch und Energieempfehlungen.
+ *
+ * Verbrenner (energy_source.type === "burner": Steinofen, Stahlofen,
+ * Biokammer …) landen NICHT in perTyp und damit weder im Gesamtverbrauch
+ * noch in der Solarpanel-/Dampfmaschinen-Empfehlung. Sie kommen getrennt in
+ * `brennstoffTypen` zurück; ihre Brennstoffleistung ist dieselbe Zahl, nur
+ * eben kJ/s aus Brennstoff statt kW aus dem Netz.
+ *
+ * Andere Energiequellen-Typen (derzeit nur "void" bei der Offshore-Pumpe)
+ * bleiben bewusst unverändert im Strom-Pfad — Entscheidung offen, siehe
+ * Abschlussbericht der Verbrenner-Session.
  */
 export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenOverrides = {}, beaconConfigs = {}) {
-  const perTyp = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name? }
+  const perTyp          = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name? }
+  const brennstoffTypen = {}; // maschinenId  → { anzahl, kwProMaschine, leistungKW, effectivity, name }
 
   for (const [id, rateProSek] of Object.entries(produktion)) {
     const rezept = REZEPTE_MAP[id];
@@ -257,6 +269,27 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
     // Produktionsmaschinen denselben Faktor benutzen.
     const effectiveKwPro = kwProMaschine * energieFaktorVon(energieFaktor);
 
+    // Auch ohne Override braucht die Weiche die konkrete Factorio-Maschine:
+    // der abstrakte Typ BIOKAMMER steht z. B. für die Biokammer, einen
+    // Verbrenner. Der Standard-Vertreter ist dieselbe Quelle, aus der auch
+    // MASCHINEN_STROMVERBRAUCH kommt.
+    const konkreteId = overrideId ?? ABSTRACT_STANDARD_ID[rezept.maschine] ?? null;
+    const quelle     = konkreteId ? getEnergieQuelle(konkreteId) : null;
+
+    if (quelle?.type === 'burner') {
+      const m = gamedata.machines[konkreteId];
+      if (!brennstoffTypen[konkreteId]) {
+        brennstoffTypen[konkreteId] = {
+          anzahl: 0, kwProMaschine, leistungKW: 0,
+          effectivity: quelle.effectivity ?? 1,
+          name: name ?? (m ? { de: m.name.de, en: m.name.en } : null),
+        };
+      }
+      brennstoffTypen[konkreteId].anzahl     += anzahl;
+      brennstoffTypen[konkreteId].leistungKW += anzahl * effectiveKwPro;
+      continue;
+    }
+
     if (!perTyp[maschinenKey]) {
       perTyp[maschinenKey] = { anzahl: 0, kwProMaschine, totalKW: 0, name };
     }
@@ -269,6 +302,7 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
 
   return {
     perTyp,
+    brennstoffTypen,
     gesamtKW,
     gesamtMW,
     solarPanels:    Math.ceil(gesamtKW / ENERGIEQUELLEN.solarPanel.leistungKW),
