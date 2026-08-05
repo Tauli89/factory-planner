@@ -41,6 +41,10 @@ const KATEGORIE_FALLBACK_FARBE = {
 // Verzögerung, bis eine Eingabe die Trefferliste neu berechnet.
 const SUCH_DEBOUNCE_MS = 150;
 
+// Alias-Einträge einmalig als Paar-Liste — die Suche vergleicht Schlüssel
+// gegen die Eingabe, ein Objekt-Lookup allein reicht dafür nicht.
+const ALIAS_EINTRAEGE = Object.entries(ALIAS_MAP);
+
 // Einmalig vorberechneter Suchindex: spart pro Tastendruck das erneute
 // toLowerCase() über alle Rezeptnamen.
 const SUCH_INDEX = new Map(
@@ -103,17 +107,36 @@ export default function ProduktAuswahl({ ausgewaehltId, onAuswahl }) {
 
   const gefiltert = useMemo(() => {
     if (!sucheNorm) return null;
-    const aliasId = Object.prototype.hasOwnProperty.call(ALIAS_MAP, sucheNorm)
-      ? ALIAS_MAP[sucheNorm]
-      : undefined;
-    return herstellbar.filter(r => {
-      if (aliasId && r.id === aliasId) return true;
+
+    // Alias-Ziele sammeln: exakter Schlüssel schlägt Präfix-Schlüssel, damit
+    // "roter schaltkreis" nicht hinter zufälligen Teilwort-Treffern landet.
+    const exakt   = new Set();
+    const praefix = new Set();
+    for (const [schluessel, zielId] of ALIAS_EINTRAEGE) {
+      if (schluessel === sucheNorm) exakt.add(zielId);
+      else if (schluessel.startsWith(sucheNorm)) praefix.add(zielId);
+    }
+
+    // Rang 0/1 = Alias-Treffer, 2 = Namensanfang, 3 = Teilwort.
+    const treffer = [];
+    for (const r of herstellbar) {
       const idx = SUCH_INDEX.get(r.id);
-      if (!idx) return false;
-      return idx.name.includes(sucheNorm)
-        || idx.nameEn.includes(sucheNorm)
-        || idx.id.includes(sucheNorm);
-    });
+      if (!idx) continue;
+      let rang;
+      if (exakt.has(r.id))                                              rang = 0;
+      else if (praefix.has(r.id))                                       rang = 1;
+      else if (idx.name.startsWith(sucheNorm)
+            || idx.nameEn.startsWith(sucheNorm))                        rang = 2;
+      else if (idx.name.includes(sucheNorm)
+            || idx.nameEn.includes(sucheNorm)
+            || idx.id.includes(sucheNorm))                              rang = 3;
+      else continue;
+      treffer.push({ r, rang });
+    }
+    // Array.prototype.sort ist stabil → innerhalb eines Rangs bleibt die
+    // ursprüngliche Rezept-Reihenfolge erhalten.
+    treffer.sort((a, b) => a.rang - b.rang);
+    return treffer.map(t => t.r);
   }, [herstellbar, sucheNorm]);
 
   const nachKategorie = useMemo(() => KATEGORIE_REIHENFOLGE.map(kat => ({

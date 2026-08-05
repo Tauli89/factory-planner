@@ -16,16 +16,19 @@
  */
 export const ALIAS_MAP = {
   // ── Farb-Aliase für Schaltkreise (Community-Slang) ────────────────────────
+  // Farbzuordnung an den Icon-Pixeln belegt (dominante gesättigte Farbe des
+  // 64er-Frames): electronic-circuit rgb(98,139,39) grün,
+  // advanced-circuit rgb(172,68,41) rot, processing-unit rgb(85,106,170) blau.
   'verarbeitungseinheit':          'processing-unit',
-  'roter schaltkreis':             'electronic-circuit',
+  'roter schaltkreis':             'advanced-circuit',
   'grüner schaltkreis':            'electronic-circuit',
   'gruener schaltkreis':           'electronic-circuit',
   'blauer schaltkreis':            'processing-unit',
   'fortgeschrittener schaltkreis': 'advanced-circuit',
-  'red circuit':                   'electronic-circuit',
+  'red circuit':                   'advanced-circuit',
   'green circuit':                 'electronic-circuit',
   'blue circuit':                  'processing-unit',
-  'red chip':                      'electronic-circuit',
+  'red chip':                      'advanced-circuit',
   'green chip':                    'electronic-circuit',
   'blue chip':                     'processing-unit',
 
@@ -34,16 +37,18 @@ export const ALIAS_MAP = {
   'grüne wissenschaft':            'logistic-science-pack',
   'grune wissenschaft':            'logistic-science-pack',
   'blaue wissenschaft':            'chemical-science-pack',
-  'schwarze wissenschaft':         'production-science-pack',
-  'lila wissenschaft':             'military-science-pack',
+  // Militär ist das graue/schwarze Paket, Produktion das violette
+  // (Icon-Pixel: military rein neutral, production rgb(148,72,188)).
+  'schwarze wissenschaft':         'military-science-pack',
+  'lila wissenschaft':             'production-science-pack',
   'gelbe wissenschaft':            'utility-science-pack',
   'weisse wissenschaft':           'space-science-pack',
   'weiße wissenschaft':            'space-science-pack',
   'red science':                   'automation-science-pack',
   'green science':                 'logistic-science-pack',
   'blue science':                  'chemical-science-pack',
-  'black science':                 'production-science-pack',
-  'purple science':                'military-science-pack',
+  'black science':                 'military-science-pack',
+  'purple science':                'production-science-pack',
   'yellow science':                'utility-science-pack',
   'white science':                 'space-science-pack',
 
