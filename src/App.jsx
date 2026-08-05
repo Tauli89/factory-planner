@@ -227,6 +227,19 @@ function ladeInitialBeaconConfigs() {
   } catch { return {}; }
 }
 
+// Miner-Auswahl je Rohstoff (itemId → Extraktor-ID) und Ergiebigkeit je
+// Fluid-Vorkommen (itemId → Faktor, 1 = 100 %). Gleiche Persistenz wie
+// maschinenOverrides, damit die Wahl einen Tab-Wechsel überlebt.
+function ladeInitialObjekt(feld) {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return {};
+    return typeof parsed[feld] === 'object' && parsed[feld] !== null ? parsed[feld] : {};
+  } catch { return {}; }
+}
+
 function ladeInitialItems() {
   const param = new URLSearchParams(window.location.search).get('plan');
   if (param) {
@@ -244,6 +257,8 @@ function RechnerTab({ sprache, onReset }) {
   const [items, setItems]                           = useState(ladeInitialItems);
   const [maschinenOverrides, setMaschinenOverrides] = useState(ladeInitialMaschinenOverrides);
   const [beaconConfigs, setBeaconConfigs]           = useState(ladeInitialBeaconConfigs);
+  const [minerOverrides, setMinerOverrides]         = useState(() => ladeInitialObjekt('minerOverrides'));
+  const [ergiebigkeiten, setErgiebigkeiten]         = useState(() => ladeInitialObjekt('ergiebigkeiten'));
   const [bandId, setBandId]                         = useState(() => einstellungen.standardBandId ?? 'keins');
   const [zeigeModule, setZeigeModule]               = useState(false);
   const [linkKopiert, setLinkKopiert]               = useState(false);
@@ -263,8 +278,10 @@ function RechnerTab({ sprache, onReset }) {
       items: items.map(i => ({ id: i.id, mengeProMin: i.mengeProMin, rezeptOverride: i.rezeptOverride })),
       maschinenOverrides,
       beaconConfigs,
+      minerOverrides,
+      ergiebigkeiten,
     }));
-  }, [items, maschinenOverrides, beaconConfigs]);
+  }, [items, maschinenOverrides, beaconConfigs, minerOverrides, ergiebigkeiten]);
 
   useEffect(() => {
     try { localStorage.setItem(LS_ANSICHT, ansicht); } catch { /* ignore */ }
@@ -293,6 +310,12 @@ function RechnerTab({ sprache, onReset }) {
 
   const updateBeaconConfig = (itemId, config) =>
     setBeaconConfigs(prev => ({ ...prev, [itemId]: config }));
+
+  const updateMinerOverride = (itemId, extraktorId) =>
+    setMinerOverrides(prev => ({ ...prev, [itemId]: extraktorId }));
+
+  const updateErgiebigkeit = (itemId, faktor) =>
+    setErgiebigkeiten(prev => ({ ...prev, [itemId]: faktor }));
 
   const teilePlan  = () => {
     const encoded = encodePlan(items);
@@ -608,6 +631,10 @@ function RechnerTab({ sprache, onReset }) {
               onBeaconConfigChange={updateBeaconConfig}
               ignorierteItems={ignorierteItems}
               onToggleIgnoriertesItem={toggleIgnoriertesItem}
+              minerOverrides={minerOverrides}
+              onMinerOverrideChange={updateMinerOverride}
+              ergiebigkeiten={ergiebigkeiten}
+              onErgiebigkeitChange={updateErgiebigkeit}
             />
           )}
           {ansicht === 'baum' && (

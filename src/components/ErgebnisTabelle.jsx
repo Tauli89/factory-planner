@@ -17,8 +17,9 @@ import { usePlaneten } from '../context/PlanetenContext';
 import { PLANETEN_MAP } from '../data/planets';
 import { BELT_FARBE } from '../data/belts';
 import { formatQualityFaktor } from '../data/quality';
-import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG } from '../data/machines';
+import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG, ENERGIEQUELLEN } from '../data/machines';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
+import { berechneAlleMiner, fasseMinerZusammen } from '../utils/minerBerechnung';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -137,6 +138,11 @@ const T = {
     spaltePollutionStd:     'Verschmutzung/Std',
     pollutionTooltip:       'Verschmutzung zieht Beißer an — je höher, desto häufiger Angriffe',
     gesamtPollution:        'Gesamt-Verschmutzung',
+    minerMaschine:          'Abbau',
+    minerTooltip:           'Abbaumaschinen für diesen Rohstoff — inkl. Bergbau-Produktivität aus dem Techtree',
+    ergiebigkeitTooltip:    'Ergiebigkeit des Vorkommens in Prozent. Feldabhängig, deshalb Vorgabe 100 %.',
+    minerFluidHinweis:      (fluid, menge, zeit) =>
+      `Benötigt zusätzlich ${fluid} als Abbau-Input (Dump: ${menge} pro Abbauvorgang, mining_time ${zeit} s). Nicht in der Produktionskette oben enthalten.`,
     analyseTitle:      '🔍 Produktionsanalyse',
     effizienzHinweis:  v => `Produktion läuft auf ${v}% Effizienz`,
     engpass:           'Engpass',
@@ -194,6 +200,11 @@ const T = {
     spaltePollutionStd:     'Pollution/Hr',
     pollutionTooltip:       'Pollution attracts biters — the higher it is, the more frequent the attacks',
     gesamtPollution:        'Total Pollution',
+    minerMaschine:          'Mining',
+    minerTooltip:           'Mining machines for this resource — includes mining productivity from the tech tree',
+    ergiebigkeitTooltip:    'Yield of the deposit in percent. Field-dependent, hence the 100 % default.',
+    minerFluidHinweis:      (fluid, menge, zeit) =>
+      `Also requires ${fluid} as a mining input (dump: ${menge} per mining operation, mining_time ${zeit} s). Not included in the production chain above.`,
     analyseTitle:      '🔍 Production Analysis',
     effizienzHinweis:  v => `Production runs at ${v}% efficiency`,
     engpass:           'Bottleneck',
@@ -543,6 +554,8 @@ function Abschnitt({
   onToggleItem = null, toggleTipOn = '', toggleTipOff = '',
   spalten = DEFAULT_SPALTEN, einheitLabel = null, einheitDecimals = 2,
   nichtverfuegbarLabel = '', pollutionLabel = null,
+  zeigeMiner = false, onMinerOverrideChange = null,
+  ergiebigkeiten = {}, onErgiebigkeitChange = null,
 }) {
   // Hooks must come before any early return
   const [openBeaconId, setOpenBeaconId] = useState(null);
@@ -569,6 +582,7 @@ function Abschnitt({
         case 'baender':   va = a.baender ?? 0;                  vb = b.baender ?? 0;                  break;
         case 'wagons':    va = a.wagons?.anzahl ?? 0;           vb = b.wagons?.anzahl ?? 0;           break;
         case 'pollution': va = a.pollutionProMin ?? 0;          vb = b.pollutionProMin ?? 0;          break;
+        case 'minerAnzahl': va = a.miner?.anzahl ?? 0;          vb = b.miner?.anzahl ?? 0;            break;
         default: return 0;
       }
       return sortDir === 'asc' ? va - vb : vb - va;
@@ -586,7 +600,9 @@ function Abschnitt({
   const zeigeBaender   = !!(spalten.zeigeBaender) && eintraege.some(e => e.baender !== null);
   const zeigeSek       = !!(spalten.zeigeSek) && einheitLabel !== tx.proSek;
   const zeigeWagons    = !!(spalten.zeigeWagons);
-  const zeigePollution = !!(spalten.zeigePollution) && zeigeMaschine;
+  // Verschmutzung gilt jetzt auch für den Rohstoff-Abschnitt: dort stammt sie
+  // von den Abbaumaschinen.
+  const zeigePollution = !!(spalten.zeigePollution) && (zeigeMaschine || zeigeMiner);
   const zeigeBeacon    = zeigeMaschine && !!onBeaconConfigChange;
   const zeigeToggle    = !!onToggleItem;
 
@@ -627,6 +643,14 @@ function Abschnitt({
               {zeigeMaschine && (
                 <th className="px-4 py-3 text-right cursor-pointer select-none hover:text-white transition-colors" onClick={() => onSort('anzahl')}>
                   <span className="inline-flex items-center justify-end">{tx.anzahl}{sortIcon('anzahl')}</span>
+                </th>
+              )}
+              {zeigeMiner && (
+                <th className="px-4 py-3 text-right hidden md:table-cell" title={tx.minerTooltip}>{tx.minerMaschine}</th>
+              )}
+              {zeigeMiner && (
+                <th className="px-4 py-3 text-right cursor-pointer select-none hover:text-white transition-colors" title={tx.minerTooltip} onClick={() => onSort('minerAnzahl')}>
+                  <span className="inline-flex items-center justify-end">{tx.anzahl}{sortIcon('minerAnzahl')}</span>
                 </th>
               )}
               {zeigeBeacon && (
@@ -751,6 +775,66 @@ function Abschnitt({
                         </span>
                       </td>
                     )}
+                    {zeigeMiner && (
+                      <td className="px-4 py-2 text-right text-xs hidden md:table-cell text-gray-400">
+                        {e.miner ? (
+                          <div className="inline-flex items-center justify-end gap-1">
+                            {e.miner.moegliche.length > 1 ? (
+                              <select
+                                value={e.miner.extraktor.id}
+                                onChange={ev => onMinerOverrideChange?.(e.id, ev.target.value)}
+                                className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 max-w-[180px] cursor-pointer"
+                              >
+                                {e.miner.moegliche.map(m => (
+                                  <option key={m.id} value={m.id}>
+                                    {sprache === 'de' ? m.name.de : m.name.en}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span>{sprache === 'de' ? e.miner.extraktor.name.de : e.miner.extraktor.name.en}</span>
+                            )}
+                            {e.miner.ergiebigkeitRelevant && (
+                              <span className="inline-flex items-center gap-0.5" title={tx.ergiebigkeitTooltip}>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={10000}
+                                  step={10}
+                                  value={Math.round((ergiebigkeiten[e.id] ?? 1) * 100)}
+                                  onChange={ev => {
+                                    const pct = Number(ev.target.value);
+                                    if (!Number.isFinite(pct) || pct <= 0) return;
+                                    onErgiebigkeitChange?.(e.id, pct / 100);
+                                  }}
+                                  className="w-14 bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                                />
+                                <span className="text-gray-500">%</span>
+                              </span>
+                            )}
+                          </div>
+                        ) : '—'}
+                      </td>
+                    )}
+                    {zeigeMiner && (
+                      <td className="px-4 py-2 text-right font-bold tabular-nums text-gray-200">
+                        {e.miner ? (
+                          <span className="inline-flex items-center justify-end gap-1">
+                            {fmtNum(e.miner.anzahl, 0, sprache)}
+                            {e.miner.benoetigtesFluid && (
+                              <span
+                                className="text-xs text-amber-400/90 leading-none cursor-help"
+                                title={tx.minerFluidHinweis(
+                                  getItemName(e.miner.benoetigtesFluid.item, sprache),
+                                  e.miner.benoetigtesFluid.amount,
+                                  e.miner.abbauZeit,
+                                )}
+                              >⚠</span>
+                            )}
+                          </span>
+                        ) : <span className="text-gray-600">—</span>}
+                      </td>
+                    )}
                     {zeigeBeacon && (
                       <td className="px-2 py-1.5">
                         <div className="flex items-center justify-center gap-0.5">
@@ -856,6 +940,8 @@ export default function ErgebnisTabelle({
   beaconConfigs = {}, onBeaconConfigChange = null,
   diffMap = null,
   ignorierteItems = new Set(), onToggleIgnoriertesItem = null,
+  minerOverrides = {}, onMinerOverrideChange = null,
+  ergiebigkeiten = {}, onErgiebigkeitChange = null,
 }) {
   const { boni: boniForscht, freigeschalteteRezepte } = useForschung();
   const { techtreeModus }  = useTechtree();
@@ -1034,8 +1120,47 @@ export default function ErgebnisTabelle({
   });
 
   const herstellung = eintraege.filter(e => !e.istRohstoff);
-  const rohstoffe   = eintraege.filter(e =>  e.istRohstoff);
-  const gesamtVerschmutzung = herstellung.reduce((s, e) => s + e.pollutionProMin, 0);
+  const rohstoffeRoh = eintraege.filter(e =>  e.istRohstoff);
+
+  // ── Miner: nachgelagert zur Produktionskette ───────────────────────────────
+  // Konsumiert nur die fertigen Rohstoff-Raten. Ignorierte Rohstoffe bleiben
+  // aussen vor, konsistent zur bisherigen Behandlung (keine Maschinenzahl).
+  const minerZeilen = berechneAlleMiner(
+    rohstoffeRoh
+      .filter(e => !e.istIgnoriert)
+      .map(e => ({ id: e.id, rateProSek: e.rateProSek })),
+    {
+      miningBonus:    boni.miningBonus ?? 0,
+      extraktorIds:   minerOverrides,
+      ergiebigkeiten,
+    },
+  );
+  const minerSummen = fasseMinerZusammen(minerZeilen);
+
+  const rohstoffe = rohstoffeRoh.map(e => {
+    const miner = minerZeilen[e.id] ?? null;
+    return miner ? { ...e, miner, pollutionProMin: miner.pollutionProMin } : { ...e, miner: null };
+  });
+
+  const gesamtVerschmutzung =
+    herstellung.reduce((s, e) => s + e.pollutionProMin, 0) + minerSummen.gesamtPollutionProMin;
+
+  // Miner-Strom fliesst in dieselbe Tabelle wie die Produktionsmaschinen —
+  // eine Zeile je Miner-Typ. Summen, Solarpanels und Dampfmaschinen werden
+  // danach aus dem zusammengefuehrten perTyp neu gerechnet.
+  const stromDatenGesamt = (() => {
+    const minerTypen = Object.keys(minerSummen.perTyp);
+    if (!minerTypen.length) return stromDaten;
+    const perTyp   = { ...stromDaten.perTyp, ...minerSummen.perTyp };
+    const gesamtKW = Object.values(perTyp).reduce((s, v) => s + v.totalKW, 0);
+    return {
+      perTyp,
+      gesamtKW,
+      gesamtMW:       gesamtKW / 1000,
+      solarPanels:    Math.ceil(gesamtKW / ENERGIEQUELLEN.solarPanel.leistungKW),
+      dampfmaschinen: Math.ceil(gesamtKW / ENERGIEQUELLEN.dampfmaschine.leistungKW),
+    };
+  })();
 
   const nichtverfuegbarLabel = (() => {
     if (aktivePlaneten.size === 0) return '';
@@ -1215,6 +1340,11 @@ export default function ErgebnisTabelle({
       <Abschnitt
         titel={tx.rohstoffe}
         eintraege={rohstoffe}
+        zeigeMiner
+        onMinerOverrideChange={onMinerOverrideChange}
+        ergiebigkeiten={ergiebigkeiten}
+        onErgiebigkeitChange={onErgiebigkeitChange}
+        pollutionLabel={pollutionLabel}
         tx={tx}
         maschinenLabels={maschinenLabels}
         beitraegeMap={beitraegeMap}
@@ -1231,9 +1361,9 @@ export default function ErgebnisTabelle({
         nichtverfuegbarLabel={nichtverfuegbarLabel}
       />
 
-      {stromDaten.gesamtKW > 0 && (
+      {stromDatenGesamt.gesamtKW > 0 && (
         <StromverbrauchAbschnitt
-          stromDaten={stromDaten}
+          stromDaten={stromDatenGesamt}
           gesamtVerschmutzung={gesamtVerschmutzung}
           tx={tx}
           sprache={sprache}
