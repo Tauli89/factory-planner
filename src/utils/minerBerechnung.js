@@ -49,6 +49,11 @@ export const ABBAU_QUELLE = (() => {
   return map;
 })();
 
+/** Kennt der Dump für dieses Item überhaupt einen Abbauweg? */
+export function hatAbbauQuelle(itemId) {
+  return ABBAU_QUELLE[itemId] != null;
+}
+
 /** Alle Maschinen, die überhaupt Rohstoffe fördern können. */
 export const EXTRAKTOREN = Object.values(MACHINES)
   .filter(m => (m.resource_categories?.length ?? 0) > 0 || m.pumping_speed_per_sec != null)

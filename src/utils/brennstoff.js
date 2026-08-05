@@ -123,13 +123,13 @@ export function brennstoffBedarfProSekunde(brennstoffTypen, brennstoffWahl = {})
   return out;
 }
 
-/**
- * Herstellbare Brennstoffe (Feststoffbrennstoff, Raketentreibstoff,
- * Kernbrennstoff …) haben ein Rezept. Ihr Bedarf wird bewusst NICHT in die
- * Produktionskette zurückgeführt — die BFS bleibt unangetastet. Die UI weist
- * das an der betroffenen Zeile aus.
- */
-export function istHerstellbarerBrennstoff(itemId, rezepteMap) {
-  const rezept = rezepteMap?.[itemId];
-  return !!rezept && rezept.zeit > 0;
-}
+// Ob ein Brennstoff in die Rohstoffzeilen passt, entscheidet NICHT "hat ein
+// Rezept": Kohle hat auf Vulcanus eines (coal-synthesis) und ist trotzdem der
+// Paradefall eines abbaubaren Rohstoffs. Maßgeblich ist, ob der Dump einen
+// Abbauweg kennt — die Prüfung dafür liegt bei ABBAU_QUELLE in
+// utils/minerBerechnung.js (hatAbbauQuelle).
+//
+// Brennstoffe ohne Abbauweg (Feststoffbrennstoff, Raketentreibstoff,
+// Kernbrennstoff, Holz) sind nur herstellbar. Ihr Bedarf wird ausgewiesen,
+// aber bewusst NICHT in die Produktionskette zurückgeführt — die BFS bleibt
+// unangetastet. Die UI weist das an der betroffenen Zeile aus.

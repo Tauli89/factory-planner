@@ -19,10 +19,10 @@ import { BELT_FARBE } from '../data/belts';
 import { formatQualityFaktor } from '../data/quality';
 import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG, ENERGIEQUELLEN } from '../data/machines';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
-import { berechneMinerMitBrennstoff, fasseMinerZusammen } from '../utils/minerBerechnung';
+import { berechneMinerMitBrennstoff, fasseMinerZusammen, hatAbbauQuelle } from '../utils/minerBerechnung';
 import {
   brennstoffBedarfProSekunde, brennstoffRateProSekunde, getBrennstoffeFuer,
-  getBrennstoffFuer, istHerstellbarerBrennstoff,
+  getBrennstoffFuer,
 } from '../utils/brennstoff';
 import { verschmutzungProMinute } from '../utils/modulEffekte';
 import Icon from './Icon';
@@ -53,7 +53,7 @@ function transportSpalten(rateProSek, foerderband) {
   };
 }
 
-function macheBrennstoffZeile(itemId, rateProSek, { sprache, einheitMulti, foerderband, herstellbar }) {
+function macheBrennstoffZeile(itemId, rateProSek, { sprache, einheitMulti, foerderband, ohneKette }) {
   return {
     id:   itemId,
     name: getItemName(itemId, sprache === 'de' ? 'de' : 'en'),
@@ -81,8 +81,8 @@ function macheBrennstoffZeile(itemId, rateProSek, { sprache, einheitMulti, foerd
     prodPfeil: null,
     istVerfuegbar: true,
     istBrennstoff: true,
-    // Herstellbare Brennstoffe: Bedarf ausgewiesen, Kette bewusst nicht verfolgt.
-    brennstoffOhneKette: herstellbar,
+    // Kein Abbauweg im Dump: Bedarf ausgewiesen, Kette bewusst nicht verfolgt.
+    brennstoffOhneKette: ohneKette,
   };
 }
 
@@ -1323,22 +1323,20 @@ export default function ErgebnisTabelle({
   const minerSummen = fasseMinerZusammen(minerZeilen);
 
   // ── Brennstoff in die Rohstoffzeilen ──────────────────────────────────────
-  // Abbaubare Brennstoffe (Kohle, Holz) sind normale Rohstoffe: ihr Bedarf
-  // wird auf eine vorhandene Zeile addiert bzw. legt eine neue an und geht
-  // ganz normal in die Miner-Rechnung.
-  // Herstellbare Brennstoffe (Feststoffbrennstoff, Raketentreibstoff,
-  // Kernbrennstoff) bekommen eine eigene Zeile mit sichtbarem Hinweis: ihr
-  // Bedarf wird NICHT in die Produktionskette zurueckgefuehrt — die
-  // BFS-Struktur bleibt unangetastet (Entscheidung Robin, Verbrenner-Session).
+  // Abbaubare Brennstoffe (Kohle) sind normale Rohstoffe: ihr Bedarf wird auf
+  // eine vorhandene Zeile addiert bzw. legt eine neue an und geht ganz normal
+  // in die Miner-Rechnung.
+  // Brennstoffe ohne Abbauweg (Feststoffbrennstoff, Raketentreibstoff,
+  // Kernbrennstoff, Holz) bekommen den sichtbaren Hinweis: ihr Bedarf wird
+  // NICHT in die Produktionskette zurueckgefuehrt — die BFS-Struktur bleibt
+  // unangetastet (Entscheidung Robin, Verbrenner-Session).
   const brennstoffZeilen = [];
   const brennstoffAufschlag = {};
   for (const [itemId, rate] of Object.entries(brennstoffBedarf)) {
     if (rate <= 0) continue;
-    const herstellbar = istHerstellbarerBrennstoff(itemId, REZEPTE_MAP);
-    const vorhanden   = !herstellbar && rohstoffeRoh.some(e => e.id === itemId);
-    if (vorhanden) { brennstoffAufschlag[itemId] = rate; continue; }
+    if (rohstoffeRoh.some(e => e.id === itemId)) { brennstoffAufschlag[itemId] = rate; continue; }
     brennstoffZeilen.push(macheBrennstoffZeile(itemId, rate, {
-      sprache, einheitMulti, foerderband, herstellbar,
+      sprache, einheitMulti, foerderband, ohneKette: !hatAbbauQuelle(itemId),
     }));
   }
 

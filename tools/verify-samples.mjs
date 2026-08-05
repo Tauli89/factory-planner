@@ -26,6 +26,7 @@ import {
 import { ALIAS_MAP } from '../src/data/curated/aliases.js';
 import {
   berechneMiner, getExtraktorenFuer, fasseMinerZusammen, berechneMinerMitBrennstoff,
+  hatAbbauQuelle,
 } from '../src/utils/minerBerechnung.js';
 import { energieFaktor, verschmutzungsFaktor } from '../src/utils/modulEffekte.js';
 import {
@@ -920,6 +921,27 @@ if (!selbstOk) {
   failures.push(`Selbstversorger-Fixpunkt: ${selbst.minerZeilen.coal.anzahl} Foerderer, ` +
     `Eigenbedarf ${selbst.brennstoffBedarf.coal}, Rate ${selbst.rohstoffRaten.coal}, ` +
     `konvergiert=${selbst.konvergiert}`);
+}
+
+// Ob eine Brennstoffzeile "Herstellungskette nicht mitberechnet" traegt,
+// entscheidet der Abbauweg — NICHT "hat ein Rezept". Kohle hat auf Vulcanus
+// eines (coal-synthesis) und ist trotzdem der Paradefall eines Rohstoffs;
+// eine Rezept-Pruefung haette die Kohlezeile faelschlich markiert. Umgekehrt
+// gibt es kein Rezept namens `solid-fuel` (nur solid-fuel-from-*), eine
+// Item-ID-Pruefung haette den Feststoffbrennstoff also gar nicht erkannt.
+const kohleRezepte  = Object.values(gd.recipes).filter(r => (r.results ?? []).some(x => x.item === 'coal'));
+const solidRezeptId = !!gd.recipes['solid-fuel'];
+const klassifikationOk = hatAbbauQuelle('coal')
+  && !hatAbbauQuelle('solid-fuel')
+  && !hatAbbauQuelle('wood');
+console.log(`\n  Abbauweg entscheidet ueber die Kette-Markierung, nicht das Rezept:`);
+console.log(`    coal       abbaubar=${hatAbbauQuelle('coal')}  (hat trotzdem ${kohleRezepte.length} Rezept(e), u. a. coal-synthesis)`);
+console.log(`    solid-fuel abbaubar=${hatAbbauQuelle('solid-fuel')} (Rezept-ID "solid-fuel" existiert: ${solidRezeptId})`);
+console.log(`    wood       abbaubar=${hatAbbauQuelle('wood')}   ${klassifikationOk ? '✓' : '✗ FAIL'}`);
+if (!klassifikationOk) {
+  failures.push(`Brennstoff-Klassifikation: coal=${hatAbbauQuelle('coal')}, ` +
+    `solid-fuel=${hatAbbauQuelle('solid-fuel')}, wood=${hatAbbauQuelle('wood')} ` +
+    `(erwartet true/false/false)`);
 }
 
 // Modul-Effekte auf den Energieverbrauch wirken auf den Brennstoff mit:
