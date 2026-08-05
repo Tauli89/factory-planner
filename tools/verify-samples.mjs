@@ -434,6 +434,66 @@ if (!MP_GRUPPE) {
   if (!ok) failures.push('mining-productivity: letzte Tech ist nicht unendlich');
 }
 
+// ═══════════ Stichprobe 9: Icon-Referenzen existieren UND sind versioniert ════
+line();
+console.log('STICHPROBE 9 — Jedes von der App referenzierte Icon muss existieren');
+console.log('  UND von git versioniert sein. Nur-lokal vorhandene Icons (vom');
+console.log('  Icon-Extractor erzeugt, nie committet) liefern im Deploy 404 und');
+console.log('  hinterlassen leere Slots — lokal faellt das nicht auf.');
+line();
+
+const iconRefs = new Map(); // url → [Herkunft]
+const merke = (url, herkunft) => {
+  if (!url) return;
+  if (!iconRefs.has(url)) iconRefs.set(url, []);
+  iconRefs.get(url).push(herkunft);
+};
+for (const it of Object.values(gd.items))        merke(it.icon, `item:${it.id}`);
+for (const m  of Object.values(gd.machines))     merke(m.icon,  `machine:${m.id}`);
+for (const t  of Object.values(gd.technologies)) merke(t.icon,  `tech:${t.id}`);
+
+// Zusaetzlich: Icons, die nicht aus gamedata stammen, sondern in src/ fest
+// referenziert werden (z. B. Planeten-Auswahl, Recycler/Raumplattform-Pfade).
+const srcIconPfade = new Set();
+for (const f of jsFiles) {
+  const src = fs.readFileSync(f, 'utf8');
+  for (const m of src.matchAll(/['"](\/images\/icons\/[^'"]+\.png)['"]/g)) {
+    srcIconPfade.add(m[1]);
+    merke(m[1], path.relative(REPO, f).replace(/\\/g, '/'));
+  }
+}
+
+let gitTracked = null;
+try {
+  gitTracked = new Set(
+    execFileSync('git', ['ls-files', 'public/images/icons'], { cwd: REPO, maxBuffer: 1 << 28 })
+      .toString().split(/\r?\n/).filter(Boolean),
+  );
+} catch {
+  console.log('  ⚠ git nicht verfuegbar — nur Existenz auf der Platte wird geprueft');
+}
+
+let fehltAufPlatte = 0, fehltInGit = 0;
+for (const [url, herkunft] of iconRefs) {
+  const rel  = 'public' + url;
+  const disk = path.join(REPO, rel);
+  if (!fs.existsSync(disk)) {
+    console.log(`  ✗ fehlt auf der Platte: ${url}   ← ${herkunft.slice(0, 3).join(', ')}`);
+    failures.push(`Icon fehlt: ${url}`);
+    fehltAufPlatte++;
+  } else if (gitTracked && !gitTracked.has(rel.replace(/\\/g, '/'))) {
+    console.log(`  ✗ nicht in git (404 im Deploy): ${url}   ← ${herkunft.slice(0, 3).join(', ')}`);
+    failures.push(`Icon nicht versioniert: ${url}`);
+    fehltInGit++;
+  }
+}
+console.log(`  referenzierte Icon-Pfade: ${iconRefs.size}  (davon ${srcIconPfade.size} direkt aus src/)`);
+if (fehltAufPlatte === 0 && fehltInGit === 0) {
+  console.log(`  ✓ alle ${iconRefs.size} referenzierten Icons existieren und sind versioniert`);
+} else {
+  console.log(`  ✗ ${fehltAufPlatte} fehlen auf der Platte, ${fehltInGit} sind nicht versioniert`);
+}
+
 line();
 
 if (failures.length) {
@@ -441,5 +501,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen).');
 }
