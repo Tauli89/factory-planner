@@ -15,35 +15,73 @@ Spielwerte mehr.
 recycler + space-age`. Die App bildet den **Space-Age-Datenstand** ab —
 Vanilla-2.1 ohne DLC wird nicht unterstützt.
 
-## Ablauf bei jedem 2.1.x-Patch
+## Ablauf bei jedem Factorio-Patch
 
-1. **Dump erzeugen** — Factorio darf dabei nicht laufen:
-   ```
-   "C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe" --dump-data
-   ```
-   Ergebnis: `%APPDATA%\Factorio\script-output\data-raw-dump.json`.
+```
+1. factorio.exe --dump-data      Dump + Locale nach tools/factorio-data/ kopieren
+2. npm run data:sync             schreibt src/data/generated/ + laeuft verify-samples
+3. npm run build                 danach `git diff src/data/generated/` durchsehen
+```
 
-2. **In den Arbeitsordner kopieren** (Dump + Locales — beides ist `.gitignore`d):
-   ```
-   copy "%APPDATA%\Factorio\script-output\data-raw-dump.json" tools\factorio-data\
-   copy "<Factorio>\data\base\locale\de\base.cfg"           tools\factorio-data\locale\de\
-   copy "<Factorio>\data\base\locale\en\base.cfg"           tools\factorio-data\locale\en\
-   copy "<Factorio>\data\space-age\locale\de\space-age.cfg" tools\factorio-data\locale\de\
-   copy "<Factorio>\data\space-age\locale\en\space-age.cfg" tools\factorio-data\locale\en\
-   copy "<Factorio>\data\quality\locale\de\quality.cfg"     tools\factorio-data\locale\de\
-   copy "<Factorio>\data\quality\locale\en\quality.cfg"     tools\factorio-data\locale\en\
-   ```
+Schlägt Schritt 2 fehl, meldet `verify-samples.mjs` mit Exit-Code 1 genau,
+welche Invariante gebrochen ist — Liste unten. Einen eigenen Markdown-Diff-
+Report gibt es seit der Pipeline-Migration nicht mehr; was der Patch geändert
+hat, zeigt `git diff` auf den generierten Dateien.
 
-3. **Regenerieren und verifizieren:**
-   ```
-   npm run data:sync    # extract-data.mjs --write + verify-samples.mjs
-   npm run build
-   ```
+<details>
+<summary>Details zu Schritt 1 (Pfade)</summary>
 
-4. **Änderungen durchsehen:** `git diff src/data/generated/` zeigt, was der
-   Patch am Datenstand geändert hat. Einen eigenen Markdown-Diff-Report gibt
-   es seit der Pipeline-Migration nicht mehr — siehe
-   `factorio-data/archiv/diff-2.1-historisch.md`.
+Factorio darf beim Dump nicht laufen:
+
+```
+"C:\Program Files (x86)\Steam\steamapps\common\Factorio\bin\x64\factorio.exe" --dump-data
+```
+
+Ergebnis liegt in `%APPDATA%\Factorio\script-output\data-raw-dump.json`.
+Dump und Locales sind `.gitignore`d und müssen lokal kopiert werden:
+
+```
+copy "%APPDATA%\Factorio\script-output\data-raw-dump.json" tools\factorio-data\
+copy "<Factorio>\data\base\locale\de\base.cfg"           tools\factorio-data\locale\de\
+copy "<Factorio>\data\base\locale\en\base.cfg"           tools\factorio-data\locale\en\
+copy "<Factorio>\data\space-age\locale\de\space-age.cfg" tools\factorio-data\locale\de\
+copy "<Factorio>\data\space-age\locale\en\space-age.cfg" tools\factorio-data\locale\en\
+copy "<Factorio>\data\quality\locale\de\quality.cfg"     tools\factorio-data\locale\de\
+copy "<Factorio>\data\quality\locale\en\quality.cfg"     tools\factorio-data\locale\en\
+```
+
+Vor dem Dump `mod-list.json` sichern (Base + Space Age + Quality +
+Elevated Rails aktiv) und danach exakt wiederherstellen.
+</details>
+
+## Aktive Asserts in verify-samples.mjs
+
+Jeder Verstoß beendet das Skript mit Exit-Code 1. `npm run data:sync` ruft es
+mit auf, es ist also nicht optional.
+
+| # | Prüft | Fängt ab |
+|---|---|---|
+| 1 | Elektronischer Schaltkreis 60/min, Bergbau-Prod +40 % | Rechenkette Rate → Maschinenzahl |
+| 2 | 4× Quality-Modul-3 im Normal-Assembler (q = 0.10) | Quality-Verteilung 90/9/0.9/0.09/0.01 % |
+| 3 | Elektronischer Schaltkreis mit 2× Prod-Modul-1 | Produktivitäts-Rechnung |
+| 3b | Rotes Rezept `advanced-circuit` (2 EC + 2 Plastik + 4 Kabel, 6 s) | Rezeptdaten aus dem Dump |
+| 4 | `zaehleTechStats` ist einzige Zählquelle für alle drei Anzeigen | auseinanderlaufende Tech-Zähler |
+| 5 | Quality-Multiplier (curated) gegen Dump-Level | Level-Reihenfolge-Änderung im Patch |
+| 6 | Idempotenz: `--write` zweimal → gleicher Hash | nicht-deterministische Generierung |
+| 7 | Anti-Hardcode-Grep über `src/**.js` | zurückkehrende hardcodierte Spielwerte |
+| 8 | Forschungsstand → Bergbau-Produktivitätsbonus | Level-Zählung der Infinite-Techs (R1) |
+| 9 | Jedes referenzierte Icon existiert **und** ist versioniert | 404-Icons im Deploy (R2) |
+| 10 | Jedes Alias-Ziel ist ein existierendes Rezept | ins Leere zeigende Suchaliase (R3) |
+
+Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
+Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
+
+## Weiterführend
+
+- `CLAUDE.md` (Repo-Wurzel) — verbindliche Projektregeln, allen voran das
+  Datenprinzip: Spieldaten ausschließlich aus Dump + Locale.
+- `migrationsplan.md` (dieser Ordner) — warum die Architektur so aussieht,
+  inklusive Status und bekannter offener Punkte.
 
 ## Bewusst nicht integriert
 
