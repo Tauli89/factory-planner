@@ -205,6 +205,70 @@ export const LEVEL_GRUPPE_NICHT_ERSTE = new Set(
   LEVEL_GRUPPEN.flatMap(g => g.ids.slice(1))
 );
 
+// gruppeId → LEVEL_GRUPPEN-Eintrag
+export const LEVEL_GRUPPE_MAP = Object.fromEntries(LEVEL_GRUPPEN.map(g => [g.id, g]));
+
+/**
+ * Übersetzt Level-IDs oberhalb des diskreten Maximums einer Infinite-Gruppe in
+ * Extra-Level dieser Gruppe – in-place auf den übergebenen Strukturen.
+ *
+ * Hintergrund: vor der Daten-Pipeline stammten die Techs aus einem Lua-Regex-
+ * Parser, der Bergbau-Produktivität als vier diskrete Techs führte
+ * (mining-productivity-1..4). Der Dump kennt nur -1..-3, wobei -3 die
+ * unendliche Tech ist (max_level "infinite"). Ohne diese Übersetzung fällt ein
+ * gespeichertes "mining-productivity-4" durch das TECH_MAP-Lookup in
+ * berechneBoni() und der Bonus sinkt still von +40 % auf +30 %.
+ *
+ * Greift generisch für jede Infinite-Level-Gruppe, nicht nur für Bergbau.
+ */
+export function migriereLevelAltlasten(erforscht, infiniteLevels) {
+  for (const id of [...erforscht]) {
+    if (TECH_MAP[id]) continue;                 // existierende Tech → nichts zu tun
+    const m = id.match(/^(.+)-(\d+)$/);
+    if (!m) continue;
+    const [, base, numStr] = m;
+    const gruppe = LEVEL_GRUPPE_MAP[base];
+    if (!gruppe?.isInfinite) continue;          // nur Infinite-Gruppen können überlaufen
+    erforscht.delete(id);
+    const extra = parseInt(numStr, 10) - gruppe.ids.length;
+    if (extra <= 0) continue;
+    // Level N > diskretes Maximum impliziert alle diskreten Level der Gruppe
+    for (const gid of gruppe.ids) erforscht.add(gid);
+    infiniteLevels.set(base, Math.max(infiniteLevels.get(base) ?? 0, extra));
+  }
+  return { erforscht, infiniteLevels };
+}
+
+/**
+ * Kumulierte Forschungsboni. Einzige Quelle für den in der Ergebnistabelle
+ * angezeigten Bergbau-Produktivitätsbonus (ForschungContext.boni).
+ *
+ * @param {Set<string>} erforscht              erforschte Tech-IDs
+ * @param {Map<string, number>} infiniteLevels Extra-Level je Infinite-Gruppe
+ */
+export function berechneBoni(erforscht, infiniteLevels) {
+  let miningBonus = 0;
+  for (const id of erforscht) {
+    const tech = TECH_MAP[id];
+    if (!tech) continue;
+    for (const eff of tech.effects) {
+      if (eff.type === 'mining_productivity') miningBonus += eff.value;
+    }
+  }
+  // Extra Infinite-Level-Boni (z. B. Bergbau-Produktivität auf Stufe 4+)
+  for (const [gruppeId, extraLevel] of infiniteLevels ?? []) {
+    if (extraLevel <= 0) continue;
+    const gruppe = LEVEL_GRUPPE_MAP[gruppeId];
+    if (!gruppe?.isInfinite) continue;
+    const infiniteTech = TECH_MAP[gruppe.ids[gruppe.ids.length - 1]];
+    if (!infiniteTech) continue;
+    for (const eff of infiniteTech.effects) {
+      if (eff.type === 'mining_productivity') miningBonus += eff.value * extraLevel;
+    }
+  }
+  return { miningBonus, assemblerBonus: 0 };
+}
+
 // ── Anzeige-Menge: Techs, die im UI (Grid und Baum) als Kachel erscheinen ────
 // – Level-Gruppen werden über ihre "erste" Tech repräsentiert (übrige Levels
 //   sind LEVEL_GRUPPE_NICHT_ERSTE und tauchen nicht separat auf).

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { TECH_MAP, PRESETS, LEVEL_GRUPPEN } from '../data/research';
+import { TECH_MAP, PRESETS, migriereLevelAltlasten, berechneBoni } from '../data/research';
 import gamedata from '../data/gamedata.json';
 
 const ForschungContext = createContext(null);
@@ -10,28 +10,24 @@ const LS_KEY_INFINITE = 'factoryplanner_infinite_v1';
 const IMMER_ERFORSCHT = ['automation-science-pack', 'steam-power', 'military'];
 
 function ladeAusStorage() {
+  let gespeichert = [];
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) return new Set([...IMMER_ERFORSCHT, ...JSON.parse(raw)]);
+    if (raw) gespeichert = JSON.parse(raw);
   } catch { /* ignore */ }
-  return new Set(IMMER_ERFORSCHT);
-}
-
-function ladeInfiniteAusStorage() {
+  let infinite = new Map();
   try {
     const raw = localStorage.getItem(LS_KEY_INFINITE);
-    if (raw) return new Map(JSON.parse(raw));
+    if (raw) infinite = new Map(JSON.parse(raw));
   } catch { /* ignore */ }
-  return new Map();
+  return migriereLevelAltlasten(new Set([...IMMER_ERFORSCHT, ...gespeichert]), infinite);
 }
 
-// Index für schnellen Lookup: gruppeId → LEVEL_GRUPPEN-Eintrag
-const GRUPPE_MAP = Object.fromEntries(LEVEL_GRUPPEN.map(g => [g.id, g]));
-
 export function ForschungProvider({ children }) {
-  const [erforscht,      setErforscht]      = useState(() => ladeAusStorage());
+  const [initial] = useState(ladeAusStorage);
+  const [erforscht,      setErforscht]      = useState(initial.erforscht);
   // infiniteLevels: Map<gruppeId, extraLevels> – Levels über den diskreten Max hinaus
-  const [infiniteLevels, setInfiniteLevels] = useState(() => ladeInfiniteAusStorage());
+  const [infiniteLevels, setInfiniteLevels] = useState(initial.infiniteLevels);
 
   const speichern = useCallback((neuSet) => {
     setErforscht(neuSet);
@@ -70,8 +66,12 @@ export function ForschungProvider({ children }) {
     for (const id of preset.ids) {
       for (const dep of alleVoraussetzungen(id)) neu.add(dep);
     }
-    speichern(neu);
-    speichernInfinite(new Map()); // Preset setzt infinite-Levels zurück
+    // Presets nennen Level-IDs (z. B. mining-productivity-4) als Ausdruck des
+    // gemeinten Levels; dieselbe Übersetzung wie beim Laden aus dem Storage.
+    const { erforscht: migriert, infiniteLevels: neuInfinite } =
+      migriereLevelAltlasten(neu, new Map());
+    speichern(migriert);
+    speichernInfinite(neuInfinite);
   }, [speichern, speichernInfinite, alleVoraussetzungen]);
 
   const allesZuruecksetzen = useCallback(() => {
@@ -100,29 +100,13 @@ export function ForschungProvider({ children }) {
     }
   }, [erforscht, infiniteLevels, speichern, speichernInfinite, alleVoraussetzungen]);
 
-  // Kumulierte Boni aus allen erforschten Technologien
-  const boni = useMemo(() => {
-    let miningBonus = 0;
-    for (const id of erforscht) {
-      const tech = TECH_MAP[id];
-      if (!tech) continue;
-      for (const eff of tech.effects) {
-        if (eff.type === 'mining_productivity') miningBonus += eff.value;
-      }
-    }
-    // Extra Infinite-Level-Boni (z.B. mining-productivity auf Stufe 5+)
-    for (const [gruppeId, extraLevel] of infiniteLevels) {
-      if (extraLevel <= 0) continue;
-      const gruppe = GRUPPE_MAP[gruppeId];
-      if (!gruppe?.isInfinite) continue;
-      const infiniteTech = TECH_MAP[gruppe.ids[gruppe.ids.length - 1]];
-      if (!infiniteTech) continue;
-      for (const eff of infiniteTech.effects) {
-        if (eff.type === 'mining_productivity') miningBonus += eff.value * extraLevel;
-      }
-    }
-    return { miningBonus, assemblerBonus: 0 };
-  }, [erforscht, infiniteLevels]);
+  // Kumulierte Boni aus allen erforschten Technologien.
+  // Rechenweg liegt in research.js, damit tools/verify-samples.mjs exakt
+  // denselben Pfad prüft (Stichprobe 8) statt einer Kopie.
+  const boni = useMemo(
+    () => berechneBoni(erforscht, infiniteLevels),
+    [erforscht, infiniteLevels],
+  );
 
   // Menge aller freigeschalteten Rezept-IDs
   const freigeschalteteRezepte = useMemo(() => {

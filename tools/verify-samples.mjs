@@ -18,7 +18,10 @@ import path from 'path';
 import { execFileSync }   from 'child_process';
 import { createHash }     from 'crypto';
 import { fileURLToPath }  from 'url';
-import { TECH, TECH_LAYOUT, LEVEL_GRUPPE_VON_TECH, zaehleTechStats } from '../src/data/research.js';
+import {
+  TECH, TECH_LAYOUT, LEVEL_GRUPPE_VON_TECH, LEVEL_GRUPPE_MAP,
+  zaehleTechStats, migriereLevelAltlasten, berechneBoni,
+} from '../src/data/research.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -386,6 +389,51 @@ if (hardcodeHits === 0) {
   console.log(`  ✓ keine hartkodierten Spielwerte in ${jsFiles.length} src/**.js gefunden`);
 }
 
+// ════════════ Stichprobe 8: Forschungsstand → Bergbau-Produktivitätsbonus ═════
+line();
+console.log('STICHPROBE 8 — Forschungsstand → Bergbau-Produktivitätsbonus.');
+console.log('  Prüft berechneBoni()/migriereLevelAltlasten() aus src/data/research.js —');
+console.log('  denselben Pfad, den ForschungContext.boni nutzt (keine Kopie).');
+console.log('  Der Dump kennt mining-productivity-1..3, wobei -3 unendlich ist:');
+console.log('  Level 1–3 sind diskret, Level 4+ sind Extra-Level der Infinite-Gruppe.');
+line();
+
+const BERGBAU_FAELLE = [
+  { titel: 'nichts erforscht',                    ids: [],                                     extra: null,                          erwartet: 0.0 },
+  { titel: 'Level 1',                             ids: ['mining-productivity-1'],              extra: null,                          erwartet: 0.1 },
+  { titel: 'Level 3 (diskretes Maximum)',         ids: ['mining-productivity-1', 'mining-productivity-2', 'mining-productivity-3'], extra: null, erwartet: 0.3 },
+  { titel: 'Level 4 via Infinite-Extra',          ids: ['mining-productivity-1', 'mining-productivity-2', 'mining-productivity-3'], extra: ['mining-productivity', 1], erwartet: 0.4 },
+  { titel: 'Level 8 via Infinite-Extra',          ids: ['mining-productivity-1', 'mining-productivity-2', 'mining-productivity-3'], extra: ['mining-productivity', 5], erwartet: 0.8 },
+  // Regression R1: Altstand aus der Vor-Pipeline-Zeit (vier diskrete Techs).
+  // Ohne Migration fiele "-4" durch das TECH_MAP-Lookup → still nur +30 %.
+  { titel: 'Altstand mining-productivity-1..4',   ids: ['mining-productivity-1', 'mining-productivity-2', 'mining-productivity-3', 'mining-productivity-4'], extra: null, erwartet: 0.4 },
+  { titel: 'Altstand nur mining-productivity-4',  ids: ['mining-productivity-4'],              extra: null,                          erwartet: 0.4 },
+];
+
+for (const fall of BERGBAU_FAELLE) {
+  const erforscht = new Set(fall.ids);
+  const infinite  = new Map(fall.extra ? [fall.extra] : []);
+  migriereLevelAltlasten(erforscht, infinite);
+  const { miningBonus } = berechneBoni(erforscht, infinite);
+  const ok = Math.abs(miningBonus - fall.erwartet) < 1e-9;
+  const pct = (v) => `+${(v * 100).toFixed(0).padStart(3)} %`;
+  console.log(`  ${fall.titel.padEnd(34)} → ${pct(miningBonus)} (erwartet ${pct(fall.erwartet)})   ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push(`Bergbau-Bonus "${fall.titel}": ${miningBonus} statt ${fall.erwartet}`);
+}
+
+// Die Zahl der Levels darf nicht hartkodiert sein — sie folgt aus dem Dump.
+const MP_GRUPPE = LEVEL_GRUPPE_MAP['mining-productivity'];
+if (!MP_GRUPPE) {
+  console.log('  ✗ Level-Gruppe "mining-productivity" fehlt');
+  failures.push('Level-Gruppe mining-productivity fehlt');
+} else {
+  const letzteInfinit = TECH.find(t => t.id === MP_GRUPPE.ids[MP_GRUPPE.ids.length - 1])?.is_infinite;
+  console.log(`\n  Gruppe aus Dump: ids=[${MP_GRUPPE.ids.join(', ')}]  isInfinite=${MP_GRUPPE.isInfinite}`);
+  const ok = MP_GRUPPE.isInfinite && letzteInfinit;
+  console.log(`  letzte Tech der Gruppe ist die unendliche:   ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push('mining-productivity: letzte Tech ist nicht unendlich');
+}
+
 line();
 
 if (failures.length) {
@@ -393,5 +441,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus).');
 }
