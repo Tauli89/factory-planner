@@ -18,7 +18,7 @@
  */
 
 import qualityGen                  from './generated/quality.json' with { type: 'json' };
-import { multiplierForLevel, QUALITY_UI, QUALITY_REIHENFOLGE } from './curated/quality';
+import { multiplierForLevel, QUALITY_UI, QUALITY_REIHENFOLGE } from './curated/quality.js';
 
 function buildQualitaeten() {
   // Sortierung: nach App-Reihenfolge (nicht nach Dump-level, weil legendary

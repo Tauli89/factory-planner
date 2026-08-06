@@ -29,12 +29,13 @@ import EinstellungenModal from './components/EinstellungenModal';
 import SnapshotManager from './components/SnapshotManager';
 import PlanetenAuswahl from './components/PlanetenAuswahl';
 import { EinstellungenProvider, useEinstellungen } from './context/EinstellungenContext';
-import { PlanetenProvider } from './context/PlanetenContext';
+import { PlanetenProvider, usePlaneten } from './context/PlanetenContext';
 import { berechneProduktion, maschinenAnzahl, getVerfuegbareRezepte } from './utils/berechnung';
+import { baueMaschinenAuswahl, getGlobaleMaschinenId } from './utils/maschinenAuswahl';
 import { encodePlan, decodePlan } from './utils/planShare';
 import { getExtraktorenFuer, getStandardExtraktor } from './utils/minerBerechnung';
 import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
-import { MASCHINEN_PER_TYPE } from './data/gamedata-adapter';
+import { MASCHINEN_PER_TYPE, MASCHINEN_ANZEIGE } from './data/gamedata-adapter';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from './data/belts';
 import { zaehleTechStats } from './data/research';
 
@@ -138,7 +139,7 @@ const MASCHINEN_TYP_LABEL = {
   },
 };
 
-function GlobaleMaschinenAuswahl({ globaleMaschinen, setGlobaleMaschine, sprache }) {
+function GlobaleMaschinenAuswahl({ globaleMaschinen, setGlobaleMaschine, sprache, defaultMaschinenPerType }) {
   const typen = Object.entries(MASCHINEN_PER_TYPE)
     .filter(([, maschinen]) => maschinen.length > 1)
     .map(([typ, maschinen]) => ({ typ, maschinen }));
@@ -153,7 +154,16 @@ function GlobaleMaschinenAuswahl({ globaleMaschinen, setGlobaleMaschine, sprache
       <div className="text-xs text-gray-400 font-semibold mb-2 uppercase tracking-wide">{header}</div>
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {typen.map(({ typ, maschinen }) => {
-          const selectedId = globaleMaschinen[typ] ?? maschinen[0].id;
+          // Ohne eigene Wahl zeigt das Dropdown, womit tatsächlich gerechnet
+          // wird — nicht die erste Option der Liste (Fix: getGlobaleMaschinenId
+          // ist dieselbe Quelle, die auch baueMaschinenAuswahl benutzt).
+          const selectedId = getGlobaleMaschinenId(typ, { globaleMaschinen, defaultMaschinenPerType });
+          // Eine Auswahl ausserhalb der Liste (z. B. Gießerei statt Ofen) bekommt
+          // eine eigene Option, damit das Feld nie leer steht und nie eine
+          // andere Maschine zeigt als die, mit der gerechnet wird.
+          const optionen = maschinen.some(m => m.id === selectedId)
+            ? maschinen
+            : [...maschinen, ...(MASCHINEN_ANZEIGE[selectedId] ? [MASCHINEN_ANZEIGE[selectedId]] : [])];
           return (
             <div key={typ} className="flex items-center gap-1.5">
               <span className="text-xs text-gray-500 shrink-0">{labels[typ] ?? typ}:</span>
@@ -162,7 +172,7 @@ function GlobaleMaschinenAuswahl({ globaleMaschinen, setGlobaleMaschine, sprache
                 onChange={e => setGlobaleMaschine(typ, e.target.value)}
                 className="bg-gray-700 border border-gray-600 text-white text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400"
               >
-                {maschinen.map(m => (
+                {optionen.map(m => (
                   <option key={m.id} value={m.id}>
                     {sprache === 'de' ? m.nameDe : m.nameEn}
                   </option>
@@ -288,11 +298,12 @@ function RechnerTab({ sprache, onReset }) {
 
   // effektiveBoni entscheidet zentral nach Modus (Frei → 0); die frühere
   // lokale Fallunterscheidung ist damit entfallen.
-  const { effektiveBoni: boni }                           = useForschung();
+  const { effektiveBoni: boni, freigeschalteteRezepte }   = useForschung();
   const { modulBoni }                                     = useModul();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
   const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem } = useBerechnung();
   const { techtreeModus, globaleMaschinen, setGlobaleMaschine } = useTechtree();
+  const { aktivePlaneten }                                = usePlaneten();
 
   const onPlanLoad = (neueItems) => {
     setItems(neueItems.map((it, i) => ({ ...it, key: keyRef.current + i + 1 })));
@@ -368,19 +379,23 @@ function RechnerTab({ sprache, onReset }) {
     return { combined, perItem: perItemList };
   }, [items, modulBoni, zielQualitaet, getQualityFaktorFuerMaschine, rezeptOverrides, ignorierteItems]);
 
-  // In Frei-Modus: overlay global machine per category for all recipes without a per-recipe override
-  const effectiveMaschinenOverrides = useMemo(() => {
-    if (techtreeModus) return maschinenOverrides;
-    const result = {};
-    for (const id of Object.keys(combined)) {
-      if (maschinenOverrides[id]) { result[id] = maschinenOverrides[id]; continue; }
-      const rezept = REZEPTE_MAP[id];
-      if (!rezept?.maschine) continue;
-      const global = globaleMaschinen[rezept.maschine];
-      if (global) result[id] = global;
-    }
-    return result;
-  }, [techtreeModus, maschinenOverrides, globaleMaschinen, combined]);
+  // Die eine Maschinen-Auswahl des Plans: rezeptId → konkrete Factorio-ID.
+  // Anzeige (Tabelle, Baum, Selects) und Rechnung (Anzahl, Strom, Brennstoff,
+  // Export) lesen ausschliesslich diese Map — kein zweiter Default-Pfad.
+  const maschinenAuswahlKontext = useMemo(() => ({
+    maschinenOverrides,
+    globaleMaschinen,
+    defaultMaschinenPerType: einstellungen.defaultMaschinenPerType,
+    techtreeModus,
+    freigeschalteteRezepte,
+    istVulcanus: aktivePlaneten.has('vulcanus'),
+  }), [maschinenOverrides, globaleMaschinen, einstellungen.defaultMaschinenPerType,
+       techtreeModus, freigeschalteteRezepte, aktivePlaneten]);
+
+  const maschinenAuswahl = useMemo(
+    () => baueMaschinenAuswahl(Object.keys(combined), maschinenAuswahlKontext),
+    [combined, maschinenAuswahlKontext],
+  );
 
   // Publish calculated machine list to BerechnungContext for FabrikPlaner
   const maschinenFuerPlaner = useMemo(() => {
@@ -398,12 +413,12 @@ function RechnerTab({ sprache, onReset }) {
           name:       r.name,
           nameEn:     r.nameEn,
           maschine:   r.maschine,
-          anzahl:     maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, effectiveMaschinenOverrides[id] ?? null, beaconConfigs[id] ?? null),
+          anzahl:     maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null),
           rateProMin: rateProSek * 60,
           rateProSek,
         };
       });
-  }, [combined, boni, modulBoni, maschinenQualitaet, effectiveMaschinenOverrides, beaconConfigs]);
+  }, [combined, boni, modulBoni, maschinenQualitaet, maschinenAuswahl, beaconConfigs]);
 
   useEffect(() => {
     setMaschinenListe(maschinenFuerPlaner);
@@ -606,6 +621,7 @@ function RechnerTab({ sprache, onReset }) {
             globaleMaschinen={globaleMaschinen}
             setGlobaleMaschine={setGlobaleMaschine}
             sprache={sprache}
+            defaultMaschinenPerType={einstellungen.defaultMaschinenPerType}
           />
         )}
       </section>
@@ -637,7 +653,7 @@ function RechnerTab({ sprache, onReset }) {
               produktion={combined}
               perItem={perItem}
               foerderband={foerderband?.id !== 'keins' ? foerderband : null}
-              maschinenOverrides={effectiveMaschinenOverrides}
+              maschinenAuswahl={maschinenAuswahl}
               onMaschinenOverrideChange={techtreeModus ? updateMaschinenOverride : null}
               beaconConfigs={beaconConfigs}
               onBeaconConfigChange={updateBeaconConfig}
@@ -654,7 +670,7 @@ function RechnerTab({ sprache, onReset }) {
           {ansicht === 'baum' && (
             <ProduktionsBaum
               perItem={perItem}
-              maschinenOverrides={maschinenOverrides}
+              maschinenAuswahl={maschinenAuswahl}
               rezeptOverrides={rezeptOverrides}
             />
           )}
@@ -677,6 +693,7 @@ function RechnerTab({ sprache, onReset }) {
       {zeigeExport && (
         <ExportModal
           combined={combined}
+          maschinenAuswahl={maschinenAuswahl}
           maschinenOverrides={maschinenOverrides}
           beaconConfigs={beaconConfigs}
           items={items}

@@ -1,5 +1,5 @@
-import gamedata from './gamedata.json';
-import { CATEGORY_ZU_PLANETEN, REZEPT_PLANETEN_OVERRIDE } from './planets';
+import gamedata from './gamedata.json' with { type: 'json' };
+import { CATEGORY_ZU_PLANETEN, REZEPT_PLANETEN_OVERRIDE } from './planets.js';
 
 // ── Abstract machine types (same constants as before) ────────────────────────
 export const MASCHINEN = {
@@ -313,3 +313,11 @@ export const MASCHINEN_PER_TYPE = (() => {
   for (const list of Object.values(result)) list.sort((a, b) => a.speed - b.speed);
   return result;
 })();
+
+// Maschinen-ID → Anzeigeeintrag in derselben Form wie MASCHINEN_PER_TYPE.
+// Für Selects, deren Auswahl ausserhalb der Typ-Liste liegen kann.
+export const MASCHINEN_ANZEIGE = Object.fromEntries(
+  Object.entries(gamedata.machines).map(([id, m]) => [id, {
+    id, nameDe: m.name.de, nameEn: m.name.en, speed: m.crafting_speed,
+  }]),
+);

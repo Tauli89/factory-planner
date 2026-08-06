@@ -20,7 +20,7 @@ function istFluidItem(id) {
   return item?.category === 'fluid' || item?.subgroup === 'fluid';
 }
 
-function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMulti, maschinenOverrides, pfad) {
+function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl, pfad) {
   if (pfad.has(id)) return null;
 
   const rezeptId    = rezeptOverrides[id] ?? id;
@@ -37,12 +37,12 @@ function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMul
     for (const zutat of rezept.zutaten) {
       if (zutat.id === id) continue;
       const zutatRate = (zutat.menge / rezept.ergibt) * rateProSek * ingredientFaktor;
-      const kind = buildBaumKnoten(zutat.id, zutatRate, rezeptOverrides, modulBoni, boni, mQMulti, maschinenOverrides, neuePfad);
+      const kind = buildBaumKnoten(zutat.id, zutatRate, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl, neuePfad);
       if (kind) kinder.push(kind);
     }
   }
 
-  const overrideId = maschinenOverrides[id] ?? null;
+  const overrideId = maschinenAuswahl[id] ?? null;
   const anzahl = istRohstoff
     ? null
     : maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId);
@@ -142,7 +142,7 @@ function BaumZeile({ knoten, sprache, maschinenLabels, eingeklappt, onToggle, tx
   );
 }
 
-export default function ProduktionsBaum({ perItem, maschinenOverrides = {}, rezeptOverrides = {} }) {
+export default function ProduktionsBaum({ perItem, maschinenAuswahl = {}, rezeptOverrides = {} }) {
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
   const { effektiveBoni: boni } = useForschung();
   const { modulBoni }      = useModul();
@@ -169,11 +169,11 @@ export default function ProduktionsBaum({ perItem, maschinenOverrides = {}, reze
           modulBoni,
           boni,
           mQMulti,
-          maschinenOverrides,
+          maschinenAuswahl,
           new Set(),
         ),
       })),
-    [perItem, rezeptOverrides, modulBoni, boni, mQMulti, maschinenOverrides],
+    [perItem, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl],
   );
 
   const alleIds = useMemo(() => {

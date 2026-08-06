@@ -1,10 +1,10 @@
-import { REZEPTE_MAP, MASCHINEN, ITEM_TO_REZEPTE_IDS, REZEPT_ZU_ITEM_ID } from '../data/recipes';
-import { MASCHINEN_STROMVERBRAUCH, ENERGIEQUELLEN, ABSTRACT_STANDARD_ID } from '../data/machines';
-import { DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter';
-import gamedata     from '../data/gamedata.json';
+import { REZEPTE_MAP, MASCHINEN, ITEM_TO_REZEPTE_IDS, REZEPT_ZU_ITEM_ID } from '../data/recipes.js';
+import { MASCHINEN_STROMVERBRAUCH, ENERGIEQUELLEN, ABSTRACT_STANDARD_ID } from '../data/machines.js';
+import { DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter.js';
+import gamedata     from '../data/gamedata.json' with { type: 'json' };
 import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
 import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
-import { kuratierteMaschine } from '../data/curated/machines';
+import { kuratierteMaschine } from '../data/curated/machines.js';
 import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
 import { getEnergieQuelle } from './brennstoff.js';
 
@@ -139,8 +139,9 @@ export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, 
   if (!rezept || rezept.zeit === 0) return null;
 
   let geschwindigkeit;
-  if (maschinenOverrideId && gamedata.machines[maschinenOverrideId]) {
-    geschwindigkeit = gamedata.machines[maschinenOverrideId].crafting_speed;
+  const gewaehlt = maschinenOverrideId ? getMachine(maschinenOverrideId) : null;
+  if (gewaehlt) {
+    geschwindigkeit = gewaehlt.crafting_speed;
   } else {
     geschwindigkeit = MASCHINENGESCHWINDIGKEIT[rezept.maschine] ?? 1.0;
   }
@@ -193,8 +194,9 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
   if (!rezept || rezept.zeit === 0) return null;
 
   let speed;
-  if (maschinenOverrideId && gamedata.machines[maschinenOverrideId]) {
-    speed = gamedata.machines[maschinenOverrideId].crafting_speed;
+  const gewaehlt = maschinenOverrideId ? getMachine(maschinenOverrideId) : null;
+  if (gewaehlt) {
+    speed = gewaehlt.crafting_speed;
   } else {
     speed = MASCHINENGESCHWINDIGKEIT[rezept.maschine] ?? 1.0;
   }
@@ -218,8 +220,13 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
 
 /**
  * Berechnet den Gesamtstromverbrauch der Produktionskette.
- * Gibt pro Maschinen-Typ die Anzahl und kW-Werte zurück,
- * sowie den Gesamtverbrauch und Energieempfehlungen.
+ * Gibt pro Maschine die Anzahl und kW-Werte zurück, sowie den Gesamtverbrauch
+ * und Energieempfehlungen.
+ *
+ * `maschinenAuswahl` (rezeptId → konkrete Maschinen-ID) kommt aus
+ * utils/maschinenAuswahl.js und ist dieselbe Auswahl, die die Tabelle anzeigt.
+ * Fehlt ein Eintrag, greift der Standard-Vertreter des Typs — dieselbe Quelle,
+ * aus der auch MASCHINEN_STROMVERBRAUCH gebildet wird.
  *
  * Verbrenner (energy_source.type === "burner": Steinofen, Stahlofen,
  * Biokammer …) landen NICHT in perTyp und damit weder im Gesamtverbrauch
@@ -231,25 +238,25 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
  * bleiben bewusst unverändert im Strom-Pfad — Entscheidung offen, siehe
  * Abschlussbericht der Verbrenner-Session.
  */
-export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenOverrides = {}, beaconConfigs = {}) {
-  const perTyp          = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name? }
+export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenAuswahl = {}, beaconConfigs = {}) {
+  const perTyp          = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name, abstractTyp }
   const brennstoffTypen = {}; // maschinenId  → { anzahl, kwProMaschine, leistungKW, effectivity, name }
 
   for (const [id, rateProSek] of Object.entries(produktion)) {
     const rezept = REZEPTE_MAP[id];
     if (!rezept || rezept.zeit === 0) continue;
 
-    const overrideId = maschinenOverrides[id] ?? null;
+    const overrideId = maschinenAuswahl[id] ?? ABSTRACT_STANDARD_ID[rezept.maschine] ?? null;
     const beaconCfg  = beaconConfigs[id] ?? null;
     const anzahl = maschinenAnzahl(id, rateProSek, boni, modulBoni, maschinenQualitaetMulti, overrideId, beaconCfg);
     if (!anzahl) continue;
 
     let maschinenKey, kwProMaschine, name;
-    if (overrideId && gamedata.machines[overrideId]) {
-      const m = gamedata.machines[overrideId];
+    const gewaehlt = overrideId ? getMachine(overrideId) : null;
+    if (gewaehlt) {
       maschinenKey  = overrideId;
-      kwProMaschine = m.energy_usage_kw;
-      name          = { de: m.name.de, en: m.name.en };
+      kwProMaschine = gewaehlt.energy_usage_kw;
+      name          = { de: gewaehlt.name.de, en: gewaehlt.name.en };
     } else {
       maschinenKey  = rezept.maschine;
       kwProMaschine = MASCHINEN_STROMVERBRAUCH[rezept.maschine] ?? 0;
@@ -269,15 +276,13 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
     // Produktionsmaschinen denselben Faktor benutzen.
     const effectiveKwPro = kwProMaschine * energieFaktorVon(energieFaktor);
 
-    // Auch ohne Override braucht die Weiche die konkrete Factorio-Maschine:
-    // der abstrakte Typ BIOKAMMER steht z. B. für die Biokammer, einen
-    // Verbrenner. Der Standard-Vertreter ist dieselbe Quelle, aus der auch
-    // MASCHINEN_STROMVERBRAUCH kommt.
-    const konkreteId = overrideId ?? ABSTRACT_STANDARD_ID[rezept.maschine] ?? null;
+    // Die Weiche braucht die konkrete Factorio-Maschine: der abstrakte Typ
+    // BIOKAMMER steht z. B. für die Biokammer, einen Verbrenner.
+    const konkreteId = overrideId;
     const quelle     = konkreteId ? getEnergieQuelle(konkreteId) : null;
 
     if (quelle?.type === 'burner') {
-      const m = gamedata.machines[konkreteId];
+      const m = getMachine(konkreteId);
       if (!brennstoffTypen[konkreteId]) {
         brennstoffTypen[konkreteId] = {
           anzahl: 0, kwProMaschine, leistungKW: 0,
@@ -291,7 +296,9 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
     }
 
     if (!perTyp[maschinenKey]) {
-      perTyp[maschinenKey] = { anzahl: 0, kwProMaschine, totalKW: 0, name };
+      // abstractTyp nur fürs UI (Farbe je Maschinengruppe) — die Rechnung
+      // hängt ausschließlich an der konkreten Maschine.
+      perTyp[maschinenKey] = { anzahl: 0, kwProMaschine, totalKW: 0, name, abstractTyp: rezept.maschine };
     }
     perTyp[maschinenKey].anzahl  += anzahl;
     perTyp[maschinenKey].totalKW += anzahl * effectiveKwPro;
@@ -330,8 +337,8 @@ export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMu
       const wastedMachines = actualMachines - exactMachines;
 
       const rezept = REZEPTE_MAP[e.id];
-      const currentBaseSpeed = (e.selectedMaschinenId && gamedata.machines[e.selectedMaschinenId])
-        ? gamedata.machines[e.selectedMaschinenId].crafting_speed
+      const currentBaseSpeed = (e.selectedMaschinenId && getMachine(e.selectedMaschinenId))
+        ? getMachine(e.selectedMaschinenId).crafting_speed
         : (MASCHINENGESCHWINDIGKEIT[rezept?.maschine] ?? 1.0);
 
       const verfuegbare  = e.verfuegbareMaschinen ?? [];

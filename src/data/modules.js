@@ -9,8 +9,8 @@
 
 import modulesGen  from './generated/modules.json' with { type: 'json' };
 import machinesGen from './generated/machines.json' with { type: 'json' };
-import { ABSTRACT_STANDARD_ID } from './machines';
-import { kuratierteMaschine }  from './curated/machines';
+import { ABSTRACT_STANDARD_ID } from './machines.js';
+import { kuratierteMaschine }  from './curated/machines.js';
 
 // ── App-interne ID → Factorio-Rezept-/Modul-ID (App-Namenskonvention) ────────
 export const MODUL_RECIPE_ID = {

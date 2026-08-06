@@ -7,12 +7,16 @@ import ModulAuswahl from './ModulAuswahl';
 import {
   berechneProduktion, maschinenAnzahl, berechneStromverbrauch, getVerfuegbareRezepte,
 } from '../utils/berechnung';
+import { baueMaschinenAuswahl } from '../utils/maschinenAuswahl';
 import { REZEPTE_MAP } from '../data/recipes';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from '../data/belts';
 import { useForschung } from '../context/ForschungContext';
 import { useModul } from '../context/ModulContext';
 import { useQuality } from '../context/QualityContext';
 import { useSprache } from '../context/SprachContext';
+import { useTechtree } from '../context/TechtreeContext';
+import { useEinstellungen } from '../context/EinstellungenContext';
+import { usePlaneten } from '../context/PlanetenContext';
 
 const TX = {
   de: {
@@ -260,8 +264,11 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
   const { sprache }                                                        = useSprache();
   const { modulBoni }                                                      = useModul();
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
-  const { effektiveBoni: boni } = useForschung();
+  const { effektiveBoni: boni, freigeschalteteRezepte } = useForschung();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
+  const { techtreeModus, globaleMaschinen } = useTechtree();
+  const { einstellungen }                   = useEinstellungen();
+  const { aktivePlaneten }                  = usePlaneten();
   const tx = TX[sprache];
 
   const [nameA, setNameA] = useState(sprache === 'de' ? 'Setup A' : 'Setup A');
@@ -296,23 +303,44 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
     [itemsB, modulBoni, getQualityFaktorFuerMaschine, zielQualitaet],
   );
 
-  const buildAnzahlMap = (combined, maschinenOverrides, beaconConfigs) => {
+  // Beide Setups loesen die Maschinenwahl ueber dieselbe Quelle auf wie der
+  // Rechner-Tab (utils/maschinenAuswahl.js) — sonst zeigt der Vergleich andere
+  // Zahlen als die Tabelle, aus der er gestartet wurde.
+  const auswahlKontext = useMemo(() => ({
+    globaleMaschinen,
+    defaultMaschinenPerType: einstellungen.defaultMaschinenPerType,
+    techtreeModus,
+    freigeschalteteRezepte,
+    istVulcanus: aktivePlaneten.has('vulcanus'),
+  }), [globaleMaschinen, einstellungen.defaultMaschinenPerType, techtreeModus,
+       freigeschalteteRezepte, aktivePlaneten]);
+
+  const maschinenAuswahlA = useMemo(
+    () => baueMaschinenAuswahl(Object.keys(combinedA), { ...auswahlKontext, maschinenOverrides: maschinenOverridesA }),
+    [combinedA, maschinenOverridesA, auswahlKontext],
+  );
+  const maschinenAuswahlB = useMemo(
+    () => baueMaschinenAuswahl(Object.keys(combinedB), { ...auswahlKontext, maschinenOverrides: maschinenOverridesB }),
+    [combinedB, maschinenOverridesB, auswahlKontext],
+  );
+
+  const buildAnzahlMap = (combined, maschinenAuswahl, beaconConfigs) => {
     const result = {};
     for (const [id, rate] of Object.entries(combined)) {
       const rezept = REZEPTE_MAP[id];
       if (!rezept || rezept.zeit === 0) continue;
-      result[id] = maschinenAnzahl(id, rate, boni, modulBoni, mQMulti, maschinenOverrides[id] ?? null, beaconConfigs[id] ?? null);
+      result[id] = maschinenAnzahl(id, rate, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null);
     }
     return result;
   };
 
   const anzahlMapA = useMemo(
-    () => buildAnzahlMap(combinedA, maschinenOverridesA, beaconConfigsA),
-    [combinedA, maschinenOverridesA, beaconConfigsA, boni, modulBoni, mQMulti],
+    () => buildAnzahlMap(combinedA, maschinenAuswahlA, beaconConfigsA),
+    [combinedA, maschinenAuswahlA, beaconConfigsA, boni, modulBoni, mQMulti],
   );
   const anzahlMapB = useMemo(
-    () => buildAnzahlMap(combinedB, maschinenOverridesB, beaconConfigsB),
-    [combinedB, maschinenOverridesB, beaconConfigsB, boni, modulBoni, mQMulti],
+    () => buildAnzahlMap(combinedB, maschinenAuswahlB, beaconConfigsB),
+    [combinedB, maschinenAuswahlB, beaconConfigsB, boni, modulBoni, mQMulti],
   );
 
   const aktiveMaschinenA = useMemo(() => {
@@ -328,12 +356,12 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
   }, [combinedB]);
 
   const stromA = useMemo(
-    () => berechneStromverbrauch(combinedA, boni, modulBoni, mQMulti, maschinenOverridesA, beaconConfigsA),
-    [combinedA, boni, modulBoni, mQMulti, maschinenOverridesA, beaconConfigsA],
+    () => berechneStromverbrauch(combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA),
+    [combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA],
   );
   const stromB = useMemo(
-    () => berechneStromverbrauch(combinedB, boni, modulBoni, mQMulti, maschinenOverridesB, beaconConfigsB),
-    [combinedB, boni, modulBoni, mQMulti, maschinenOverridesB, beaconConfigsB],
+    () => berechneStromverbrauch(combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB),
+    [combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB],
   );
 
   const gesamtMaschinenA = Object.values(anzahlMapA).reduce((s, v) => s + (v ?? 0), 0);
@@ -435,7 +463,7 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
                 produktion={combinedA}
                 perItem={perItemA}
                 foerderband={foerderbandProp}
-                maschinenOverrides={maschinenOverridesA}
+                maschinenAuswahl={maschinenAuswahlA}
                 onMaschinenOverrideChange={(id, mid) => setMaschinenOverridesA(prev => ({ ...prev, [id]: mid }))}
                 beaconConfigs={beaconConfigsA}
                 onBeaconConfigChange={(id, cfg) => setBeaconConfigsA(prev => ({ ...prev, [id]: cfg }))}
@@ -466,7 +494,7 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
                 produktion={combinedB}
                 perItem={perItemB}
                 foerderband={foerderbandProp}
-                maschinenOverrides={maschinenOverridesB}
+                maschinenAuswahl={maschinenAuswahlB}
                 onMaschinenOverrideChange={(id, mid) => setMaschinenOverridesB(prev => ({ ...prev, [id]: mid }))}
                 beaconConfigs={beaconConfigsB}
                 onBeaconConfigChange={(id, cfg) => setBeaconConfigsB(prev => ({ ...prev, [id]: cfg }))}

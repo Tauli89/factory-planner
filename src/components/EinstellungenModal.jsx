@@ -4,40 +4,29 @@ import { useSprache } from '../context/SprachContext';
 import { MASCHINEN } from '../data/recipes';
 import { MODULE_TYPEN, MODUL_SLOTS } from '../data/modules';
 import { FOERDERBAENDER } from '../data/belts';
+import { MASCHINEN_PER_TYPE } from '../data/gamedata-adapter';
+import { EXTRAKTOREN } from '../utils/minerBerechnung';
+import { getGlobaleMaschinenId } from '../utils/maschinenAuswahl';
 
-// ── Static option lists ───────────────────────────────────────────────────────
+// ── Option lists ──────────────────────────────────────────────────────────────
+// Namen und Geschwindigkeiten kommen aus den generierten Daten, nicht aus
+// eigenen Listen — sonst zeigt dieser Dialog andere Maschinennamen als die
+// globalen Selects im Rechner und laeuft beim naechsten Patch aus dem Ruder.
+
+// Abbaumaschinen haben keine crafting_categories und stehen deshalb nicht in
+// MASCHINEN_PER_TYPE; fuer sie ist die Erz-Kategorie das Kriterium.
+const ERZ_KATEGORIE = 'basic-solid';
+
+const BERGBAU_MASCHINEN = EXTRAKTOREN
+  .filter(m => m.resource_categories?.includes(ERZ_KATEGORIE))
+  .map(m => ({ id: m.id, nameDe: m.name.de, nameEn: m.name.en, speed: m.crafting_speed }))
+  .sort((a, b) => a.speed - b.speed);
 
 const MASCHINEN_OPTIONEN = [
-  {
-    typ: MASCHINEN.ASSEMBLER,
-    de: 'Montage',
-    en: 'Assembly',
-    optionen: [
-      { id: 'assembling-machine-1', de: 'Montageautomat 1 (0.5/s)', en: 'Assembling Machine 1 (0.5/s)' },
-      { id: 'assembling-machine-2', de: 'Montageautomat 2 (0.75/s)', en: 'Assembling Machine 2 (0.75/s)' },
-      { id: 'assembling-machine-3', de: 'Montageautomat 3 (1.25/s)', en: 'Assembling Machine 3 (1.25/s)' },
-    ],
-  },
-  {
-    typ: MASCHINEN.SCHMELZOFEN,
-    de: 'Schmelze',
-    en: 'Smelting',
-    optionen: [
-      { id: 'stone-furnace',    de: 'Steinofen (1/s)',         en: 'Stone Furnace (1/s)' },
-      { id: 'steel-furnace',    de: 'Stahlofen (2/s)',         en: 'Steel Furnace (2/s)' },
-      { id: 'electric-furnace', de: 'Elektrischer Ofen (2/s)', en: 'Electric Furnace (2/s)' },
-    ],
-  },
-  {
-    typ: MASCHINEN.BERGBAU,
-    de: 'Bergbau',
-    en: 'Mining',
-    optionen: [
-      { id: 'electric-mining-drill', de: 'Bergbaubohrer (0.5/s)',      en: 'Electric Mining Drill (0.5/s)' },
-      { id: 'big-mining-drill',      de: 'Großer Bergbaubohrer (2.5/s)', en: 'Big Mining Drill (2.5/s)' },
-    ],
-  },
-];
+  { typ: MASCHINEN.ASSEMBLER,   de: 'Montage',  en: 'Assembly', optionen: MASCHINEN_PER_TYPE[MASCHINEN.ASSEMBLER]   ?? [] },
+  { typ: MASCHINEN.SCHMELZOFEN, de: 'Schmelze', en: 'Smelting', optionen: MASCHINEN_PER_TYPE[MASCHINEN.SCHMELZOFEN] ?? [] },
+  { typ: MASCHINEN.BERGBAU,     de: 'Bergbau',  en: 'Mining',   optionen: BERGBAU_MASCHINEN },
+].filter(({ optionen }) => optionen.length > 0);
 
 const MODUL_MASCHINEN = [
   { typ: MASCHINEN.ASSEMBLER,     de: 'Montageautomat',    en: 'Assembling Machine' },
@@ -225,12 +214,14 @@ export default function EinstellungenModal({ onClose }) {
                 <div key={typ} className="flex items-center gap-3">
                   <span className="text-sm text-gray-400 w-24 shrink-0">{isDE ? de : en}</span>
                   <select
-                    value={einstellungen.defaultMaschinenPerType[typ] ?? optionen[0].id}
+                    value={getGlobaleMaschinenId(typ, { defaultMaschinenPerType: einstellungen.defaultMaschinenPerType })}
                     onChange={e => setDefaultMaschine(typ, e.target.value)}
                     className="flex-1 bg-gray-800 border border-gray-600 text-white text-sm rounded-lg px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-amber-400"
                   >
                     {optionen.map(o => (
-                      <option key={o.id} value={o.id}>{isDE ? o.de : o.en}</option>
+                      <option key={o.id} value={o.id}>
+                        {isDE ? o.nameDe : o.nameEn} ({o.speed}/s)
+                      </option>
                     ))}
                   </select>
                 </div>

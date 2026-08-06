@@ -1,5 +1,5 @@
-import { MODULE_TYPEN, MODULE_MAP, MODUL_SLOTS } from '../data/modules';
-import { REZEPTE_MAP } from '../data/recipes';
+import { MODULE_TYPEN, MODULE_MAP, MODUL_SLOTS } from '../data/modules.js';
+import { REZEPTE_MAP } from '../data/recipes.js';
 
 export const OPTIMIERUNGSZIELE = {
   MAX_OUTPUT:     'max_output',

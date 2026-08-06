@@ -97,12 +97,19 @@ mit auf, es ist also nicht optional.
 | 12 | Frei- und Techtree-Modus im selben Lauf | Techtree-Einflüsse, die in den Frei-Modus zurückwandern |
 | 13 | Module in Abbaumaschinen, Energie-/Verschmutzungsfaktoren | Modul-Effekte und die −80 %-Kappe |
 | 14 | Verbrenner: Strom-Weiche, Brennstoff-Formel, Fixpunkt | Verbrenner in der Stromtabelle, fehlender Brennstoffbedarf |
+| 15 | Maschinen-Auswahl: Anzeige == Rechnung in beiden Modi | Selects, die eine andere Maschine zeigen als gerechnet wird |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 15 prüft `src/utils/maschinenAuswahl.js` — die einzige Stelle, die
+entscheidet, welche konkrete Maschine hinter einer Rezeptzeile steckt. Sie
+vergleicht den Wert der globalen Selects mit dem, was die Zeile rechnet, in
+beiden Modi, und zeigt für jeden Typ mit, welche Maschine die frühere
+„erste Option der Liste" gewesen wäre.
 
 Stichprobe 14 kam mit der Verbrenner-Session. Sie prüft denselben Plan
 zweimal — mit Elektro-Ofen (Regressionsschutz: unverändert 1200 kW) und

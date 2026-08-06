@@ -33,6 +33,11 @@ import {
   istVerbrenner, getBrennstoffeFuer, getStandardBrennstoff,
   brennstoffRateProSekunde, brennstoffBedarfProSekunde,
 } from '../src/utils/brennstoff.js';
+import {
+  getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
+} from '../src/utils/maschinenAuswahl.js';
+import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
+import { MASCHINEN_PER_TYPE } from '../src/data/gamedata-adapter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO      = path.resolve(__dirname, '..');
@@ -955,6 +960,92 @@ console.log(`\n  1 Steinofen 90 kW mit Kohle: ${fmt(vollLeistung, 4)}/s = ${fmt(
 console.log('  Halbe Leistung (Effizienzmodule) -> halber Brennstoff   ' + (skalaOk ? '✓' : '✗ FAIL'));
 if (!skalaOk) failures.push(`brennstoffRateProSekunde falsch: 90 kW -> ${vollLeistung} statt 0.0225`);
 
+// ═════════ Stichprobe 15: Anzeige-Auswahl == Rechen-Auswahl ══════════════════
+line();
+console.log('STICHPROBE 15 — Maschinen-Auswahl: Anzeige und Rechnung, beide Modi');
+console.log('  Prueft die App-Funktionen aus src/utils/maschinenAuswahl.js direkt:');
+console.log('  was die Selects zeigen, ist was berechneStromverbrauch rechnet.');
+line();
+
+// Frei-Modus, nichts eingestellt: frueher zeigte das globale Dropdown die erste
+// Option der Liste (Schmelzofen/stone-furnace), gerechnet wurde mit dem
+// Standard-Vertreter (Lichtbogenofen/electric-furnace).
+const s15Typen = Object.entries(MASCHINEN_PER_TYPE).filter(([, l]) => l.length > 1);
+let s15AnzeigeOk = true;
+let s15ErsteOptionFall = 0;
+for (const [typ, liste] of s15Typen) {
+  const angezeigt = getGlobaleMaschinenId(typ, {});                 // was der Select zeigt
+  // Ein Rezept dieses Typs — was die Zeile (und damit die Rechnung) benutzt.
+  const rezeptId  = Object.values(gd.recipes)
+    .map(r => r.id)
+    .find(id => abstractFor(gd.recipes[id]) === typ && gd.recipes[id].energy_required > 0);
+  const gerechnet = rezeptId ? getEffektiveMaschinenId(rezeptId, {}) : angezeigt;
+  const gleich    = angezeigt === gerechnet;
+  if (!gleich) s15AnzeigeOk = false;
+  if (liste[0].id !== angezeigt) s15ErsteOptionFall++;
+  console.log(`  Frei     ${typ.padEnd(12)} Anzeige ${String(angezeigt).padEnd(20)} ` +
+              `Rechnung ${String(gerechnet).padEnd(20)} (erste Option waere ${liste[0].id})   ${gleich ? '✓' : '✗ FAIL'}`);
+  if (!gleich) failures.push(`Frei-Modus ${typ}: Anzeige ${angezeigt}, Rechnung ${gerechnet}`);
+}
+// Ohne mindestens einen Typ, bei dem die erste Option NICHT der Standard-
+// Vertreter ist, wuerde die Stichprobe den alten Fehler gar nicht sehen.
+if (s15ErsteOptionFall === 0) {
+  failures.push('Stichprobe 15 ist blind: bei keinem Typ weicht die erste Option vom Standard-Vertreter ab');
+}
+console.log(`  ${s15ErsteOptionFall} von ${s15Typen.length} Typen wuerden mit "erste Option" falsch anzeigen ` +
+            `— genau der behobene Fehler.   ${s15AnzeigeOk ? '✓' : '✗ FAIL'}`);
+
+// Modus-Trennung: die globale Wahl ist eine Frei-Modus-Einstellung und darf im
+// Techtree-Modus nicht durchschlagen. Dort zaehlen Einstellung bzw. Forschungsstand.
+const alleRezepte15 = new Set(Object.keys(gd.recipes));
+const globalOfen15  = { globaleMaschinen: { schmelzofen: 'stone-furnace' } };
+const s15Frei = getEffektiveMaschinenId('iron-plate', globalOfen15);
+const s15TechtreeOhneEinstellung = getEffektiveMaschinenId('iron-plate', {
+  ...globalOfen15, techtreeModus: true, freigeschalteteRezepte: alleRezepte15,
+});
+const s15TechtreeMitEinstellung = getEffektiveMaschinenId('iron-plate', {
+  ...globalOfen15, techtreeModus: true, freigeschalteteRezepte: alleRezepte15,
+  defaultMaschinenPerType: { schmelzofen: 'electric-furnace' },
+});
+const s15BesteSoll = getBesteMaschineId('iron-plate', alleRezepte15);
+const s15ModusOk = s15Frei === 'stone-furnace'
+  && s15TechtreeOhneEinstellung === s15BesteSoll
+  && s15TechtreeOhneEinstellung !== 'stone-furnace'
+  && s15TechtreeMitEinstellung === 'electric-furnace';
+console.log(`\n  Frei     iron-plate + globale Wahl stone-furnace -> ${s15Frei} (erwartet stone-furnace)`);
+console.log(`  Techtree dieselbe globale Wahl, keine Einstellung -> ${s15TechtreeOhneEinstellung} ` +
+            `(erwartet ${s15BesteSoll} = bester Forschungsstand, NICHT stone-furnace)`);
+console.log(`  Techtree dieselbe globale Wahl, Einstellung Lichtbogenofen -> ${s15TechtreeMitEinstellung} ` +
+            `(erwartet electric-furnace)   ${s15ModusOk ? '✓' : '✗ FAIL'}`);
+if (!s15ModusOk) {
+  failures.push(`Modus-Trennung: Frei ${s15Frei} (soll stone-furnace), ` +
+    `Techtree ohne Einstellung ${s15TechtreeOhneEinstellung} (soll ${s15BesteSoll}), ` +
+    `Techtree mit Einstellung ${s15TechtreeMitEinstellung} (soll electric-furnace)`);
+}
+
+// Der Zahlenbeweis: dieselbe Auswahl in berechneStromverbrauch. Mit dem
+// Steinofen (Verbrenner) darf kein Ofen-Strom mehr in perTyp stehen.
+const p15   = berechneProduktion('electronic-circuit', 1, {}, {});
+const a15std = baueMaschinenAuswahl(Object.keys(p15), {});
+const a15ofen = baueMaschinenAuswahl(Object.keys(p15), { globaleMaschinen: { schmelzofen: 'stone-furnace' } });
+const st15std  = berechneStromverbrauch(p15, {}, {}, 1, a15std,  {});
+const st15ofen = berechneStromverbrauch(p15, {}, {}, 1, a15ofen, {});
+const s15StromOk = st15std.gesamtKW === 1200
+  && Object.keys(st15std.brennstoffTypen).length === 0
+  && st15ofen.gesamtKW === 300
+  && st15ofen.brennstoffTypen['stone-furnace']?.anzahl === 9
+  && Object.keys(st15std.perTyp).every(k => a15std[Object.keys(a15std).find(r => a15std[r] === k)] === k);
+console.log(`\n  Standard-Auswahl  -> ${st15std.gesamtKW} kW Strom (erwartet 1200), ` +
+            `Verbrenner ${Object.keys(st15std.brennstoffTypen).length} (erwartet 0)`);
+console.log(`  Global Steinofen  -> ${st15ofen.gesamtKW} kW Strom (erwartet 300, nur Assembler), ` +
+            `${st15ofen.brennstoffTypen['stone-furnace']?.anzahl} Steinoefen (erwartet 9)   ${s15StromOk ? '✓' : '✗ FAIL'}`);
+console.log('  Die Stromtabelle ist nach konkreten Maschinen gruppiert — jeder');
+console.log('  Schluessel ist eine Maschine aus der angezeigten Auswahl.');
+if (!s15StromOk) {
+  failures.push(`Auswahl schlaegt nicht auf die Stromrechnung durch: Standard ${st15std.gesamtKW} kW, ` +
+    `Steinofen ${st15ofen.gesamtKW} kW / ${st15ofen.brennstoffTypen['stone-furnace']?.anzahl} Oefen`);
+}
+
 line();
 
 if (failures.length) {
@@ -962,5 +1053,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl).');
 }

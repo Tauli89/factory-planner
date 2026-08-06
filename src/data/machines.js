@@ -7,11 +7,11 @@
  * Ergänzungen die im Dump nicht existieren liegen in src/data/curated/.
  */
 
-import { MASCHINEN } from './recipes';
+import { MASCHINEN } from './recipes.js';
 import machinesGen from './generated/machines.json' with { type: 'json' };
 import energyGen   from './generated/energy_sources.json' with { type: 'json' };
-import { SOLAR_TAG_NACHT_FAKTOR } from './curated/energy_sources';
-import { kuratierteMaschine }     from './curated/machines';
+import { SOLAR_TAG_NACHT_FAKTOR } from './curated/energy_sources.js';
+import { kuratierteMaschine }     from './curated/machines.js';
 
 // ── Abstract App-Maschinentyp → konkrete Factorio-ID (Standard-Repräsentant) ─
 // Wenn ein User in der App keine Override auswählt, wird dieser Vertreter

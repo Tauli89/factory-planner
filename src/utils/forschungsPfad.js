@@ -1,4 +1,4 @@
-import { TECH_MAP, LEVEL_GRUPPE_VON_TECH } from '../data/research';
+import { TECH_MAP, LEVEL_GRUPPE_VON_TECH } from '../data/research.js';
 
 export function berechnePfad(zielTechId, erforschteIds) {
   // BFS rückwärts – alle transitiven Voraussetzungen sammeln

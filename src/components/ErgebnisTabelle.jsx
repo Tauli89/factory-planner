@@ -4,7 +4,7 @@ import WithTooltip from './WithTooltip';
 import {
   maschinenAnzahl, berechneStromverbrauch, analysiereProduktion,
   MASCHINEN_LABEL, MASCHINEN_LABEL_EN, getVerfuegbareMaschinen, BEACON_MODUL_EFFEKTE,
-  getBesteMaschineId, getVulcanusExtraMaschinen,
+  getVulcanusExtraMaschinen,
 } from '../utils/berechnung';
 import { ABSTRACT_TO_MACHINE_ID } from '../data/gamedata-adapter';
 import { useForschung } from '../context/ForschungContext';
@@ -589,9 +589,11 @@ function StromverbrauchAbschnitt({
           </thead>
           <tbody>
             {eintraege.map(([maschinenType, entry], i) => {
-              const { anzahl, kwProMaschine, totalKW: rawTotalKW, name: overrideName } = entry;
+              const { anzahl, kwProMaschine, totalKW: rawTotalKW, name: overrideName, abstractTyp } = entry;
               const totalKW = rawTotalKW ?? (anzahl * kwProMaschine);
-              const farbe   = MASCHINEN_FARBE[maschinenType] ?? 'text-gray-400';
+              // Zeilen sind nach konkreter Maschine gruppiert; die Farbe haengt
+              // weiterhin am abstrakten Typ, damit die Gruppen erkennbar bleiben.
+              const farbe   = MASCHINEN_FARBE[abstractTyp ?? maschinenType] ?? 'text-gray-400';
               let name;
               if (overrideName) {
                 name = sprache === 'de' ? overrideName.de : overrideName.en;
@@ -1101,7 +1103,7 @@ function Abschnitt({
 
 export default function ErgebnisTabelle({
   produktion, perItem = [], foerderband = null,
-  maschinenOverrides = {}, onMaschinenOverrideChange = null,
+  maschinenAuswahl = {}, onMaschinenOverrideChange = null,
   beaconConfigs = {}, onBeaconConfigChange = null,
   diffMap = null,
   ignorierteItems = new Set(), onToggleIgnoriertesItem = null,
@@ -1113,7 +1115,7 @@ export default function ErgebnisTabelle({
   // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
   // erzeugte bei jedem Durchlauf eine neue Referenz und invalidierte damit
   // den stromDaten-useMemo — dieselbe Familie wie die R4-Renderschleife.
-  const { effektiveBoni: boni, freigeschalteteRezepte } = useForschung();
+  const { effektiveBoni: boni } = useForschung();
   const { techtreeModus }  = useTechtree();
   const { sprache }        = useSprache();
   const { modulBoni }      = useModul();
@@ -1146,9 +1148,11 @@ export default function ErgebnisTabelle({
     return () => document.removeEventListener('mousedown', close);
   }, [spaltenDropdownOffen]);
 
+  // Dieselbe maschinenAuswahl, die auch die Zeilen anzeigen — Anzeige und
+  // Stromrechnung koennen deshalb nicht mehr auseinanderlaufen.
   const stromDaten = useMemo(
-    () => berechneStromverbrauch(produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenOverrides, beaconConfigs),
-    [produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenOverrides, beaconConfigs]
+    () => berechneStromverbrauch(produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenAuswahl, beaconConfigs),
+    [produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenAuswahl, beaconConfigs]
   );
 
   const maschinenLabels = sprache === 'de' ? MASCHINEN_LABEL : MASCHINEN_LABEL_EN;
@@ -1208,18 +1212,13 @@ export default function ErgebnisTabelle({
     const displayRate = istZiel ? zielInfo.gewuenschteRateSek : rateProSek;
     const craftingRate = rateProSek;
 
-    const besteMaschine = (techtreeModus && !istRohstoff)
-      ? getBesteMaschineId(id, freigeschalteteRezepte)
-      : null;
     const vulcanusErsatzId = (!istRohstoff && istVulcanus && rezept?.maschine === MASCHINEN.SCHMELZOFEN)
       ? 'foundry'
       : null;
-    const overrideId   = istRohstoff ? null : (
-      maschinenOverrides[id]
-      ?? einstellungen.defaultMaschinenPerType?.[rezept?.maschine]
-      ?? vulcanusErsatzId
-      ?? besteMaschine
-    );
+    // Die Auswahl kommt fertig aufgeloest herein (utils/maschinenAuswahl.js).
+    // Hier steht bewusst keine eigene Fallback-Kette mehr — genau die war der
+    // zweite Default-Pfad, der Anzeige und Rechnung auseinanderlaufen liess.
+    const overrideId   = istRohstoff ? null : (maschinenAuswahl[id] ?? null);
     const beaconCfg    = istRohstoff ? null : (beaconConfigs[id] ?? null);
     const beaconActive = beaconCfg?.anzahlBeacons > 0;
     const baseAnzahl   = istRohstoff ? null : maschinenAnzahl(id, craftingRate, boni, modulBoni, mQMulti, overrideId, null);

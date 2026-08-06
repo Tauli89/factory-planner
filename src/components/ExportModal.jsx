@@ -91,7 +91,7 @@ const TX = {
 // ── Data builder ──────────────────────────────────────────────────────────────
 
 function buildExportData({
-  combined, maschinenOverrides, beaconConfigs, items,
+  combined, maschinenAuswahl, beaconConfigs, items,
   boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl = {},
 }) {
   const isDE = sprache === 'de';
@@ -110,12 +110,13 @@ function buildExportData({
     .filter(([id]) => { const r = REZEPTE_MAP[id]; return r && r.zeit > 0; })
     .map(([id, rateProSek]) => {
       const r          = REZEPTE_MAP[id];
-      const overrideId = maschinenOverrides[id] ?? null;
+      // Dieselbe aufgeloeste Auswahl wie in der Tabelle (utils/maschinenAuswahl.js).
+      const overrideId = maschinenAuswahl[id] ?? ABSTRACT_STANDARD_ID[r.maschine] ?? null;
       const beaconCfg  = beaconConfigs[id] ?? null;
       const anzahl     = maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId, beaconCfg) ?? 0;
       // Verbrenner ziehen keinen Strom — ihr energy_usage ist Brennstoff-
       // leistung. Der Bedarf steht unten bei den Rohstoffen.
-      const konkreteId = overrideId ?? ABSTRACT_STANDARD_ID[r.maschine] ?? null;
+      const konkreteId = overrideId;
       const kwPro      = (konkreteId && istVerbrenner(konkreteId))
         ? 0
         : (MASCHINEN_STROMVERBRAUCH[r.maschine] ?? 0);
@@ -138,7 +139,7 @@ function buildExportData({
       };
     });
 
-  const stromDaten = berechneStromverbrauch(combined, boni, modulBoni, mQMulti, maschinenOverrides, beaconConfigs);
+  const stromDaten = berechneStromverbrauch(combined, boni, modulBoni, mQMulti, maschinenAuswahl, beaconConfigs);
   // Brennstoffbedarf der Verbrenner-Produktionsmaschinen. Er gehoert zu den
   // Rohstoffen, wird auf eine vorhandene Zeile addiert oder legt eine neue an.
   // Der Export kennt (unveraendert) keine Abbaumaschinen, ihr Eigenbedarf
@@ -385,7 +386,7 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 // ── Main Modal ────────────────────────────────────────────────────────────────
 
 export default function ExportModal({
-  combined, maschinenOverrides, beaconConfigs, items,
+  combined, maschinenAuswahl = {}, maschinenOverrides = {}, beaconConfigs, items,
   onClose, sprache, foerderband = null, brennstoffWahl = {},
 }) {
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
@@ -403,8 +404,8 @@ export default function ExportModal({
   const spalten = useMemo(() => ladeSpaltenConfig(), []);
 
   const data = useMemo(
-    () => buildExportData({ combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl }),
-    [combined, maschinenOverrides, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl],
+    () => buildExportData({ combined, maschinenAuswahl, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl }),
+    [combined, maschinenAuswahl, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl],
   );
 
   const textContent = useMemo(() => genText(data, mitEmojis, sprache, tx), [data, mitEmojis, sprache, tx]);
