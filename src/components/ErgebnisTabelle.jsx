@@ -138,6 +138,7 @@ const MASCHINEN_FARBE = {
   [MASCHINEN.HOCHOFEN]:     'text-red-400',
   [MASCHINEN.EM_ANLAGE]:    'text-violet-400',
   [MASCHINEN.BIOKAMMER]:    'text-lime-400',
+  [MASCHINEN.BEISSERNEST]:  'text-emerald-400',
   [MASCHINEN.KRYOGENANLAGE]:'text-sky-300',
   [MASCHINEN.RAUMPLATTFORM]:'text-indigo-300',
   [MASCHINEN.BERGBAU]:      'text-gray-400',
@@ -660,24 +661,33 @@ function StromverbrauchAbschnitt({
           <span className="text-gray-400">{tx.gesamtverbrauch}:</span>
           <span className="text-yellow-300 font-bold ml-2">{formatPower(gesamtMW * 1000, sprache)}</span>
         </div>
-        <div className="h-4 border-l border-gray-600 hidden sm:block" />
-        <div className="flex items-center gap-1.5">
-          <span className="text-yellow-500">☀</span>
-          <span className="text-gray-400">{tx.solarEmpfehlung}:</span>
-          <span className="text-amber-300 font-bold">{solarPanels}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-blue-400">💨</span>
-          <span className="text-gray-400">{tx.dampfEmpfehlung}:</span>
-          <span className="text-blue-300 font-bold">{dampfmaschinen}</span>
-        </div>
-        {gesamtVerschmutzung > 0 && (
+        {/* Ohne Strombedarf (reiner Verbrenner-Plan) sagen 0 Solarpanels und
+            0 Dampfmaschinen nichts — dann bleiben die beiden Zeilen weg. */}
+        {gesamtMW > 0 && (
+          <>
+            <div className="h-4 border-l border-gray-600 hidden sm:block" />
+            <div className="flex items-center gap-1.5">
+              <span className="text-yellow-500">☀</span>
+              <span className="text-gray-400">{tx.solarEmpfehlung}:</span>
+              <span className="text-amber-300 font-bold">{solarPanels}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-blue-400">💨</span>
+              <span className="text-gray-400">{tx.dampfEmpfehlung}:</span>
+              <span className="text-blue-300 font-bold">{dampfmaschinen}</span>
+            </div>
+          </>
+        )}
+        {/* Biokammer und Beisernest haben eine negative Emission: sie reinigen
+            Verschmutzung. Ein Plan mit negativer Summe darf sie deshalb zeigen
+            statt gar nichts — vorher blendete `> 0` genau diesen Fall aus. */}
+        {gesamtVerschmutzung !== 0 && (
           <>
             <div className="h-4 border-l border-gray-600 hidden sm:block" />
             <div className="flex items-center gap-1.5" title={tx.pollutionTooltip}>
               <span className="text-lime-500">☁</span>
               <span className="text-gray-400">{tx.gesamtPollution}:</span>
-              <span className="text-lime-300 font-bold tabular-nums">
+              <span className={`font-bold tabular-nums ${gesamtVerschmutzung < 0 ? 'text-sky-300' : 'text-lime-300'}`}>
                 {fmtNum(gesamtVerschmutzung, 1, sprache)}/min
               </span>
             </div>
@@ -879,7 +889,7 @@ function Abschnitt({
                         className="px-4 py-2 text-right tabular-nums text-lime-400"
                         title={tx.pollutionTooltip}
                       >
-                        {e.pollutionProMin > 0 ? fmtNum(e.pollutionProMin, 1, sprache) : '—'}
+                        {e.pollutionProMin !== 0 ? fmtNum(e.pollutionProMin, 1, sprache) : '—'}
                       </td>
                     )}
                     {zeigeMaschine && (
@@ -1528,7 +1538,12 @@ export default function ErgebnisTabelle({
         nichtverfuegbarLabel={nichtverfuegbarLabel}
       />
 
-      {stromDatenGesamt.gesamtKW > 0 && (
+      {/* Der Abschnitt haengt nicht mehr allein am Strom: ein reiner
+          Gleba-Plan laeuft nur mit Verbrennern (gesamtKW 0) und haette sonst
+          weder Brennstofftabelle noch Verschmutzungssumme gezeigt. */}
+      {(stromDatenGesamt.gesamtKW > 0
+        || Object.keys(stromDatenGesamt.brennstoffTypen).length > 0
+        || gesamtVerschmutzung !== 0) && (
         <StromverbrauchAbschnitt
           stromDaten={stromDatenGesamt}
           gesamtVerschmutzung={gesamtVerschmutzung}

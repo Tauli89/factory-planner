@@ -26,6 +26,7 @@ export const ABSTRACT_STANDARD_ID = {
   [MASCHINEN.HOCHOFEN]:      'foundry',
   [MASCHINEN.EM_ANLAGE]:     'electromagnetic-plant',
   [MASCHINEN.BIOKAMMER]:     'biochamber',
+  [MASCHINEN.BEISSERNEST]:   'captive-biter-spawner',
   [MASCHINEN.KRYOGENANLAGE]: 'cryogenic-plant',
   [MASCHINEN.RECYCLER]:      'recycler',
   [MASCHINEN.RAUMPLATTFORM]: 'space-platform-hub',

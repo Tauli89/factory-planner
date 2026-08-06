@@ -57,6 +57,7 @@ const ABSTRACT_STANDARD_ID = {
   zentrifuge: 'centrifuge',          bergbau: 'electric-mining-drill',
   hochofen: 'foundry',               'em-anlage': 'electromagnetic-plant',
   biokammer: 'biochamber',           kryogenanlage: 'cryogenic-plant',
+  beissernest: 'captive-biter-spawner',
   recycler: 'recycler',              raumplattform: 'space-platform-hub',
   crusher: 'crusher',
 };
@@ -86,6 +87,7 @@ const RECIPE_CAT_TO_ABSTRACT = {
   'oil-processing': 'oelraffinerie', 'centrifuging': 'zentrifuge',
   'metallurgy': 'hochofen', 'electromagnetics': 'em-anlage',
   'organic': 'biokammer', 'organic-or-assembling': 'biokammer',
+  'captive-spawner-process': 'beissernest',
   'cryogenics': 'kryogenanlage', 'recycling-or-hand-crafting': 'recycler',
   'crushing': 'crusher', 'rocket-building': 'raumplattform',
 };
@@ -1232,6 +1234,90 @@ console.log(`\n  (e) Alter v1-Link (nur Produkte) liest sich weiter: ` +
             `${s17Alt?.items?.[0]?.id} ${s17Alt?.items?.[0]?.mengeProMin}/min   ${s17AltOk ? '✓' : '✗ FAIL'}`);
 if (!s17AltOk) failures.push('v1-Teilen-Links sind nicht mehr lesbar');
 
+// ═════════ Stichprobe 18: Gleba/Organik — zwei Verbrenner, zwei Brennstoffe ══
+line();
+console.log('STICHPROBE 18 — Gleba: Biokammer und Gefangenes Beisernest');
+console.log('  Beide sind Verbrenner, aber mit verschiedenen Brennstoffen');
+console.log('  (nutrients bzw. food) und verschiedener Geschwindigkeit. Prueft,');
+console.log('  dass jedes Rezept in der Maschine landet, die es im Dump bauen kann.');
+line();
+
+// Der Dump ist die Referenz: made_in sagt, welche Maschine ein Rezept baut.
+const s18MadeIn = (id) => gd.recipes[id]?.made_in ?? [];
+const s18Plan = (ziel) => {
+  const produktion = berechneProduktion(ziel, 1, {}, {});
+  const auswahl    = baueMaschinenAuswahl(Object.keys(produktion), {});
+  return { auswahl, k: berechnePlanKennzahlen({ produktion, zielIds: new Set([ziel]), maschinenAuswahl: auswahl }) };
+};
+
+// (a) Beisser-Ei: made_in ist ausschliesslich das Gefangene Beisernest.
+const s18Egg = s18Plan('biter-egg');
+const s18EggMaschine = s18Egg.auswahl['biter-egg'];
+const s18EggZeile = s18Egg.k.proRezept['biter-egg'];
+const s18EggBedarf = s18Egg.k.brennstoffBedarf;
+// captive-biter-spawner: speed 1, Rezept 10 s fuer 5 Eier -> 0.5 Eier/s je Maschine
+const s18EggAnzahlSoll = Math.ceil(1 / (5 / 10 * 1));
+// 2 x 100 kW / (bioflux 6 MJ x 1000) = 0.0333/s = 2/min
+const s18BiofluxSoll = (s18EggAnzahlSoll * 100) / (6 * 1000);
+const s18EggOk = s18MadeIn('biter-egg').includes(s18EggMaschine)
+  && s18EggMaschine === 'captive-biter-spawner'
+  && s18EggZeile.anzahl === s18EggAnzahlSoll
+  && Math.abs((s18EggBedarf.bioflux ?? 0) - s18BiofluxSoll) < 1e-9
+  && s18Egg.k.strom.gesamtKW === 0
+  && Object.keys(s18Egg.k.strom.perTyp).length === 0;
+console.log(`  (a) Beisser-Ei 60/min -> ${s18EggZeile.anzahl}x ${s18EggMaschine} ` +
+            `(made_in im Dump: ${s18MadeIn('biter-egg').join(', ')})`);
+console.log(`      Strom ${s18Egg.k.strom.gesamtKW} kW (erwartet 0), Bioflux ` +
+            `${fmt((s18EggBedarf.bioflux ?? 0) * 60, 3)}/min (erwartet ${fmt(s18BiofluxSoll * 60, 3)})   ${s18EggOk ? '✓' : '✗ FAIL'}`);
+if (!s18EggOk) {
+  failures.push(`Beisser-Ei: ${s18EggZeile.anzahl}x ${s18EggMaschine} (soll ${s18EggAnzahlSoll}x captive-biter-spawner), ` +
+    `Bioflux ${s18EggBedarf.bioflux} (soll ${s18BiofluxSoll}), Strom ${s18Egg.k.strom.gesamtKW}`);
+}
+
+// (b) Landwirtschafts-Wissenschaft: reine Biokammer-Kette, Brennstoff nutrients.
+const s18Sci = s18Plan('agricultural-science-pack');
+const s18SciMaschinen = new Set(Object.values(s18Sci.k.proRezept).map(e => e.maschinenId));
+const s18SciBiokammern = s18Sci.k.strom.brennstoffTypen['biochamber']?.anzahl ?? 0;
+// 7 Biokammern x 500 kW / (nutrients 2 MJ x 1000) = 1.75/s = 105/min
+const s18NutrientsSoll = (s18SciBiokammern * 500) / (2 * 1000);
+const s18SciOk = s18SciMaschinen.size === 1 && s18SciMaschinen.has('biochamber')
+  && s18SciBiokammern > 0
+  && Math.abs((s18Sci.k.brennstoffBedarf.nutrients ?? 0) - s18NutrientsSoll) < 1e-9
+  && s18Sci.k.strom.gesamtKW === 0
+  && Object.values(s18Sci.k.proRezept).every(e => s18MadeIn(e.id).includes(e.maschinenId));
+console.log(`\n  (b) Landwirtschaftspaket 60/min -> ${s18SciBiokammern} Biokammern, Strom ` +
+            `${s18Sci.k.strom.gesamtKW} kW (erwartet 0)`);
+console.log(`      Naehrstoffe ${fmt((s18Sci.k.brennstoffBedarf.nutrients ?? 0) * 60, 2)}/min ` +
+            `(erwartet ${fmt(s18NutrientsSoll * 60, 2)}), jede Zeile in einer Maschine aus made_in   ${s18SciOk ? '✓' : '✗ FAIL'}`);
+if (!s18SciOk) {
+  failures.push(`Landwirtschaftspaket: Maschinen ${[...s18SciMaschinen].join(',')}, ` +
+    `Naehrstoffe ${s18Sci.k.brennstoffBedarf.nutrients} (soll ${s18NutrientsSoll}), Strom ${s18Sci.k.strom.gesamtKW}`);
+}
+
+// (c) Negative Emission: beide Organik-Maschinen reinigen Verschmutzung.
+const s18NegativOk = machinesGen.machines['biochamber'].emissions_per_minute.pollution < 0
+  && machinesGen.machines['captive-biter-spawner'].emissions_per_minute.pollution < 0
+  && s18Sci.k.gesamtVerschmutzung < 0
+  && s18Egg.k.gesamtVerschmutzung < 0;
+console.log(`\n  (c) Verschmutzung Landwirtschaft ${fmt(s18Sci.k.gesamtVerschmutzung, 2)}/min, ` +
+            `Beisser-Ei ${fmt(s18Egg.k.gesamtVerschmutzung, 2)}/min`);
+console.log(`      Organik-Maschinen haben im Dump eine negative Emission — die Summe darf` +
+            ` negativ sein   ${s18NegativOk ? '✓' : '✗ FAIL'}`);
+if (!s18NegativOk) failures.push('Negative Emissionen der Organik-Maschinen kommen nicht in der Summe an');
+
+// (d) Kein Brennstoff-Kreislauf: Naehrstoffe haben keinen Abbauweg und kein
+//     Rezept, das so heisst wie das Item — die Kette wird bewusst nicht
+//     verfolgt (BFS unangetastet), die Zeile weist das aus.
+const s18KetteOk = !hatAbbauQuelle('nutrients')
+  && !gd.recipes['nutrients']
+  && Object.values(gd.recipes).some(r => (r.results ?? []).some(x => x.item === 'nutrients'))
+  && (s18Egg.k.neueBrennstoffZeilen.find(z => z.id === 'nutrients')?.ohneKette ?? true);
+console.log(`\n  (d) Naehrstoffe: abbaubar=${hatAbbauQuelle('nutrients')}, Rezept-ID "nutrients" ` +
+            `existiert=${!!gd.recipes['nutrients']} (Rezepte heissen nutrients-from-*)`);
+console.log(`      -> Bedarf wird ausgewiesen, die Herstellungskette bewusst nicht ` +
+            `mitgerechnet   ${s18KetteOk ? '✓' : '✗ FAIL'}`);
+if (!s18KetteOk) failures.push('Naehrstoff-Brennstoffzeile ist nicht als "Kette nicht mitgerechnet" gekennzeichnet');
+
 line();
 
 if (failures.length) {
@@ -1239,5 +1325,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba).');
 }

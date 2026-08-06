@@ -12,6 +12,7 @@ export const MASCHINEN = {
   HOCHOFEN:     'hochofen',
   EM_ANLAGE:    'em-anlage',
   BIOKAMMER:    'biokammer',
+  BEISSERNEST:  'beissernest',
   KRYOGENANLAGE:'kryogenanlage',
   RECYCLER:     'recycler',
   RAUMPLATTFORM:'raumplattform',
@@ -38,7 +39,12 @@ const RECIPE_CAT_TO_MACHINE = {
   'organic':                           MASCHINEN.BIOKAMMER,
   'organic-or-hand-crafting':          MASCHINEN.BIOKAMMER,
   'organic-or-assembling':             MASCHINEN.BIOKAMMER,
-  'captive-spawner-process':           MASCHINEN.BIOKAMMER,
+  // Eigener Typ, nicht Biokammer: `captive-spawner-process` kann im Dump nur
+  // das Gefangene Beisernest (made_in), die Biokammer kocht ausschliesslich
+  // `organic`. Beide sind Verbrenner, aber mit verschiedenen Brennstoffen
+  // (nutrients vs. food) und verschiedener Geschwindigkeit — als ein Typ
+  // gerechnet kamen fuer Beisser-Eier Biokammern samt Naehrstoffbedarf heraus.
+  'captive-spawner-process':           MASCHINEN.BEISSERNEST,
   'cryogenics':                        MASCHINEN.KRYOGENANLAGE,
   'cryogenics-or-assembling':          MASCHINEN.KRYOGENANLAGE,
   'recycling-or-hand-crafting':        MASCHINEN.RECYCLER,
@@ -226,6 +232,7 @@ export const ABSTRACT_TO_MACHINE_ID = {
   [MASCHINEN.HOCHOFEN]:     'foundry',
   [MASCHINEN.EM_ANLAGE]:    'electromagnetic-plant',
   [MASCHINEN.BIOKAMMER]:    'biochamber',
+  [MASCHINEN.BEISSERNEST]:  'captive-biter-spawner',
   [MASCHINEN.KRYOGENANLAGE]:'cryogenic-plant',
   [MASCHINEN.CRUSHER]:      'crusher',
   // recycler and space-platform-hub not in gamedata machines, use hardcoded paths

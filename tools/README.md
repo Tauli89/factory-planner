@@ -100,12 +100,21 @@ mit auf, es ist also nicht optional.
 | 15 | Maschinen-Auswahl: Anzeige == Rechnung in beiden Modi | Selects, die eine andere Maschine zeigen als gerechnet wird |
 | 16 | `energy_source.type`-Inventur, „void" ohne Strombeitrag | Maschinen, die Strom zählen, den sie nicht ziehen |
 | 17 | Export-Kennzahlen (Miner, Brennstoff, Summen), Plan-Roundtrip | Export, der weniger kennt als die App; Links, die den Zustand verlieren |
+| 18 | Gleba: Rezept landet in der Maschine aus `made_in`, zwei Brennstoffe | Organik-Rezepte in der falschen Verbrenner-Maschine |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 18 kam mit der Gleba-Gegenprüfung. Sie hält fest, dass ein Rezept in
+einer Maschine landet, die es laut `made_in` bauen kann: `captive-spawner-process`
+gehört dem Gefangenen Beißernest (Brennstoff `food`), nicht der Biokammer
+(Brennstoff `nutrients`). Ausserdem: negative Emissionen der Organik-Maschinen
+kommen in der Summe an, und die Nährstoff-Zeile bleibt als „Herstellungskette
+nicht mitberechnet" markiert — es gibt kein Rezept mit der ID `nutrients`,
+die BFS erreicht diese Kette also nicht (bewusst, siehe unten).
 
 Stichprobe 17 prüft `src/utils/planErgebnis.js` — die gemeinsame Rechnung
 hinter Tabelle und Export — an einem Plan mit Steinöfen und Befeuerten
