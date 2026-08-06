@@ -199,13 +199,53 @@ function normIngredients(list) {
   }));
 }
 
+/**
+ * Wahrscheinlichkeit eines Ergebnisses, auf EIN Feld normalisiert.
+ *
+ * Factorio 2.1 schreibt sie auf zwei Arten, keine davon heißt `probability`:
+ *
+ *   independent_probability: 0.3
+ *     Der Ausgang erscheint unabhängig von den anderen mit dieser Chance
+ *     (Asteroiden-Brocken, der beim Zerkleinern übrig bleibt).
+ *
+ *   shared_probability: { min: 0, max: 0.007 }
+ *     Alle Ausgänge des Rezepts teilen sich ein Los von 0..1 und bekommen
+ *     darin ein Intervall. Die Chance ist die Intervallbreite max − min
+ *     (Uran: 235 zieht 0..0.007 = 0.7 %, 238 den Rest = 99.3 %).
+ *
+ * `probability` bleibt als dritter Fall stehen: die Factorio-Dokumentation
+ * kennt das Feld weiterhin, dieser Dump benutzt es nur nirgends.
+ */
+function normProbability(r) {
+  if (r.independent_probability != null) return r.independent_probability;
+  if (r.shared_probability != null) {
+    const min = r.shared_probability.min ?? 0;
+    const max = r.shared_probability.max ?? 1;
+    return max - min;
+  }
+  if (r.probability != null) return r.probability;
+  return 1;
+}
+
 function normResults(list) {
-  return (Array.isArray(list) ? list : []).map(r => ({
-    type:   r.type ?? 'item',
-    item:   r.name ?? r[0],
-    amount: r.amount ?? r[1] ?? 1,
-    ...(r.probability != null && r.probability !== 1 ? { probability: r.probability } : {}),
-  }));
+  return (Array.isArray(list) ? list : []).map(r => {
+    const probability = normProbability(r);
+    // Katalysator-Anteil: die Menge, die das Rezept nur durchreicht, weil sie
+    // vorne wieder hineingeht (Kovarex gibt 41 U-235 aus und verlangt 40).
+    // Sie ist KEIN Nettoertrag und darf nicht wie eine Wahrscheinlichkeit
+    // behandelt werden.
+    const katalysator = r.ignored_by_productivity ?? 0;
+    return {
+      type:   r.type ?? 'item',
+      item:   r.name ?? r[0],
+      amount: r.amount ?? r[1] ?? 1,
+      ...(probability !== 1 ? { probability } : {}),
+      ...(katalysator > 0 ? { catalyst_amount: katalysator } : {}),
+      // Freisch-Anteil, mit dem das Ergebnis entsteht (Gleba). Verändert die
+      // MENGE nicht — nur mitgeführt, damit die Information nicht verloren geht.
+      ...(r.percent_spoiled != null ? { percent_spoiled: r.percent_spoiled } : {}),
+    };
+  });
 }
 
 // ─── Icon-Auflösung ──────────────────────────────────────────────────────────

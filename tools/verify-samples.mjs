@@ -1318,6 +1318,118 @@ console.log(`      -> Bedarf wird ausgewiesen, die Herstellungskette bewusst nic
             `mitgerechnet   ${s18KetteOk ? '✓' : '✗ FAIL'}`);
 if (!s18KetteOk) failures.push('Naehrstoff-Brennstoffzeile ist nicht als "Kette nicht mitgerechnet" gekennzeichnet');
 
+// ═════════ Stichprobe 19: Wahrscheinlichkeiten und Katalysator-Anteile ══════
+line();
+console.log('STICHPROBE 19 — Wahrscheinlichkeiten je Rezept-Ausgang');
+console.log('  Factorio 2.1 schreibt sie als shared_probability {min,max} bzw.');
+console.log('  independent_probability — NICHT als "probability". Prueft, dass die');
+console.log('  Pipeline beide liest und den Katalysator-Anteil mitfuehrt.');
+line();
+
+// Gegen den Rohdump rechnen, nicht gegen die generierte Datei: sonst prueft
+// die Stichprobe nur, dass die Pipeline mit sich selbst uebereinstimmt.
+const dumpPfad19 = path.join(REPO, 'tools/factorio-data/data-raw-dump.json');
+const dump19 = fs.existsSync(dumpPfad19) ? JSON.parse(fs.readFileSync(dumpPfad19, 'utf8')) : null;
+const rez19 = JSON.parse(fs.readFileSync(path.join(REPO, 'src/data/generated/recipes.json'), 'utf8')).recipes;
+
+// (a) Uran: das Paradebeispiel fuer shared_probability.
+//     235 zieht das Los 0..0.007, 238 den Rest 0.007..1.
+const uranRez = rez19['uranium-processing'];
+const u235 = uranRez?.results.find(r => r.item === 'uranium-235');
+const u238 = uranRez?.results.find(r => r.item === 'uranium-238');
+const u235Soll = 0.007, u238Soll = 0.993;
+const uranRezOk = u235 && u238
+  && Math.abs(u235.probability - u235Soll) < 1e-9
+  && Math.abs(u238.probability - u238Soll) < 1e-9
+  && u235.amount === 1 && u238.amount === 1;
+console.log(`  (a) Uranverarbeitung (12 s, 10 Uranerz):`);
+console.log(`      U-235 ×${u235?.amount} p=${fmt(u235?.probability ?? 0, 6)} (erwartet ${u235Soll})`);
+console.log(`      U-238 ×${u238?.amount} p=${fmt(u238?.probability ?? 0, 6)} (erwartet ${u238Soll})`);
+console.log(`      Summe der Wahrscheinlichkeiten = ${fmt((u235?.probability ?? 0) + (u238?.probability ?? 0), 6)}   ${uranRezOk ? '✓' : '✗ FAIL'}`);
+if (!uranRezOk) failures.push(`Uran-Wahrscheinlichkeiten falsch: 235=${u235?.probability}, 238=${u238?.probability}`);
+
+// Erwartungswert je Zyklus und daraus die Zentrifugenzahl fuer 1 U-235/min.
+// 12 s Rezeptzeit, Zentrifuge speed 1 → 5 Zyklen/min je Maschine.
+const zentrifuge = machinesGen.machines['centrifuge'];
+const zyklenProMin19 = 60 / uranRez.energy_required * zentrifuge.crafting_speed;
+const u235ProZyklus = (u235?.amount ?? 0) * (u235?.probability ?? 0);
+const zentrifugenFuer1 = 1 / (u235ProZyklus * zyklenProMin19);
+const erwartungOk = Math.abs(u235ProZyklus - 0.007) < 1e-9
+  && Math.abs(zyklenProMin19 - 5) < 1e-9
+  && Math.abs(zentrifugenFuer1 - 1 / 0.035) < 1e-6;
+console.log(`\n      Erwartungswert U-235 je Zyklus: ${fmt(u235ProZyklus, 6)}`);
+console.log(`      Zentrifuge (${uranRez.energy_required} s, speed ${zentrifuge.crafting_speed}): ${zyklenProMin19} Zyklen/min`);
+console.log(`      → fuer 1 U-235/min: ${fmt(zentrifugenFuer1, 3)} Zentrifugen (1 / (0.007 × 5))   ${erwartungOk ? '✓' : '✗ FAIL'}`);
+if (!erwartungOk) failures.push(`Uran-Erwartungswert falsch: ${u235ProZyklus}/Zyklus, ${zentrifugenFuer1} Zentrifugen`);
+
+// (b) independent_probability: Yumako-Samen 2 %, Asteroiden-Brocken 30 %.
+const yumako = rez19['yumako-processing']?.results.find(r => r.item === 'yumako-seed');
+const brocken = rez19['metallic-asteroid-crushing']?.results.find(r => r.item === 'metallic-asteroid-chunk');
+const indepOk = Math.abs((yumako?.probability ?? 0) - 0.02) < 1e-9
+  && Math.abs((brocken?.probability ?? 0) - 0.3) < 1e-9;
+console.log(`\n  (b) independent_probability: Yumako-Samen p=${yumako?.probability} (erwartet 0.02), ` +
+            `Asteroiden-Brocken p=${brocken?.probability} (erwartet 0.3)   ${indepOk ? '✓' : '✗ FAIL'}`);
+if (!indepOk) failures.push(`independent_probability nicht gelesen: yumako=${yumako?.probability}, brocken=${brocken?.probability}`);
+
+// (c) Katalysator: Kovarex gibt 41 U-235 aus, 40 gehen wieder hinein.
+const kovarex = rez19['kovarex-enrichment-process'];
+const kov235 = kovarex?.results.find(r => r.item === 'uranium-235');
+const kovZutat = kovarex?.ingredients.find(i => i.item === 'uranium-235');
+const kovNetto = (kov235?.amount ?? 0) - (kov235?.catalyst_amount ?? 0);
+const kovOk = kov235?.amount === 41 && kov235?.catalyst_amount === 40 && kovNetto === 1
+  && kovZutat?.amount === 40;
+console.log(`\n  (c) Kovarex: ${kov235?.amount} U-235 raus, Katalysator ${kov235?.catalyst_amount}, ` +
+            `Zutat ${kovZutat?.amount} → netto ${kovNetto}   ${kovOk ? '✓' : '✗ FAIL'}`);
+console.log(`      Der Katalysator-Anteil ist KEIN Ertrag — ohne ihn waere die Bilanz 41 statt 1.`);
+if (!kovOk) failures.push(`Kovarex-Katalysator falsch: amount=${kov235?.amount}, catalyst=${kov235?.catalyst_amount}`);
+
+// Kohleverfluessigung: derselbe Mechanismus bei einem Fluid.
+const kohleVerfl19 = rez19['coal-liquefaction']?.results.find(r => r.item === 'heavy-oil');
+const kohleZutat19 = rez19['coal-liquefaction']?.ingredients.find(i => i.item === 'heavy-oil');
+const kohleOk19 = kohleVerfl19?.amount === 90 && kohleVerfl19?.catalyst_amount === 25 && kohleZutat19?.amount === 25;
+console.log(`      Kohleverfluessigung: ${kohleVerfl19?.amount} Schweroel raus, Katalysator ` +
+            `${kohleVerfl19?.catalyst_amount}, Zutat ${kohleZutat19?.amount} → netto ` +
+            `${(kohleVerfl19?.amount ?? 0) - (kohleVerfl19?.catalyst_amount ?? 0)}   ${kohleOk19 ? '✓' : '✗ FAIL'}`);
+if (!kohleOk19) failures.push(`Kohleverfluessigung-Katalysator falsch: ${JSON.stringify(kohleVerfl19)}`);
+
+// (d) Vollstaendigkeit gegen den Rohdump: JEDES Ergebnis mit einem
+//     Wahrscheinlichkeitsfeld im Dump muss in generated eine Wahrscheinlichkeit
+//     tragen. Faengt ab, dass ein Patch ein drittes Feld einfuehrt.
+if (dump19) {
+  const arr19 = (l) => Array.isArray(l) ? l : [];
+  let geprueft = 0, fehlend = [];
+  for (const [rid, proto] of Object.entries(dump19.recipe ?? {})) {
+    if (!rez19[rid]) continue;
+    for (const res of arr19(proto.results)) {
+      const hatFeld = res.independent_probability != null || res.shared_probability != null || res.probability != null;
+      if (!hatFeld) continue;
+      geprueft++;
+      const genRes = rez19[rid].results.find(x => x.item === (res.name ?? res[0]));
+      const soll = res.independent_probability ?? (res.shared_probability
+        ? (res.shared_probability.max ?? 1) - (res.shared_probability.min ?? 0)
+        : res.probability);
+      if (!genRes || genRes.probability == null || Math.abs(genRes.probability - soll) > 1e-9) {
+        fehlend.push(`${rid}/${res.name}: Dump ${soll}, generated ${genRes?.probability}`);
+      }
+    }
+    // Katalysator-Gegenprobe
+    for (const res of arr19(proto.results)) {
+      if (res.ignored_by_productivity == null) continue;
+      const genRes = rez19[rid].results.find(x => x.item === (res.name ?? res[0]));
+      if (genRes?.catalyst_amount !== res.ignored_by_productivity) {
+        fehlend.push(`${rid}/${res.name}: Katalysator Dump ${res.ignored_by_productivity}, generated ${genRes?.catalyst_amount}`);
+      }
+    }
+  }
+  const vollOk = fehlend.length === 0 && geprueft > 0;
+  console.log(`\n  (d) Gegenprobe Rohdump → generated: ${geprueft} Ergebnisse mit Wahrscheinlichkeit geprueft, ` +
+              `${fehlend.length} Abweichung(en)   ${vollOk ? '✓' : '✗ FAIL'}`);
+  for (const f of fehlend.slice(0, 5)) console.log(`      ${f}`);
+  if (!vollOk) failures.push(`Wahrscheinlichkeiten unvollstaendig gelesen: ${fehlend.length} Abweichungen`);
+} else {
+  console.log('\n  (d) Rohdump nicht vorhanden — Gegenprobe uebersprungen (gitignored).');
+}
+
 line();
 
 if (failures.length) {
@@ -1325,5 +1437,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten).');
 }

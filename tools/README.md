@@ -101,12 +101,21 @@ mit auf, es ist also nicht optional.
 | 16 | `energy_source.type`-Inventur, „void" ohne Strombeitrag | Maschinen, die Strom zählen, den sie nicht ziehen |
 | 17 | Export-Kennzahlen (Miner, Brennstoff, Summen), Plan-Roundtrip | Export, der weniger kennt als die App; Links, die den Zustand verlieren |
 | 18 | Gleba: Rezept landet in der Maschine aus `made_in`, zwei Brennstoffe | Organik-Rezepte in der falschen Verbrenner-Maschine |
+| 19 | Wahrscheinlichkeiten je Ausgang + Katalysator-Anteil, gegen den Rohdump | still verworfene `shared_`/`independent_probability` |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 19 kam mit der Vorarbeit zu den Mehrfach-Ausgang-Rezepten
+(`tools/analyse-mehrfachausgaenge.md`). Factorio 2.1 schreibt Wahrscheinlichkeiten
+nicht als `probability`, sondern als `shared_probability {min,max}` bzw.
+`independent_probability`; die Pipeline las nur das erste Feld und verwarf damit
+still alle Wahrscheinlichkeiten von 21 erreichbaren Rezepten. Die Stichprobe
+rechnet gegen den **Rohdump**, nicht gegen die generierte Datei, und prüft
+zusätzlich den Katalysator-Anteil (`ignored_by_productivity`).
 
 Stichprobe 18 kam mit der Gleba-Gegenprüfung. Sie hält fest, dass ein Rezept in
 einer Maschine landet, die es laut `made_in` bauen kann: `captive-spawner-process`

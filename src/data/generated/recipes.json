@@ -1,7 +1,7 @@
 {
   "_meta": {
     "editByHand": "NEIN — händische Änderungen werden bei nächstem data:sync überschrieben",
-    "generatedAt": "2026-08-05T20:53:25.035Z",
+    "generatedAt": "2026-08-06T19:46:41.559Z",
     "generatedFrom": "Factorio 2.1.12 (build 87038) — data-raw-dump.json",
     "regenerate": "npm run data:sync",
     "stats": {
@@ -169,6 +169,7 @@
         {
           "amount": 1,
           "item": "carbonic-asteroid-chunk",
+          "probability": 0.1,
           "type": "item"
         }
       ],
@@ -253,6 +254,7 @@
         {
           "amount": 1,
           "item": "metallic-asteroid-chunk",
+          "probability": 0.1,
           "type": "item"
         }
       ],
@@ -340,6 +342,7 @@
         {
           "amount": 1,
           "item": "oxide-asteroid-chunk",
+          "probability": 0.1,
           "type": "item"
         }
       ],
@@ -2306,6 +2309,7 @@
         {
           "amount": 1,
           "item": "carbonic-asteroid-chunk",
+          "probability": 0.3,
           "type": "item"
         }
       ],
@@ -2337,16 +2341,19 @@
         {
           "amount": 1,
           "item": "carbonic-asteroid-chunk",
+          "probability": 0.4,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "metallic-asteroid-chunk",
+          "probability": 0.19999999999999996,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "oxide-asteroid-chunk",
+          "probability": 0.20000000000000007,
           "type": "item"
         }
       ],
@@ -3040,6 +3047,7 @@
       "results": [
         {
           "amount": 90,
+          "catalyst_amount": 25,
           "item": "heavy-oil",
           "type": "fluid"
         },
@@ -3330,6 +3338,7 @@
         {
           "amount": 1,
           "item": "copper-bacteria",
+          "probability": 0.1,
           "type": "item"
         },
         {
@@ -3605,6 +3614,7 @@
         },
         {
           "amount": 3,
+          "catalyst_amount": 3,
           "item": "fluoroketone-hot",
           "type": "fluid"
         }
@@ -5040,6 +5050,7 @@
       "results": [
         {
           "amount": 3,
+          "catalyst_amount": 2,
           "item": "raw-fish",
           "type": "item"
         }
@@ -6343,6 +6354,7 @@
         {
           "amount": 1,
           "item": "iron-bacteria",
+          "probability": 0.1,
           "type": "item"
         },
         {
@@ -6580,6 +6592,7 @@
         {
           "amount": 1,
           "item": "jellynut-seed",
+          "probability": 0.02,
           "type": "item"
         },
         {
@@ -6620,11 +6633,13 @@
       "results": [
         {
           "amount": 41,
+          "catalyst_amount": 40,
           "item": "uranium-235",
           "type": "item"
         },
         {
           "amount": 2,
+          "catalyst_amount": 2,
           "item": "uranium-238",
           "type": "item"
         }
@@ -7478,6 +7493,7 @@
         {
           "amount": 1,
           "item": "metallic-asteroid-chunk",
+          "probability": 0.3,
           "type": "item"
         }
       ],
@@ -7509,16 +7525,19 @@
         {
           "amount": 1,
           "item": "metallic-asteroid-chunk",
+          "probability": 0.4,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "carbonic-asteroid-chunk",
+          "probability": 0.19999999999999996,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "oxide-asteroid-chunk",
+          "probability": 0.20000000000000007,
           "type": "item"
         }
       ],
@@ -8000,6 +8019,7 @@
         {
           "amount": 1,
           "item": "nutrients",
+          "percent_spoiled": 0.5,
           "type": "item"
         }
       ],
@@ -8262,6 +8282,7 @@
         {
           "amount": 1,
           "item": "oxide-asteroid-chunk",
+          "probability": 0.3,
           "type": "item"
         }
       ],
@@ -8293,16 +8314,19 @@
         {
           "amount": 1,
           "item": "oxide-asteroid-chunk",
+          "probability": 0.4,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "metallic-asteroid-chunk",
+          "probability": 0.19999999999999996,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "carbonic-asteroid-chunk",
+          "probability": 0.20000000000000007,
           "type": "item"
         }
       ],
@@ -8387,6 +8411,7 @@
       "results": [
         {
           "amount": 2,
+          "catalyst_amount": 1,
           "item": "pentapod-egg",
           "type": "item"
         }
@@ -9516,6 +9541,7 @@
         },
         {
           "amount": 5,
+          "catalyst_amount": 5,
           "item": "fluoroketone-hot",
           "type": "fluid"
         }
@@ -12865,11 +12891,13 @@
         {
           "amount": 1,
           "item": "uranium-235",
+          "probability": 0.007000000000000001,
           "type": "item"
         },
         {
           "amount": 1,
           "item": "uranium-238",
+          "probability": 0.993,
           "type": "item"
         }
       ],
@@ -13013,6 +13041,7 @@
         {
           "amount": 1,
           "item": "yumako-seed",
+          "probability": 0.02,
           "type": "item"
         },
         {
