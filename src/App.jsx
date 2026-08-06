@@ -27,6 +27,7 @@ import { TooltipProvider } from './context/TooltipContext';
 import ItemTooltip from './components/ItemTooltip';
 import DokumentKopf from './components/DokumentKopf';
 import EinstellungenModal from './components/EinstellungenModal';
+import InfoModal from './components/InfoModal';
 import SnapshotManager from './components/SnapshotManager';
 import PlanetenAuswahl from './components/PlanetenAuswahl';
 import { EinstellungenProvider, useEinstellungen } from './context/EinstellungenContext';
@@ -763,6 +764,7 @@ function FabrikPlanerTab({ sprache }) {
 function AppInner({ onReset }) {
   const [aktuellerTab, setAktuellerTab]         = useState('rechner');
   const [zeigeEinstellungen, setZeigeEinstellungen] = useState(false);
+  const [zeigeInfo, setZeigeInfo]               = useState(false);
 
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') setZeigeEinstellungen(false); };
@@ -867,6 +869,14 @@ function AppInner({ onReset }) {
             <span className="text-green-400 font-bold">{anzahlErforscht}</span>
             <span className="text-green-600">{erforschtLabel}</span>
           </div>
+
+          <button
+            onClick={() => setZeigeInfo(true)}
+            title={sprache === 'de' ? 'Was ist anders' : 'What is different'}
+            className="w-7 h-7 flex items-center justify-center rounded-full border border-gray-700 text-gray-400 hover:text-amber-300 hover:border-amber-500/40 transition-colors text-sm font-bold leading-none"
+          >
+            i
+          </button>
         </div>
       </header>
 
@@ -928,6 +938,10 @@ function AppInner({ onReset }) {
 
       {zeigeEinstellungen && (
         <EinstellungenModal onClose={() => setZeigeEinstellungen(false)} />
+      )}
+
+      {zeigeInfo && (
+        <InfoModal onClose={() => setZeigeInfo(false)} />
       )}
     </div>
   );
