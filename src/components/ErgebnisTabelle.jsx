@@ -502,6 +502,84 @@ function ProduktionsAnalyse({ analyseData, tx }) {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
+// ── Maschinen- und Abbau-Auswahl ─────────────────────────────────────────────
+// Beide Selects stehen an zwei Stellen: in ihrer eigenen Spalte (ab md) und
+// unter dem Produktnamen (unter md, wo die Spalte ausgeblendet ist). Als
+// gemeinsame Komponente, damit es nicht zwei Varianten gibt, die auseinander
+// laufen — die Spalten selbst bleiben unveraendert.
+
+function MaschinenSelect({ eintrag, sprache, onChange, maschinenLabels }) {
+  if (eintrag.verfuegbareMaschinen.length <= 1) {
+    return <span>{eintrag.selectedMaschinenLabel ?? maschinenLabels[eintrag.maschine] ?? '—'}</span>;
+  }
+  return (
+    <select
+      value={eintrag.selectedMaschinenId ?? eintrag.defaultMaschinenId ?? eintrag.verfuegbareMaschinen[0]?.id ?? ''}
+      onChange={ev => onChange?.(eintrag.id, ev.target.value)}
+      className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 max-w-[180px] cursor-pointer"
+    >
+      {eintrag.verfuegbareMaschinen.map(m => (
+        <option key={m.id} value={m.id}>
+          {sprache === 'de' ? m.nameDe : m.nameEn} ({m.speed}/s)
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function MinerSelect({ eintrag, sprache, onChange }) {
+  if (!eintrag.miner) return <span>—</span>;
+  if (eintrag.miner.moegliche.length <= 1) {
+    return <span>{sprache === 'de' ? eintrag.miner.extraktor.name.de : eintrag.miner.extraktor.name.en}</span>;
+  }
+  return (
+    <select
+      value={eintrag.miner.extraktor.id}
+      onChange={ev => onChange?.(eintrag.id, ev.target.value)}
+      className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 max-w-[180px] cursor-pointer"
+    >
+      {eintrag.miner.moegliche.map(m => (
+        <option key={m.id} value={m.id}>
+          {sprache === 'de' ? m.name.de : m.name.en}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/**
+ * Auswahl unter dem Produktnamen — nur unter md sichtbar, weil dort die
+ * Spalten „Maschine" bzw. „Abbau" ausgeblendet sind. Ohne das war die
+ * Maschine im Techtree-Modus auf dem Handy gar nicht einstellbar (P2).
+ */
+function AuswahlUnterName({ eintrag, sprache, tx, maschinenLabels, zeigeMaschine, zeigeMiner, onMaschinenOverrideChange, onMinerOverrideChange }) {
+  const zeigt = (zeigeMaschine && !eintrag.istRohstoff && eintrag.verfuegbareMaschinen.length > 1 && onMaschinenOverrideChange)
+    || (zeigeMiner && eintrag.miner && eintrag.miner.moegliche.length > 1 && onMinerOverrideChange);
+  if (!zeigt) return null;
+
+  return (
+    <div className="md:hidden mt-1.5 flex items-center gap-1.5 text-xs text-gray-400">
+      {zeigeMaschine && !eintrag.istRohstoff ? (
+        <>
+          <span className="text-gray-500">{tx.maschine}:</span>
+          <MaschinenSelect
+            eintrag={eintrag}
+            sprache={sprache}
+            onChange={onMaschinenOverrideChange}
+            maschinenLabels={maschinenLabels}
+          />
+        </>
+      ) : null}
+      {zeigeMiner && eintrag.miner ? (
+        <>
+          <span className="text-gray-500">{tx.minerMaschine}:</span>
+          <MinerSelect eintrag={eintrag} sprache={sprache} onChange={onMinerOverrideChange} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function QualityBadge({ qualitaet }) {
   if (!qualitaet) return null;
   return (
@@ -861,6 +939,16 @@ function Abschnitt({
                       {istQualityAktiv && e.qualitaet && (
                         <QualityBadge qualitaet={e.qualitaet} />
                       )}
+                      <AuswahlUnterName
+                        eintrag={e}
+                        sprache={sprache}
+                        tx={tx}
+                        maschinenLabels={maschinenLabels}
+                        zeigeMaschine={zeigeMaschine}
+                        zeigeMiner={zeigeMiner}
+                        onMaschinenOverrideChange={onMaschinenOverrideChange}
+                        onMinerOverrideChange={onMinerOverrideChange}
+                      />
                     </td>
                     <td className="px-4 py-2 text-right text-green-400 whitespace-nowrap tabular-nums">
                       {fmtNum(e.rateProEinheit ?? e.rateProMin, einheitDecimals, sprache)}
@@ -894,21 +982,12 @@ function Abschnitt({
                     )}
                     {zeigeMaschine && (
                       <td className="px-4 py-2 text-right text-xs hidden md:table-cell text-gray-400">
-                        {e.verfuegbareMaschinen.length > 1 ? (
-                          <select
-                            value={e.selectedMaschinenId ?? e.defaultMaschinenId ?? e.verfuegbareMaschinen[0]?.id ?? ''}
-                            onChange={ev => onMaschinenOverrideChange?.(e.id, ev.target.value)}
-                            className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 max-w-[180px] cursor-pointer"
-                          >
-                            {e.verfuegbareMaschinen.map(m => (
-                              <option key={m.id} value={m.id}>
-                                {sprache === 'de' ? m.nameDe : m.nameEn} ({m.speed}/s)
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          e.selectedMaschinenLabel ?? maschinenLabels[e.maschine] ?? '—'
-                        )}
+                        <MaschinenSelect
+                          eintrag={e}
+                          sprache={sprache}
+                          onChange={onMaschinenOverrideChange}
+                          maschinenLabels={maschinenLabels}
+                        />
                       </td>
                     )}
                     {zeigeMaschine && (
@@ -944,21 +1023,7 @@ function Abschnitt({
                       <td className="px-4 py-2 text-right text-xs hidden md:table-cell text-gray-400">
                         {e.miner ? (
                           <div className="inline-flex items-center justify-end gap-1">
-                            {e.miner.moegliche.length > 1 ? (
-                              <select
-                                value={e.miner.extraktor.id}
-                                onChange={ev => onMinerOverrideChange?.(e.id, ev.target.value)}
-                                className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-400 max-w-[180px] cursor-pointer"
-                              >
-                                {e.miner.moegliche.map(m => (
-                                  <option key={m.id} value={m.id}>
-                                    {sprache === 'de' ? m.name.de : m.name.en}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span>{sprache === 'de' ? e.miner.extraktor.name.de : e.miner.extraktor.name.en}</span>
-                            )}
+                            <MinerSelect eintrag={e} sprache={sprache} onChange={onMinerOverrideChange} />
                             {e.miner.ergiebigkeitRelevant && (
                               <span className="inline-flex items-center gap-0.5" title={tx.ergiebigkeitTooltip}>
                                 <input
