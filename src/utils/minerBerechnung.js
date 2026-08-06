@@ -19,7 +19,7 @@ import resourcesGen from '../data/generated/resources.json' with { type: 'json' 
 import machinesGen  from '../data/generated/machines.json' with { type: 'json' };
 import offshoreGen  from '../data/generated/offshore_fluids.json' with { type: 'json' };
 import { energieFaktor, verschmutzungProMinute } from './modulEffekte.js';
-import { istVerbrenner, getEnergieQuelle, brennstoffBedarfProSekunde } from './brennstoff.js';
+import { istVerbrenner, istElektrisch, getEnergieQuelle, brennstoffBedarfProSekunde } from './brennstoff.js';
 
 const RESOURCES = resourcesGen.resources;
 const MACHINES  = machinesGen.machines;
@@ -208,6 +208,11 @@ export function berechneAlleMiner(rohstoffe, opts = {}) {
  * der Produktionsseite in `brennstoffTypen` statt in perTyp: sie ziehen
  * keinen Strom. Verschmutzung zählt bei ihnen unverändert mit — sie entfällt
  * nicht mit dem Strom.
+ *
+ * Die Offshore-Pumpe (`energy_source.type = "void"`, 60 kW im Prototyp)
+ * verbraucht diese Leistung nirgends und taucht deshalb weder in perTyp noch
+ * in brennstoffTypen auf. Ihre Verschmutzung zählt — wie bei den Verbrennern —
+ * unverändert mit (im Dump ist sie 0).
  */
 export function fasseMinerZusammen(minerZeilen) {
   const perTyp          = {};
@@ -218,6 +223,8 @@ export function fasseMinerZusammen(minerZeilen) {
   for (const zeile of Object.values(minerZeilen)) {
     const key = zeile.extraktor.id;
     gesamtPollutionProMin += zeile.pollutionProMin;
+
+    if (!istElektrisch(key) && !istVerbrenner(key)) continue;
 
     if (istVerbrenner(key)) {
       if (!brennstoffTypen[key]) {

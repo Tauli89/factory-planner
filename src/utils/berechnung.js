@@ -6,7 +6,7 @@ import machinesGen  from '../data/generated/machines.json' with { type: 'json' }
 import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
 import { kuratierteMaschine } from '../data/curated/machines.js';
 import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
-import { getEnergieQuelle } from './brennstoff.js';
+import { getEnergieQuelle, istElektrisch } from './brennstoff.js';
 
 // ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
 // Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
@@ -228,15 +228,14 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
  * Fehlt ein Eintrag, greift der Standard-Vertreter des Typs — dieselbe Quelle,
  * aus der auch MASCHINEN_STROMVERBRAUCH gebildet wird.
  *
- * Verbrenner (energy_source.type === "burner": Steinofen, Stahlofen,
- * Biokammer …) landen NICHT in perTyp und damit weder im Gesamtverbrauch
- * noch in der Solarpanel-/Dampfmaschinen-Empfehlung. Sie kommen getrennt in
- * `brennstoffTypen` zurück; ihre Brennstoffleistung ist dieselbe Zahl, nur
- * eben kJ/s aus Brennstoff statt kW aus dem Netz.
- *
- * Andere Energiequellen-Typen (derzeit nur "void" bei der Offshore-Pumpe)
- * bleiben bewusst unverändert im Strom-Pfad — Entscheidung offen, siehe
- * Abschlussbericht der Verbrenner-Session.
+ * In perTyp — und damit in Gesamtverbrauch, Solarpanel- und Dampfmaschinen-
+ * Empfehlung — steht ausschließlich, was `energy_source.type === "electric"`
+ * hat:
+ *   burner (Steinofen, Stahlofen, Biokammer …) kommt getrennt in
+ *     `brennstoffTypen` zurück; die Leistung ist dieselbe Zahl, nur eben kJ/s
+ *     aus Brennstoff statt kW aus dem Netz.
+ *   void (Offshore-Pumpe) verbraucht die 60 kW des Prototyps nirgends und
+ *     zählt deshalb gar nicht — siehe istElektrisch() in utils/brennstoff.js.
  */
 export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenAuswahl = {}, beaconConfigs = {}) {
   const perTyp          = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name, abstractTyp }
@@ -294,6 +293,10 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
       brennstoffTypen[konkreteId].leistungKW += anzahl * effectiveKwPro;
       continue;
     }
+
+    // Nicht-elektrische Quellen ausser burner (derzeit "void", Offshore-Pumpe):
+    // kein Beitrag zu Stromtabelle, Gesamtverbrauch, Solar/Dampf.
+    if (konkreteId && !istElektrisch(konkreteId)) continue;
 
     if (!perTyp[maschinenKey]) {
       // abstractTyp nur fürs UI (Farbe je Maschinengruppe) — die Rechnung

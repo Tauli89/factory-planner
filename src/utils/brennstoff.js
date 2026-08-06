@@ -47,6 +47,23 @@ export function istVerbrenner(maschinenId) {
 }
 
 /**
+ * Zieht die Maschine Strom aus dem Netz?
+ *
+ * Nur `energy_source.type === "electric"` tut das. Die Offshore-Pumpe steht im
+ * Dump mit 60 kW und `type: "void"` — sie verbraucht diese Leistung nirgends,
+ * zaehlte in der App aber trotzdem als Strom. "void" (und jeder andere Typ, den
+ * ein Patch nachliefert) gehoert deshalb wie "burner" aus der Stromtabelle,
+ * dem Gesamtverbrauch und den Solar-/Dampf-Empfehlungen heraus.
+ *
+ * Maschinen ganz ohne energy_source (kuratierte Raumplattform-Zentrale) bleiben
+ * unveraendert im Strompfad; ihre 0 kW fallen dort ohnehin nicht ins Gewicht.
+ */
+export function istElektrisch(maschinenId) {
+  const typ = getEnergieQuelle(maschinenId)?.type;
+  return typ == null || typ === 'electric';
+}
+
+/**
  * Zulässige Brennstoffe einer Maschine — ausschließlich aus den Daten:
  * jedes Item, dessen fuel_category in fuel_categories der Maschine steht.
  *

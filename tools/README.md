@@ -98,12 +98,18 @@ mit auf, es ist also nicht optional.
 | 13 | Module in Abbaumaschinen, Energie-/Verschmutzungsfaktoren | Modul-Effekte und die −80 %-Kappe |
 | 14 | Verbrenner: Strom-Weiche, Brennstoff-Formel, Fixpunkt | Verbrenner in der Stromtabelle, fehlender Brennstoffbedarf |
 | 15 | Maschinen-Auswahl: Anzeige == Rechnung in beiden Modi | Selects, die eine andere Maschine zeigen als gerechnet wird |
+| 16 | `energy_source.type`-Inventur, „void" ohne Strombeitrag | Maschinen, die Strom zählen, den sie nicht ziehen |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 16 zählt die `energy_source.type`-Werte aller Maschinen im Dump auf
+und schlägt an, sobald ein Patch einen Typ nachliefert, den die App nicht
+kennt. Stand 2.1.12: 16× `electric` (Stromtabelle), 5× `burner`
+(Brennstoffzeilen), 1× `void` (Offshore-Pumpe, kein Strombeitrag).
 
 Stichprobe 15 prüft `src/utils/maschinenAuswahl.js` — die einzige Stelle, die
 entscheidet, welche konkrete Maschine hinter einer Rezeptzeile steckt. Sie

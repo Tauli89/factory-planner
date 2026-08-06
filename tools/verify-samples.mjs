@@ -30,7 +30,7 @@ import {
 } from '../src/utils/minerBerechnung.js';
 import { energieFaktor, verschmutzungsFaktor } from '../src/utils/modulEffekte.js';
 import {
-  istVerbrenner, getBrennstoffeFuer, getStandardBrennstoff,
+  istVerbrenner, istElektrisch, getBrennstoffeFuer, getStandardBrennstoff,
   brennstoffRateProSekunde, brennstoffBedarfProSekunde,
 } from '../src/utils/brennstoff.js';
 import {
@@ -1046,6 +1046,69 @@ if (!s15StromOk) {
     `Steinofen ${st15ofen.gesamtKW} kW / ${st15ofen.brennstoffTypen['stone-furnace']?.anzahl} Oefen`);
 }
 
+// ═════════ Stichprobe 16: Energiequellen-Typen, "void" zieht keinen Strom ════
+line();
+console.log('STICHPROBE 16 — energy_source.type: nur "electric" zaehlt als Strom');
+console.log('  Inventur ueber alle Maschinen im Dump plus der Nachweis, dass die');
+console.log('  Offshore-Pumpe (void, 60 kW) nichts zum Stromverbrauch beitraegt.');
+line();
+
+// Inventur: was steht ueberhaupt im Dump? Faellt auf, wenn ein Patch einen
+// neuen Nicht-Elektro-Typ nachliefert, den die App nicht kennt.
+const BEHANDELTE_TYPEN = new Set(['electric', 'burner', 'void']);
+const s16Gruppen = {};
+for (const [id, m] of Object.entries(machinesGen.machines)) {
+  const typ = m.energy_source?.type ?? '(ohne)';
+  (s16Gruppen[typ] ??= []).push(id);
+}
+let s16TypenOk = true;
+for (const [typ, ids] of Object.entries(s16Gruppen).sort()) {
+  const bekannt = typ === '(ohne)' || BEHANDELTE_TYPEN.has(typ);
+  if (!bekannt) s16TypenOk = false;
+  const rolle = typ === 'electric' ? 'Stromtabelle'
+              : typ === 'burner'   ? 'Brennstoffzeilen'
+              : typ === '(ohne)'   ? 'Strompfad, 0 kW'
+              : 'kein Strombeitrag';
+  console.log(`  ${typ.padEnd(9)} ${String(ids.length).padStart(2)} Maschine(n) -> ${rolle.padEnd(18)} ` +
+              `${ids.join(', ').slice(0, 70)}   ${bekannt ? '✓' : '✗ FAIL'}`);
+  if (!bekannt) failures.push(`Unbekannter energy_source.type "${typ}" (${ids.join(', ')}) — App behandelt ihn nicht`);
+}
+
+// Offshore-Pumpe: Wasser foerdern und pruefen, dass nichts in den Summen landet.
+const s16Pumpe = berechneMiner('water', 1200, {});
+const s16Summe = fasseMinerZusammen({ water: s16Pumpe });
+const s16PumpeOk = s16Pumpe.extraktor.id === 'offshore-pump'
+  && machinesGen.machines['offshore-pump'].energy_usage_kw === 60
+  && s16Summe.gesamtKW === 0
+  && Object.keys(s16Summe.perTyp).length === 0
+  && Object.keys(s16Summe.brennstoffTypen).length === 0;
+console.log(`\n  Wasser 1200/s -> ${s16Pumpe.anzahl} x ${s16Pumpe.extraktor.id} ` +
+            `(Prototyp ${machinesGen.machines['offshore-pump'].energy_usage_kw} kW, type "void")`);
+console.log(`  Strom ${s16Summe.gesamtKW} kW (erwartet 0), Stromzeilen ${Object.keys(s16Summe.perTyp).length} (erwartet 0), ` +
+            `Brennstoffzeilen ${Object.keys(s16Summe.brennstoffTypen).length} (erwartet 0)   ${s16PumpeOk ? '✓' : '✗ FAIL'}`);
+if (!s16PumpeOk) {
+  failures.push(`Offshore-Pumpe zaehlt weiter Strom: ${s16Summe.gesamtKW} kW, ` +
+    `${Object.keys(s16Summe.perTyp).length} Stromzeilen`);
+}
+
+// Gegenprobe: ein elektrischer Extraktor auf denselben Zeilen zaehlt weiter.
+const s16Drill = fasseMinerZusammen({ 'iron-ore': berechneMiner('iron-ore', 1, {}) });
+const s16GegenOk = s16Drill.gesamtKW > 0 && Object.keys(s16Drill.perTyp).length === 1;
+console.log(`  Gegenprobe Eisenerz 1/s -> ${s16Drill.gesamtKW} kW ueber ${Object.keys(s16Drill.perTyp).length} Stromzeile ` +
+            `(elektrische Foerderer zaehlen unveraendert)   ${s16GegenOk ? '✓' : '✗ FAIL'}`);
+if (!s16GegenOk) failures.push(`Elektrische Miner zaehlen nicht mehr: ${s16Drill.gesamtKW} kW`);
+
+// Auch der Produktionspfad kennt die Weiche — dieselbe Funktion, eine Regel.
+const s16ElektrischOk = istElektrisch('electric-furnace')
+  && !istElektrisch('offshore-pump')
+  && !istElektrisch('stone-furnace')
+  && istElektrisch('space-platform-hub');   // ohne energy_source: unveraendert
+console.log(`  istElektrisch: Lichtbogenofen=${istElektrisch('electric-furnace')}, ` +
+            `Pumpwerk=${istElektrisch('offshore-pump')}, Schmelzofen=${istElektrisch('stone-furnace')}, ` +
+            `Raumplattform=${istElektrisch('space-platform-hub')}   ${s16ElektrischOk ? '✓' : '✗ FAIL'}`);
+if (!s16ElektrischOk) failures.push('istElektrisch klassifiziert die Energiequellen-Typen falsch');
+if (!s16TypenOk) console.log('  ACHTUNG: unbekannter Energiequellen-Typ im Dump (s. o.).');
+
 line();
 
 if (failures.length) {
@@ -1053,5 +1116,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen).');
 }
