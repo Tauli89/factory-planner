@@ -158,6 +158,22 @@ function buildRezepte() {
       menge: ing.amount,
     }));
 
+    // Alle Ausgänge, nicht nur results[0].
+    //   menge       Prototyp-Menge je Zyklus — dieselbe Rohgröße wie zutaten[].menge.
+    //   mengeNetto  Erwartungswert: (Menge − Katalysator) × Wahrscheinlichkeit.
+    //               Kovarex gibt 41 U-235 aus und verlangt 40 → netto 1;
+    //               Uranverarbeitung liefert 1 × 0,007 = 0,007 U-235 je Zyklus.
+    // Konsumiert wird heute nur `menge` (siehe ergibtFuer). `mengeNetto` steht
+    // bereit für die Auflösung der Mehrfach-Ausgang-Ketten — die Umstellung der
+    // Aufrufer ist ein eigener Schritt, weil sie Zahlen ändert.
+    const ausgaenge = (r.results ?? []).map(res => ({
+      id:                 res.item,
+      menge:              res.amount,
+      mengeNetto:         (res.amount - (res.catalyst_amount ?? 0)) * (res.probability ?? 1),
+      wahrscheinlichkeit: res.probability ?? 1,
+      katalysator:        res.catalyst_amount ?? 0,
+    }));
+
     const planeten = Object.prototype.hasOwnProperty.call(REZEPT_PLANETEN_OVERRIDE, r.id)
       ? REZEPT_PLANETEN_OVERRIDE[r.id]
       : (CATEGORY_ZU_PLANETEN[r.category] ?? null);
@@ -167,13 +183,39 @@ function buildRezepte() {
       name: r.name.de,
       nameEn: r.name.en,
       zeit: r.energy_required ?? 0,
+      // `ergibt` bleibt der Hauptausgang — viele Stellen lesen es weiterhin.
+      // Wer die Menge zu einem BESTIMMTEN Produkt braucht, nimmt ergibtFuer().
       ergibt: mainResult?.amount ?? 1,
+      ausgaenge,
       zutaten,
       kategorie,
       maschine,
       planeten,
     };
   });
+}
+
+/**
+ * Menge, die ein Zyklus dieses Rezepts von `produktId` liefert.
+ *
+ * Ohne diese Funktion war der Teiler immer `results[0]`: wer im Rezept-Dropdown
+ * „Erweiterte Ölverarbeitung" für Flüssiggas wählte, bekam den Schweröl-Wert 25
+ * als Teiler statt der 55 Flüssiggas — Rohöl und Maschinenzahl lagen damit um
+ * den Faktor 2,2 zu hoch.
+ *
+ * `produktId` darf eine Item- ODER eine Rezept-ID sein: die Zielauswahl der App
+ * arbeitet mit Rezept-IDs (ProduktAuswahl listet Rezepte), die BFS mit
+ * Item-IDs. REZEPT_ZU_ITEM_ID übersetzt, wo nötig.
+ *
+ * Fällt bewusst auf `ergibt` zurück, wenn das Produkt nicht zu diesem Rezept
+ * gehört: dann rechnet der Aufrufer wie bisher, statt durch 0 zu teilen.
+ */
+export function ergibtFuer(rezept, produktId) {
+  if (!rezept) return 1;
+  const itemId  = REZEPT_ZU_ITEM_ID[produktId] ?? produktId;
+  const treffer = rezept.ausgaenge?.find(a => a.id === itemId);
+  if (treffer && treffer.menge > 0) return treffer.menge;
+  return rezept.ergibt || 1;
 }
 
 export const REZEPTE = buildRezepte();

@@ -102,12 +102,20 @@ mit auf, es ist also nicht optional.
 | 17 | Export-Kennzahlen (Miner, Brennstoff, Summen), Plan-Roundtrip | Export, der weniger kennt als die App; Links, die den Zustand verlieren |
 | 18 | Gleba: Rezept landet in der Maschine aus `made_in`, zwei Brennstoffe | Organik-Rezepte in der falschen Verbrenner-Maschine |
 | 19 | Wahrscheinlichkeiten je Ausgang + Katalysator-Anteil, gegen den Rohdump | still verworfene `shared_`/`independent_probability` |
+| 20 | Teiler = Menge des angeforderten Produkts, nicht `results[0]` | Mehrfach-Ausgang-Rezepte, die die Zutaten um den falschen Faktor rechnen |
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.
 Stichprobe 11 kam mit der Miner-Berechnung und prüft `berechneMiner()`
 gegen die Referenzwerte aus dem Auftrag (EC 300/min ohne Bonus 10/15
 Erzförderer, mit +40 % 8/11).
+
+Stichprobe 20 sichert `ergibtFuer()` (`src/data/gamedata-adapter.js`): der Teiler
+einer Rezeptzeile ist die Menge **des angeforderten Produkts**, nicht die von
+`results[0]`. Vorher bekam „Erweiterte Ölverarbeitung" für Flüssiggas den
+Schweröl-Wert 25 als Teiler statt der 55 — Rohöl und Maschinenzahl lagen um den
+Faktor 2,2 zu hoch. Teil (c) hält fest, dass Ein-Ausgang-Rezepte unverändert
+rechnen.
 
 Stichprobe 19 kam mit der Vorarbeit zu den Mehrfach-Ausgang-Rezepten
 (`tools/analyse-mehrfachausgaenge.md`). Factorio 2.1 schreibt Wahrscheinlichkeiten

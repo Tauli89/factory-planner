@@ -37,6 +37,7 @@ import {
   getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
 } from '../src/utils/maschinenAuswahl.js';
 import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
+import { REZEPTE_MAP as REZEPTE_MAP_APP, ergibtFuer } from '../src/data/recipes.js';
 import { berechnePlanKennzahlen } from '../src/utils/planErgebnis.js';
 import { planZustand, encodePlan, decodePlan } from '../src/utils/planShare.js';
 import { MASCHINEN_PER_TYPE } from '../src/data/gamedata-adapter.js';
@@ -1430,6 +1431,68 @@ if (dump19) {
   console.log('\n  (d) Rohdump nicht vorhanden — Gegenprobe uebersprungen (gitignored).');
 }
 
+// ═════════ Stichprobe 20: Teiler ist die Menge des angeforderten Produkts ═══
+line();
+console.log('STICHPROBE 20 — Teiler bei Mehrfach-Ausgang-Rezepten');
+console.log('  Der Teiler war immer results[0]. Wer "Erweiterte Oelverarbeitung"');
+console.log('  fuer Fluessiggas waehlte, bekam den Schweroel-Wert 25 statt der');
+console.log('  55 Fluessiggas — Rohoel und Maschinenzahl um Faktor 2,2 zu hoch.');
+line();
+
+// (a) ergibtFuer trifft den richtigen Ausgang.
+const aop = REZEPTE_MAP_APP['advanced-oil-processing'];
+const teilerGas    = ergibtFuer(aop, 'petroleum-gas');
+const teilerSchwer = ergibtFuer(aop, 'heavy-oil');
+const teilerLeicht = ergibtFuer(aop, 'light-oil');
+const s20aOk = teilerGas === 55 && teilerSchwer === 25 && teilerLeicht === 45 && aop.ergibt === 25;
+console.log(`  (a) Erweiterte Oelverarbeitung liefert je Zyklus:`);
+console.log(`      Fluessiggas ${teilerGas} (erwartet 55), Schweroel ${teilerSchwer} (25), Leichtoel ${teilerLeicht} (45)`);
+console.log(`      rezept.ergibt (results[0]) = ${aop.ergibt} — der alte, produktblinde Teiler   ${s20aOk ? '✓' : '✗ FAIL'}`);
+if (!s20aOk) failures.push(`ergibtFuer falsch: Gas ${teilerGas}, Schwer ${teilerSchwer}, Leicht ${teilerLeicht}`);
+
+// (b) Der erreichbare UI-Pfad: Ziel "Grundlegende Oelverarbeitung"
+//     (Hauptprodukt Fluessiggas), im Dropdown "Erweiterte Oelverarbeitung".
+const s20Plan = berechneProduktion('basic-oil-processing', 100 / 60, {}, {},
+  { 'basic-oil-processing': 'advanced-oil-processing' });
+const rohoel = (s20Plan['crude-oil'] ?? 0) * 60;
+const wasser = (s20Plan['water'] ?? 0) * 60;
+// 100 Fluessiggas/min / 55 je Zyklus = 1.8182 Zyklen/min
+//   -> Rohoel 100 je Zyklus = 181.82, Wasser 50 je Zyklus = 90.91
+const zyklen20  = 100 / 55;
+const rohoelSoll = zyklen20 * 100, wasserSoll = zyklen20 * 50;
+const s20bOk = Math.abs(rohoel - rohoelSoll) < 1e-6 && Math.abs(wasser - wasserSoll) < 1e-6;
+console.log(`\n  (b) Ziel 100 Fluessiggas/min ueber Erweiterte Oelverarbeitung:`);
+console.log(`      Zyklen/min ${fmt(zyklen20, 4)} → Rohoel ${fmt(rohoel, 2)}/min (erwartet ${fmt(rohoelSoll, 2)}), ` +
+            `Wasser ${fmt(wasser, 2)}/min (erwartet ${fmt(wasserSoll, 2)})   ${s20bOk ? '✓' : '✗ FAIL'}`);
+console.log(`      Mit dem alten Teiler 25 waeren es 400,00 bzw. 200,00 gewesen.`);
+if (!s20bOk) failures.push(`Teiler-Fix wirkt nicht: Rohoel ${rohoel} statt ${rohoelSoll}`);
+
+// (c) Regressionsschutz: bei Ein-Ausgang-Rezepten aendert sich NICHTS.
+//     Wenn hier etwas kippt, hat der Fix die normale Kette beschaedigt.
+const s20Ref = berechneProduktion('electronic-circuit', 1, {}, {});
+const s20RefOk = Math.abs((s20Ref['iron-plate'] ?? 0) * 60 - 60) < 1e-9
+  && Math.abs((s20Ref['copper-cable'] ?? 0) * 60 - 180) < 1e-9
+  && Math.abs((s20Ref['copper-plate'] ?? 0) * 60 - 90) < 1e-9;
+console.log(`\n  (c) Regressionsschutz Ein-Ausgang: EC 60/min → Eisenplatte ` +
+            `${fmt((s20Ref['iron-plate'] ?? 0) * 60, 2)}/min, Kupferkabel ` +
+            `${fmt((s20Ref['copper-cable'] ?? 0) * 60, 2)}/min, Kupferplatte ` +
+            `${fmt((s20Ref['copper-plate'] ?? 0) * 60, 2)}/min   ${s20RefOk ? '✓' : '✗ FAIL'}`);
+console.log(`      Identisch zu Stichprobe 1 — ergibtFuer liefert dort denselben Wert wie ergibt.`);
+if (!s20RefOk) failures.push('Teiler-Fix hat die Ein-Ausgang-Kette veraendert');
+
+// (d) mengeNetto liegt bereit, wird aber noch nicht konsumiert.
+//     Festhalten, damit die Umstellung in Stufe 1 bewusst passiert.
+const kovarex20 = REZEPTE_MAP_APP['kovarex-enrichment-process'];
+const kov20 = kovarex20?.ausgaenge.find(a => a.id === 'uranium-235');
+const uran20 = REZEPTE_MAP_APP['uranium-processing']?.ausgaenge.find(a => a.id === 'uranium-235');
+const s20dOk = kov20?.menge === 41 && kov20?.mengeNetto === 1
+  && uran20?.menge === 1 && Math.abs(uran20?.mengeNetto - 0.007) < 1e-9;
+console.log(`\n  (d) mengeNetto steht bereit, Teiler nutzt weiter die Rohmenge:`);
+console.log(`      Kovarex U-235      menge ${kov20?.menge}, mengeNetto ${kov20?.mengeNetto}`);
+console.log(`      Uranverarbeitung   menge ${uran20?.menge}, mengeNetto ${fmt(uran20?.mengeNetto ?? 0, 4)}`);
+console.log(`      Umstellung der Aufrufer ist Stufe 1 — sie aendert Zahlen.   ${s20dOk ? '✓' : '✗ FAIL'}`);
+if (!s20dOk) failures.push('mengeNetto falsch berechnet');
+
 line();
 
 if (failures.length) {
@@ -1437,5 +1500,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler).');
 }

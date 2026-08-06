@@ -339,6 +339,27 @@ Wählt der Nutzer „Fortgeschrittene Ölverarbeitung" für 100 Flüssiggas/min:
 Das ist unabhängig von Stufe 1 ein Fehler und ließe sich auch allein beheben
 (Teiler = Menge *des angeforderten Produkts* in diesem Rezept).
 
+> **Nachtrag (Commit `Vorarbeit 2`, erledigt):** Der Teiler ist behoben —
+> `ergibtFuer(rezept, produktId)` in `gamedata-adapter.js`. Rohöl und Wasser
+> stimmen jetzt (181,8 / 90,9).
+>
+> **Dabei ist ein zweiter Fehler derselben Familie aufgefallen, der noch
+> offen ist:** `maschinenAnzahl()` bekommt den **Produktions-Schlüssel**
+> übergeben, nicht das gewählte Rezept. Bei gesetztem `rezeptOverride`
+> rechnet die Maschinenzahl deshalb weiter mit dem *Zielrezept*, während die
+> Zutaten aus dem *Override* kommen. Messbar:
+>
+> ```
+> 10.000 Flüssiggas/min über Erweiterte Ölverarbeitung
+>   App zeigt          19 Raffinerien  (rechnet mit basic-oil-processing)
+>   richtig            16 Raffinerien  (10.000/55 = 181,8 Zyklen ÷ 12)
+> ```
+>
+> Das ist nicht mit dem Teiler allein zu beheben: die Wahl muss bis in
+> `maschinenAnzahl` durchgereicht werden — also genau die `rezeptWahl`-Verkabelung
+> aus Stufe 1, Commit 2. Bis dahin bleibt die Abweichung bestehen und ist hier
+> festgehalten, damit sie nicht verloren geht.
+
 ### 2.4 Weitere „ein Rezept = ein Produkt"-Annahmen
 
 Der Produktions-Akkumulator ist eine flache Map `id → Rate/s`, in der Item-ID

@@ -1,4 +1,4 @@
-import { REZEPTE_MAP, MASCHINEN, ITEM_TO_REZEPTE_IDS, REZEPT_ZU_ITEM_ID } from '../data/recipes.js';
+import { REZEPTE_MAP, MASCHINEN, ITEM_TO_REZEPTE_IDS, REZEPT_ZU_ITEM_ID, ergibtFuer } from '../data/recipes.js';
 import { MASCHINEN_STROMVERBRAUCH, ENERGIEQUELLEN, ABSTRACT_STANDARD_ID } from '../data/machines.js';
 import { DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter.js';
 import gamedata     from '../data/gamedata.json' with { type: 'json' };
@@ -113,12 +113,16 @@ export function berechneProduktion(rootId, rootRate, akkumulator = {}, modulBoni
       const rezeptId = rezeptOverrides[id] ?? id;
       const rezept   = REZEPTE_MAP[rezeptId];
       if (!rezept || rezept.zeit === 0) continue;
+      // Teiler ist die Menge DIESES Produkts, nicht die des ersten Ausgangs.
+      // Bei einem Rezept mit einem Ausgang ist das derselbe Wert wie bisher;
+      // bei mehreren (Erweiterte Ölverarbeitung) war der alte Teiler falsch.
+      const proZyklus      = ergibtFuer(rezept, id);
       const modulBonus     = modulBoni[rezept.maschine];
       const produktivitaet = modulBonus?.produktivitaet ?? 0;
       const ingredientFaktor = 1 / (1 + produktivitaet);
       for (const zutat of rezept.zutaten) {
         if (zutat.id === id) continue; // skip self-referential ingredients (e.g. pentapod-egg)
-        const zutatRate = (zutat.menge / rezept.ergibt) * rate * ingredientFaktor;
+        const zutatRate = (zutat.menge / proZyklus) * rate * ingredientFaktor;
         nextPending[zutat.id] = (nextPending[zutat.id] ?? 0) + zutatRate;
       }
     }
@@ -176,7 +180,10 @@ export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, 
     ? (BEACON_MODUL_EFFEKTE[beaconConfig.modulTyp]?.productivity ?? 0)
       * beaconConfig.anzahlBeacons * beaconConfig.moduleProBeacon * 0.5
     : 0;
-  const effektiverOutput = rezept.ergibt * (1 + produktivitaet + beaconProd);
+  // Wie in berechneProduktion: die Menge DIESES Produkts je Zyklus. Heute
+  // identisch zu `ergibt` (der Schlüssel zeigt immer auf den Hauptausgang),
+  // aber dieselbe Quelle wie die Zutatenrechnung statt einer zweiten Formel.
+  const effektiverOutput = ergibtFuer(rezept, id) * (1 + produktivitaet + beaconProd);
 
   const basisRate = (effektiverOutput / rezept.zeit) * geschwindigkeit;
 
@@ -213,7 +220,7 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
     ? (BEACON_MODUL_EFFEKTE[beaconConfig.modulTyp]?.productivity ?? 0)
       * beaconConfig.anzahlBeacons * beaconConfig.moduleProBeacon * 0.5
     : 0;
-  let rate = (rezept.ergibt * (1 + prod + bProd) / rezept.zeit) * speed;
+  let rate = (ergibtFuer(rezept, id) * (1 + prod + bProd) / rezept.zeit) * speed;
   if (rezept.maschine === MASCHINEN.BERGBAU && (boni.miningBonus ?? 0) > 0) rate *= (1 + boni.miningBonus);
   return rate;
 }
