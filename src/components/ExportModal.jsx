@@ -1,15 +1,12 @@
 import { useState, useMemo } from 'react';
 import { REZEPTE_MAP } from '../data/recipes';
-import {
-  maschinenAnzahl, berechneStromverbrauch,
-  MASCHINEN_LABEL, MASCHINEN_LABEL_EN,
-} from '../utils/berechnung';
-import {
-  MASCHINEN_STROMVERBRAUCH, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG,
-  ABSTRACT_STANDARD_ID,
-} from '../data/machines';
-import { brennstoffBedarfProSekunde, istVerbrenner } from '../utils/brennstoff';
-import { getItemName, istFluid } from '../data/gamedata-adapter';
+import { MASCHINEN_LABEL, MASCHINEN_LABEL_EN } from '../utils/berechnung';
+import { berechnePlanKennzahlen } from '../utils/planErgebnis';
+import { getBrennstoffFuer, brennstoffRateProSekunde } from '../utils/brennstoff';
+import { hatAbbauQuelle } from '../utils/minerBerechnung';
+import { planZustand, encodePlan } from '../utils/planShare';
+import { MODULE_MAP } from '../data/modules';
+import { getItemName, istFluid, MASCHINEN_ANZEIGE } from '../data/gamedata-adapter';
 import { useForschung } from '../context/ForschungContext';
 import { useModul } from '../context/ModulContext';
 import { useQuality } from '../context/QualityContext';
@@ -41,10 +38,15 @@ const TX = {
     mitEmojis:       'Emojis ein',
     ohneEmojis:      'Emojis aus',
     maschinen:       'MASCHINEN:',
+    abbau:           'ABBAUMASCHINEN:',
+    brennstoff:      'BRENNSTOFF:',
     rohstoffe:       'ROHSTOFFE (pro Minute):',
     strom:           'STROM:',
     solar:           'Solarpanel',
     dampf:           'Dampfmaschine',
+    beacons:         'Beacons',
+    ergiebigkeit:    'Ergiebigkeit',
+    ohneKette:       '(Herstellungskette nicht mitberechnet)',
     brennstoffHinweis: 'enthaelt Brennstoffbedarf der Verbrenner-Maschinen',
     footer:          'Erstellt mit factory-planner-nine.vercel.app',
     csvColProdukt:   'Produkt',
@@ -69,10 +71,15 @@ const TX = {
     mitEmojis:       'Emojis on',
     ohneEmojis:      'Emojis off',
     maschinen:       'MACHINES:',
+    abbau:           'MINING MACHINES:',
+    brennstoff:      'FUEL:',
     rohstoffe:       'RESOURCES (per minute):',
     strom:           'POWER:',
     solar:           'Solar Panel',
     dampf:           'Steam Engine',
+    beacons:         'beacons',
+    ergiebigkeit:    'yield',
+    ohneKette:       '(production chain not included)',
     brennstoffHinweis: 'includes fuel demand of burner machines',
     footer:          'Created with factory-planner-nine.vercel.app',
     csvColProdukt:   'Product',
@@ -90,12 +97,43 @@ const TX = {
 
 // ── Data builder ──────────────────────────────────────────────────────────────
 
+/** Maschinen-Anzeigename aus der Locale; Fallback auf das abstrakte Label. */
+function maschinenName(maschinenId, maschinenTyp, isDE) {
+  const m = MASCHINEN_ANZEIGE[maschinenId];
+  if (m) return isDE ? m.nameDe : m.nameEn;
+  const labels = isDE ? MASCHINEN_LABEL : MASCHINEN_LABEL_EN;
+  return labels[maschinenTyp] ?? maschinenTyp ?? '—';
+}
+
+/** "Produktivitätsmodul 3 × 3" — oder null, wenn keine Module konfiguriert sind. */
+function modulText(schluessel, modulConfig, isDE) {
+  const cfg = modulConfig?.[schluessel];
+  if (!cfg || cfg.modulId === 'keins' || !(cfg.anzahl > 0)) return null;
+  const modul = MODULE_MAP[cfg.modulId];
+  if (!modul) return null;
+  return `${isDE ? modul.name : modul.nameEn} × ${cfg.anzahl}`;
+}
+
+function transport(rateProSek, foerderband, isFluidItem) {
+  const rateProMin = rateProSek * 60;
+  return {
+    baender: foerderband?.durchsatz ? Math.ceil(rateProSek / foerderband.durchsatz) : null,
+    wagons:  isFluidItem ? Math.ceil(rateProMin / 25000) : Math.ceil(rateProMin / 2400),
+  };
+}
+
+/**
+ * Der Export baut auf denselben Kennzahlen auf wie die Tabelle
+ * (utils/planErgebnis.js). Abbaumaschinen, Brennstoffwahl und der Eigenbedarf
+ * befeuerter Erzförderer sind damit enthalten, und Strom- wie
+ * Verschmutzungssumme sind dieselben Zahlen, die die App anzeigt.
+ */
 function buildExportData({
-  combined, maschinenAuswahl, beaconConfigs, items,
-  boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl = {},
+  combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+  minerOverrides, ergiebigkeiten, brennstoffWahl = {},
+  boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
 }) {
   const isDE = sprache === 'de';
-  const maschinenLabels = isDE ? MASCHINEN_LABEL : MASCHINEN_LABEL_EN;
 
   const planName = items
     .filter(i => i.id)
@@ -106,75 +144,95 @@ function buildExportData({
     })
     .join(' + ') || 'Plan';
 
-  const herstellung = Object.entries(combined)
-    .filter(([id]) => { const r = REZEPTE_MAP[id]; return r && r.zeit > 0; })
-    .map(([id, rateProSek]) => {
-      const r          = REZEPTE_MAP[id];
-      // Dieselbe aufgeloeste Auswahl wie in der Tabelle (utils/maschinenAuswahl.js).
-      const overrideId = maschinenAuswahl[id] ?? ABSTRACT_STANDARD_ID[r.maschine] ?? null;
-      const beaconCfg  = beaconConfigs[id] ?? null;
-      const anzahl     = maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId, beaconCfg) ?? 0;
-      // Verbrenner ziehen keinen Strom — ihr energy_usage ist Brennstoff-
-      // leistung. Der Bedarf steht unten bei den Rohstoffen.
-      const konkreteId = overrideId;
-      const kwPro      = (konkreteId && istVerbrenner(konkreteId))
-        ? 0
-        : (MASCHINEN_STROMVERBRAUCH[r.maschine] ?? 0);
-      const ppm        = overrideId
-        ? (MACHINE_ID_VERSCHMUTZUNG[overrideId] ?? MASCHINEN_VERSCHMUTZUNG[r.maschine] ?? 0)
-        : (MASCHINEN_VERSCHMUTZUNG[r.maschine] ?? 0);
-      const isFluidItem = istFluid(id);
-      const rateProMin  = rateProSek * 60;
-      return {
-        id,
-        name:            isDE ? (r.name ?? getItemName(id, 'de')) : (r.nameEn ?? getItemName(id, 'en')),
-        rateProMin,
-        rateProSek,
-        maschinenLabel:  maschinenLabels[r.maschine] ?? r.maschine ?? '—',
-        anzahl,
-        stromKW:         anzahl * kwPro,
-        pollutionProMin: anzahl * ppm,
-        baender:         foerderband?.durchsatz ? Math.ceil(rateProSek / foerderband.durchsatz) : null,
-        wagons:          isFluidItem ? Math.ceil(rateProMin / 25000) : Math.ceil(rateProMin / 2400),
-      };
-    });
+  const kennzahlen = berechnePlanKennzahlen({
+    produktion: combined,
+    zielIds:    new Set(items.map(i => i.id).filter(Boolean)),
+    ignorierteItems,
+    maschinenAuswahl, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl,
+    boni, modulBoni, mQMulti,
+  });
 
-  const stromDaten = berechneStromverbrauch(combined, boni, modulBoni, mQMulti, maschinenAuswahl, beaconConfigs);
-  // Brennstoffbedarf der Verbrenner-Produktionsmaschinen. Er gehoert zu den
-  // Rohstoffen, wird auf eine vorhandene Zeile addiert oder legt eine neue an.
-  // Der Export kennt (unveraendert) keine Abbaumaschinen, ihr Eigenbedarf
-  // fehlt hier deshalb genauso wie ihre Maschinenzahl.
-  const brennstoffBedarf = brennstoffBedarfProSekunde(stromDaten.brennstoffTypen, brennstoffWahl);
-
-  const rohstoffRaten = {};
-  for (const [id, rateProSek] of Object.entries(combined)) {
+  const itemName = (id) => {
     const r = REZEPTE_MAP[id];
-    if (r && r.zeit > 0) continue;
-    rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rateProSek;
-  }
-  for (const [id, rate] of Object.entries(brennstoffBedarf)) {
-    rohstoffRaten[id] = (rohstoffRaten[id] ?? 0) + rate;
-  }
+    return isDE ? (r?.name ?? getItemName(id, 'de')) : (r?.nameEn ?? getItemName(id, 'en'));
+  };
 
-  const rohstoffe = Object.entries(rohstoffRaten)
-    .map(([id, rateProSek]) => {
-      const r           = REZEPTE_MAP[id];
-      const isFluidItem = istFluid(id);
-      const rateProMin  = rateProSek * 60;
+  // ── Produktionsmaschinen ──────────────────────────────────────────────────
+  const herstellung = Object.values(kennzahlen.proRezept).map(e => {
+    const eintragStrom = kennzahlen.strom.perTyp[e.maschinenId];
+    const anzahl = e.anzahl ?? 0;
+    return {
+      id:              e.id,
+      name:            itemName(e.id),
+      rateProMin:      e.rateProSek * 60,
+      rateProSek:      e.rateProSek,
+      maschinenId:     e.maschinenId,
+      maschinenLabel:  maschinenName(e.maschinenId, e.maschinenTyp, isDE),
+      anzahl,
+      // Verbrenner ziehen keinen Strom; ihr Bedarf steht bei den Brennstoffen.
+      stromKW:         eintragStrom ? anzahl * eintragStrom.kwProMaschine : 0,
+      pollutionProMin: e.pollutionProMin,
+      module:          modulText(e.maschinenTyp, modulConfig, isDE),
+      beacons:         e.beaconCfg?.anzahlBeacons > 0 ? e.beaconCfg.anzahlBeacons : null,
+      ...transport(e.rateProSek, foerderband, istFluid(e.id)),
+    };
+  });
+
+  // ── Abbaumaschinen ────────────────────────────────────────────────────────
+  const abbau = Object.values(kennzahlen.minerZeilen).map(z => ({
+    id:              z.itemId,
+    name:            itemName(z.itemId),
+    rateProMin:      kennzahlen.rohstoffRaten[z.itemId] * 60,
+    rateProSek:      kennzahlen.rohstoffRaten[z.itemId],
+    maschinenId:     z.extraktor.id,
+    maschinenLabel:  isDE ? z.extraktor.name.de : z.extraktor.name.en,
+    anzahl:          z.anzahl,
+    stromKW:         kennzahlen.strom.perTyp[z.extraktor.id] ? z.kwGesamt : 0,
+    pollutionProMin: z.pollutionProMin,
+    module:          modulText(z.extraktor.id, modulConfig, isDE),
+    ergiebigkeit:    z.ergiebigkeitRelevant ? (ergiebigkeiten[z.itemId] ?? 1) : null,
+  }));
+
+  // ── Rohstoffe (inkl. Brennstoffaufschlag) ─────────────────────────────────
+  const rohstoffe = Object.entries(kennzahlen.rohstoffRaten).map(([id, rateProSek]) => {
+    const aufschlag = kennzahlen.brennstoffAufschlag[id]
+      ?? (kennzahlen.rohstoffBasis[id] == null ? rateProSek : 0);
+    return {
+      id,
+      name:          itemName(id),
+      rateProMin:    rateProSek * 60,
+      rateProSek,
+      istBrennstoff: aufschlag > 0,
+      brennstoffAnteilProMin: aufschlag > 0 ? aufschlag * 60 : null,
+      // Brennstoffe ohne Abbauweg: Bedarf ausgewiesen, Kette bewusst nicht verfolgt.
+      ohneKette:     aufschlag > 0 && !hatAbbauQuelle(id),
+      ...transport(rateProSek, foerderband, istFluid(id)),
+    };
+  });
+
+  // ── Brennstoffzeilen je Verbrenner-Typ (Produktion und Abbau) ─────────────
+  const brennstoff = Object.entries(kennzahlen.strom.brennstoffTypen)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([maschinenId, eintrag]) => {
+      const b = getBrennstoffFuer(maschinenId, brennstoffWahl);
+      const rateProSek = brennstoffRateProSekunde(eintrag.leistungKW, b, eintrag.effectivity ?? 1);
       return {
-        id,
-        name:    isDE ? (r?.name ?? getItemName(id, 'de')) : (r?.nameEn ?? getItemName(id, 'en')),
-        rateProMin,
+        maschinenId,
+        maschinenLabel: eintrag.name ? (isDE ? eintrag.name.de : eintrag.name.en) : maschinenId,
+        anzahl:         eintrag.anzahl,
+        istMiner:       !!eintrag.istMiner,
+        brennstoffId:   b?.id ?? null,
+        brennstoffName: b ? (isDE ? b.name.de : b.name.en) : null,
+        rateProMin:     rateProSek * 60,
         rateProSek,
-        istBrennstoff: brennstoffBedarf[id] != null,
-        baender: foerderband?.durchsatz ? Math.ceil(rateProSek / foerderband.durchsatz) : null,
-        wagons:  isFluidItem ? Math.ceil(rateProMin / 25000) : Math.ceil(rateProMin / 2400),
       };
     });
 
-  const gesamtVerschmutzung = herstellung.reduce((s, h) => s + h.pollutionProMin, 0);
-
-  return { planName, herstellung, rohstoffe, stromDaten, gesamtVerschmutzung };
+  return {
+    planName, herstellung, abbau, rohstoffe, brennstoff,
+    stromDaten:          kennzahlen.strom,
+    gesamtVerschmutzung: kennzahlen.gesamtVerschmutzung,
+  };
 }
 
 // ── Format generators ─────────────────────────────────────────────────────────
@@ -187,20 +245,46 @@ function genText(data, withEmojis, sprache, tx) {
   lines.push(`${e('📋')}FactoryPlanner — ${data.planName}`);
   lines.push(SEP);
 
+  const zusatz = (h) => {
+    const teile = [];
+    if (h.module)  teile.push(h.module);
+    if (h.beacons) teile.push(`${h.beacons}× ${tx.beacons}`);
+    return teile.length ? `  [${teile.join(', ')}]` : '';
+  };
+
   if (data.herstellung.length > 0) {
     lines.push('');
     lines.push(`${e('🏭')}${tx.maschinen}`);
     for (const h of data.herstellung) {
-      lines.push(`  ${withEmojis ? '• ' : '- '}${h.anzahl}× ${h.maschinenLabel} → ${h.name} (${h.rateProMin.toFixed(1)}/min)`);
+      lines.push(`  ${withEmojis ? '• ' : '- '}${h.anzahl}× ${h.maschinenLabel} → ${h.name} (${h.rateProMin.toFixed(1)}/min)${zusatz(h)}`);
+    }
+  }
+
+  if (data.abbau.length > 0) {
+    lines.push('');
+    lines.push(`${e('⛏')}${tx.abbau}`);
+    for (const a of data.abbau) {
+      const erg = a.ergiebigkeit != null && a.ergiebigkeit !== 1
+        ? `  [${tx.ergiebigkeit} ${(a.ergiebigkeit * 100).toFixed(0)} %]` : '';
+      lines.push(`  ${withEmojis ? '• ' : '- '}${a.anzahl}× ${a.maschinenLabel} → ${a.name} (${a.rateProMin.toFixed(1)}/min)${zusatz(a)}${erg}`);
+    }
+  }
+
+  if (data.brennstoff.length > 0) {
+    lines.push('');
+    lines.push(`${e('🔥')}${tx.brennstoff}`);
+    for (const b of data.brennstoff) {
+      lines.push(`  ${withEmojis ? '• ' : '- '}${b.anzahl}× ${b.maschinenLabel}: ${b.brennstoffName ?? '—'} ${b.rateProMin.toFixed(2)}/min`);
     }
   }
 
   if (data.rohstoffe.length > 0) {
     lines.push('');
-    lines.push(`${e('⛏')}${tx.rohstoffe}`);
+    lines.push(`${e('📦')}${tx.rohstoffe}`);
     for (const r of data.rohstoffe) {
       const brennstoffTag = r.istBrennstoff ? ` ${withEmojis ? '🔥' : '(*)'}` : '';
-      lines.push(`  ${withEmojis ? '• ' : '- '}${r.name}: ${r.rateProMin.toFixed(1)}/min${brennstoffTag}`);
+      const ketteTag      = r.ohneKette ? ` ${tx.ohneKette}` : '';
+      lines.push(`  ${withEmojis ? '• ' : '- '}${r.name}: ${r.rateProMin.toFixed(1)}/min${brennstoffTag}${ketteTag}`);
     }
     if (data.rohstoffe.some(r => r.istBrennstoff)) {
       lines.push(`  ${withEmojis ? '🔥' : '(*)'} ${tx.brennstoffHinweis}`);
@@ -261,60 +345,119 @@ function genCSV(data, tx, sprache, spalten, foerderband) {
     return false;
   });
 
-  const getCell = (entry, col, isHerstellung) => {
+  const getCell = (entry, col, mitMaschine) => {
     switch (col) {
       case 'produkt':   return esc(entry.name);
       case 'proMin':    return fmt(entry.rateProMin);
       case 'proSek':    return fmt(entry.rateProSek);
-      case 'maschine':  return isHerstellung ? esc(entry.maschinenLabel) : '';
-      case 'anzahl':    return isHerstellung ? entry.anzahl             : '';
+      case 'maschine':  return mitMaschine ? esc(entry.maschinenLabel) : '';
+      case 'anzahl':    return mitMaschine ? entry.anzahl              : '';
       case 'baender':   return entry.baender ?? '';
       case 'wagons':    return entry.wagons  ?? '';
-      case 'pollution': return isHerstellung ? fmt(entry.pollutionProMin) : '';
+      case 'pollution': return mitMaschine ? fmt(entry.pollutionProMin) : '';
       default:          return '';
     }
   };
 
   const rows = [activeCols.map(c => tx[COL_TX_KEY[c]]).join(sep)];
 
-  for (const h of data.herstellung) {
-    rows.push(activeCols.map(c => getCell(h, c, true)).join(sep));
+  // Reihenfolge wie im Textexport: Herstellung, Abbau, Brennstoff, Rohstoffe.
+  // Jeder Abschnitt bekommt eine Titelzeile, damit die Datei ohne die App
+  // lesbar bleibt.
+  const abschnitt = (titel, eintraege, mitMaschine) => {
+    if (!eintraege.length) return;
+    if (rows.length > 1) rows.push('');
+    rows.push(esc(titel));
+    for (const e of eintraege) rows.push(activeCols.map(c => getCell(e, c, mitMaschine)).join(sep));
+  };
+
+  abschnitt(tx.maschinen, data.herstellung, true);
+  abschnitt(tx.abbau,     data.abbau,       true);
+  if (data.brennstoff.length) {
+    rows.push('');
+    rows.push(esc(tx.brennstoff));
+    for (const b of data.brennstoff) {
+      // Eigene Spaltenbelegung: Produkt = Brennstoff, Maschine = Verbrenner.
+      rows.push(activeCols.map(c => {
+        switch (c) {
+          case 'produkt':  return esc(b.brennstoffName ?? b.brennstoffId ?? '—');
+          case 'proMin':   return fmt(b.rateProMin);
+          case 'proSek':   return fmt(b.rateProSek);
+          case 'maschine': return esc(b.maschinenLabel);
+          case 'anzahl':   return b.anzahl;
+          default:         return '';
+        }
+      }).join(sep));
+    }
   }
-  if (data.herstellung.length > 0 && data.rohstoffe.length > 0) rows.push('');
-  for (const r of data.rohstoffe) {
-    rows.push(activeCols.map(c => getCell(r, c, false)).join(sep));
-  }
+  abschnitt(tx.rohstoffe, data.rohstoffe, false);
 
   // UTF-8 BOM so Excel opens special characters correctly
   return '﻿' + rows.join('\r\n');
 }
 
-function genJSON(data, items, maschinenOverrides, beaconConfigs, spalten, foerderband) {
+function genJSON(data, zustand, spalten, foerderband, shareUrl) {
   const plan = {
     createdAt: new Date().toISOString(),
     source:    'factory-planner-nine.vercel.app',
-    goals: items
-      .filter(i => i.id)
+    goals: zustand.items
       .map(i => ({ itemId: i.id, amountPerMin: i.mengeProMin, recipe: i.rezeptOverride ?? i.id })),
+    // `plan` ist der vollstaendige Zustand in genau der Form, die
+    // utils/planShare.js liest — ein Import dieses Blocks stellt denselben
+    // Stand wieder her. `shareUrl` traegt ihn zusaetzlich als Link.
+    plan:     zustand,
+    shareUrl,
     settings: {
-      foerderband:       foerderband ? { id: foerderband.id, throughputPerSec: foerderband.durchsatz } : null,
-      visibleColumns:    spalten,
-      maschinenOverrides,
-      beaconConfigs,
+      foerderband:        foerderband ? { id: foerderband.id, throughputPerSec: foerderband.durchsatz } : null,
+      visibleColumns:     spalten,
+      maschinenOverrides: zustand.maschinenOverrides,
+      globaleMaschinen:   zustand.globaleMaschinen,
+      beaconConfigs:      zustand.beaconConfigs,
+      minerOverrides:     zustand.minerOverrides,
+      ergiebigkeiten:     zustand.ergiebigkeiten,
+      brennstoffWahl:     zustand.brennstoffWahl,
+      modulConfig:        zustand.modulConfig,
+      ignorierteItems:    zustand.ignorierteItems,
     },
     production: data.herstellung.map(h => ({
       itemId:          h.id,
       name:            h.name,
       amountPerMin:    parseFloat(h.rateProMin.toFixed(3)),
       machine:         h.maschinenLabel,
+      machineId:       h.maschinenId,
       machineCount:    h.anzahl,
+      modules:         h.module ?? null,
+      beacons:         h.beacons ?? null,
       powerKW:         parseFloat(h.stromKW.toFixed(2)),
       pollutionPerMin: parseFloat(h.pollutionProMin.toFixed(2)),
     })),
+    mining: data.abbau.map(a => ({
+      itemId:          a.id,
+      name:            a.name,
+      amountPerMin:    parseFloat(a.rateProMin.toFixed(3)),
+      machine:         a.maschinenLabel,
+      machineId:       a.maschinenId,
+      machineCount:    a.anzahl,
+      modules:         a.module ?? null,
+      yield:           a.ergiebigkeit,
+      powerKW:         parseFloat(a.stromKW.toFixed(2)),
+      pollutionPerMin: parseFloat(a.pollutionProMin.toFixed(2)),
+    })),
+    fuel: data.brennstoff.map(b => ({
+      machineId:    b.maschinenId,
+      machine:      b.maschinenLabel,
+      machineCount: b.anzahl,
+      isMiner:      b.istMiner,
+      fuelId:       b.brennstoffId,
+      fuel:         b.brennstoffName,
+      amountPerMin: parseFloat(b.rateProMin.toFixed(3)),
+    })),
     resources: data.rohstoffe.map(r => ({
-      itemId:       r.id,
-      name:         r.name,
-      amountPerMin: parseFloat(r.rateProMin.toFixed(3)),
+      itemId:           r.id,
+      name:             r.name,
+      amountPerMin:     parseFloat(r.rateProMin.toFixed(3)),
+      fuelSharePerMin:  r.brennstoffAnteilProMin != null ? parseFloat(r.brennstoffAnteilProMin.toFixed(3)) : null,
+      chainNotIncluded: r.ohneKette,
     })),
     power: {
       totalKW:      parseFloat(data.stromDaten.gesamtKW.toFixed(2)),
@@ -386,12 +529,15 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 // ── Main Modal ────────────────────────────────────────────────────────────────
 
 export default function ExportModal({
-  combined, maschinenAuswahl = {}, maschinenOverrides = {}, beaconConfigs, items,
-  onClose, sprache, foerderband = null, brennstoffWahl = {},
+  combined, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
+  beaconConfigs = {}, items,
+  minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {},
+  ignorierteItems = new Set(), bandId = null,
+  onClose, sprache, foerderband = null,
 }) {
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
   const { effektiveBoni: boni } = useForschung();
-  const { modulBoni }      = useModul();
+  const { modulBoni, modulConfig } = useModul();
   const { maschinenQualitaet } = useQuality();
   const mQMulti            = maschinenQualitaet?.maschinenMulti ?? 1;
   const tx                 = TX[sprache] ?? TX.de;
@@ -404,13 +550,34 @@ export default function ExportModal({
   const spalten = useMemo(() => ladeSpaltenConfig(), []);
 
   const data = useMemo(
-    () => buildExportData({ combined, maschinenAuswahl, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl }),
-    [combined, maschinenAuswahl, beaconConfigs, items, boni, modulBoni, mQMulti, sprache, foerderband, brennstoffWahl],
+    () => buildExportData({
+      combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+      minerOverrides, ergiebigkeiten, brennstoffWahl,
+      boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
+    }),
+    [combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems, minerOverrides,
+     ergiebigkeiten, brennstoffWahl, boni, modulBoni, modulConfig, mQMulti, sprache, foerderband],
   );
+
+  // Derselbe Zustand fuer JSON und Teilen-Link — eine Quelle, ein Format.
+  const zustand = useMemo(
+    () => planZustand({
+      items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
+      ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId,
+    }),
+    [items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
+     ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId],
+  );
+  const shareUrl = useMemo(() => {
+    const encoded = encodePlan(zustand);
+    if (!encoded) return null;
+    const basis = typeof window !== 'undefined' ? window.location.origin + window.location.pathname : '';
+    return `${basis}?plan=${encoded}`;
+  }, [zustand]);
 
   const textContent = useMemo(() => genText(data, mitEmojis, sprache, tx), [data, mitEmojis, sprache, tx]);
   const csvContent  = useMemo(() => genCSV(data, tx, sprache, spalten, foerderband),  [data, tx, sprache, spalten, foerderband]);
-  const jsonContent = useMemo(() => genJSON(data, items, maschinenOverrides, beaconConfigs, spalten, foerderband), [data, items, maschinenOverrides, beaconConfigs, spalten, foerderband]);
+  const jsonContent = useMemo(() => genJSON(data, zustand, spalten, foerderband, shareUrl), [data, zustand, spalten, foerderband, shareUrl]);
 
   const contentMap = { text: textContent, csv: csvContent, json: jsonContent };
   const content    = contentMap[aktuellerTab];

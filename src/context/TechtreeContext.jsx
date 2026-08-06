@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useCallback } from 'react';
 
 const TechtreeContext = createContext(null);
 
@@ -33,8 +33,15 @@ export function TechtreeProvider({ children }) {
     });
   };
 
+  // Beim Laden eines geteilten Plans: die globale Wahl komplett ersetzen.
+  const setzeGlobaleMaschinen = useCallback((map) => {
+    const next = { ...(map ?? {}) };
+    setGlobaleMaschinenState(next);
+    try { localStorage.setItem(LS_MASCHINEN, JSON.stringify(next)); } catch { /* ignore */ }
+  }, []);
+
   return (
-    <TechtreeContext.Provider value={{ techtreeModus, setTechtreeModus, globaleMaschinen, setGlobaleMaschine }}>
+    <TechtreeContext.Provider value={{ techtreeModus, setTechtreeModus, globaleMaschinen, setGlobaleMaschine, setzeGlobaleMaschinen }}>
       {children}
     </TechtreeContext.Provider>
   );

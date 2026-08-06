@@ -85,7 +85,7 @@ const TX = {
   en: { loeschen: 'Delete plan',  neuenPlan: 'Create new plan',      umbenennen: 'Rename plan' },
 };
 
-export default function PlanManager({ currentItems, onPlanLoad, sprache = 'de' }) {
+export default function PlanManager({ currentItems, onPlanLoad, sprache = 'de', ueberspringeInitialLoad = false }) {
   const [{ plaene, aktivId }, setState] = useState(ladeInitialState);
   const [umbenenneId, setUmbenenneId]   = useState(null);
   const [umbenenneText, setUmbenenneText] = useState('');
@@ -93,10 +93,15 @@ export default function PlanManager({ currentItems, onPlanLoad, sprache = 'de' }
   const initialLoadDone   = useRef(false);
   const tx = TX[sprache] ?? TX.de;
 
-  // Load active plan into RechnerTab on mount (once)
+  // Load active plan into RechnerTab on mount (once).
+  // Ausnahme: ein per Link geteilter Plan steht schon im State — ihn hier zu
+  // ueberschreiben hiess, dass der Link zwar die Einstellungen brachte, aber
+  // die Produkte des Empfaengers zeigte. Der Auto-Save unten schreibt die
+  // geteilten Produkte danach in den aktiven Plan.
   useEffect(() => {
     if (initialLoadDone.current) return;
     initialLoadDone.current = true;
+    if (ueberspringeInitialLoad) return;
     const { plaene: initPlaene, aktivId: initAktivId } = ladeInitialState();
     const aktivPlan = initPlaene.find(p => p.id === initAktivId);
     if (aktivPlan?.produkte?.length) {

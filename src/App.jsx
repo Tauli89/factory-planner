@@ -32,7 +32,7 @@ import { EinstellungenProvider, useEinstellungen } from './context/Einstellungen
 import { PlanetenProvider, usePlaneten } from './context/PlanetenContext';
 import { berechneProduktion, maschinenAnzahl, getVerfuegbareRezepte } from './utils/berechnung';
 import { baueMaschinenAuswahl, getGlobaleMaschinenId } from './utils/maschinenAuswahl';
-import { encodePlan, decodePlan } from './utils/planShare';
+import { encodePlan, decodePlan, planZustand } from './utils/planShare';
 import { getExtraktorenFuer, getStandardExtraktor } from './utils/minerBerechnung';
 import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
 import { MASCHINEN_PER_TYPE, MASCHINEN_ANZEIGE } from './data/gamedata-adapter';
@@ -208,34 +208,12 @@ function ladeGespeicherteItems() {
   }
 }
 
-function ladeInitialMaschinenOverrides() {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return {};
-    return typeof parsed.maschinenOverrides === 'object' && parsed.maschinenOverrides !== null
-      ? parsed.maschinenOverrides
-      : {};
-  } catch { return {}; }
-}
-
-function ladeInitialBeaconConfigs() {
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return {};
-    return typeof parsed.beaconConfigs === 'object' && parsed.beaconConfigs !== null
-      ? parsed.beaconConfigs
-      : {};
-  } catch { return {}; }
-}
-
-// Miner-Auswahl je Rohstoff (itemId → Extraktor-ID) und Ergiebigkeit je
-// Fluid-Vorkommen (itemId → Faktor, 1 = 100 %). Gleiche Persistenz wie
-// maschinenOverrides, damit die Wahl einen Tab-Wechsel überlebt.
+// Maschinen-Overrides, Beacons, Miner-Auswahl je Rohstoff (itemId →
+// Extraktor-ID), Ergiebigkeit je Fluid-Vorkommen (itemId → Faktor, 1 = 100 %)
+// und Brennstoffwahl. Gleiche Persistenz, damit die Wahl einen Tab-Wechsel
+// überlebt — und dieselben Felder, die der Teilen-Link trägt.
 function ladeInitialObjekt(feld) {
+  if (GETEILTER_PLAN) return GETEILTER_PLAN[feld] ?? {};
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return {};
@@ -245,29 +223,36 @@ function ladeInitialObjekt(feld) {
   } catch { return {}; }
 }
 
-function ladeInitialItems() {
+// Ein geteilter Plan wird EINMAL gelesen und speist danach alle Anfangswerte.
+// Frueher zog nur die Produktliste daraus; Maschinen-, Miner-, Brennstoff- und
+// Ergiebigkeitswahl blieben beim Empfaenger auf seinem eigenen Stand — der Link
+// zeigte damit andere Zahlen als beim Absender.
+const GETEILTER_PLAN = (() => {
   const param = new URLSearchParams(window.location.search).get('plan');
-  if (param) {
-    const decoded = decodePlan(param);
-    if (decoded?.length) {
-      window.history.replaceState({}, '', window.location.pathname);
-      return decoded;
-    }
-  }
+  if (!param) return null;
+  const zustand = decodePlan(param);
+  if (!zustand) return null;
+  window.history.replaceState({}, '', window.location.pathname);
+  return zustand;
+})();
+
+function ladeInitialItems() {
+  if (GETEILTER_PLAN) return GETEILTER_PLAN.items;
   return ladeGespeicherteItems() ?? [{ key: 1, id: '', mengeProMin: 60, rezeptOverride: null }];
 }
 
 function RechnerTab({ sprache, onReset }) {
   const { einstellungen }                            = useEinstellungen();
   const [items, setItems]                           = useState(ladeInitialItems);
-  const [maschinenOverrides, setMaschinenOverrides] = useState(ladeInitialMaschinenOverrides);
-  const [beaconConfigs, setBeaconConfigs]           = useState(ladeInitialBeaconConfigs);
+  const [maschinenOverrides, setMaschinenOverrides] = useState(() => ladeInitialObjekt('maschinenOverrides'));
+  const [beaconConfigs, setBeaconConfigs]           = useState(() => ladeInitialObjekt('beaconConfigs'));
   const [minerOverrides, setMinerOverrides]         = useState(() => ladeInitialObjekt('minerOverrides'));
   const [ergiebigkeiten, setErgiebigkeiten]         = useState(() => ladeInitialObjekt('ergiebigkeiten'));
   // Brennstoff je Verbrenner-Maschine (maschinenId → Item-ID). Leer = Vorauswahl
   // aus den Daten (Kohle, wo zulässig) — siehe utils/brennstoff.js.
   const [brennstoffWahl, setBrennstoffWahl]         = useState(() => ladeInitialObjekt('brennstoffWahl'));
-  const [bandId, setBandId]                         = useState(() => einstellungen.standardBandId ?? 'keins');
+  const [bandId, setBandId]                         = useState(
+    () => GETEILTER_PLAN?.bandId ?? einstellungen.standardBandId ?? 'keins');
   const [zeigeModule, setZeigeModule]               = useState(false);
   const [linkKopiert, setLinkKopiert]               = useState(false);
   const [ansicht, setAnsicht] = useState(() => {
@@ -299,11 +284,22 @@ function RechnerTab({ sprache, onReset }) {
   // effektiveBoni entscheidet zentral nach Modus (Frei → 0); die frühere
   // lokale Fallunterscheidung ist damit entfallen.
   const { effektiveBoni: boni, freigeschalteteRezepte }   = useForschung();
-  const { modulBoni }                                     = useModul();
+  const { modulBoni, modulConfig, applyModulConfig }       = useModul();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
-  const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem } = useBerechnung();
-  const { techtreeModus, globaleMaschinen, setGlobaleMaschine } = useTechtree();
+  const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem, setzeIgnorierteItems } = useBerechnung();
+  const { techtreeModus, globaleMaschinen, setGlobaleMaschine, setzeGlobaleMaschinen } = useTechtree();
   const { aktivePlaneten }                                = usePlaneten();
+
+  // Der Rest des geteilten Zustands liegt in Contexts und kann deshalb nicht
+  // als useState-Initialwert gesetzt werden — einmal beim Start nachziehen.
+  const geteilterPlanUebernommen = useRef(false);
+  useEffect(() => {
+    if (geteilterPlanUebernommen.current || !GETEILTER_PLAN) return;
+    geteilterPlanUebernommen.current = true;
+    if (GETEILTER_PLAN.ignorierteItems?.length) setzeIgnorierteItems(GETEILTER_PLAN.ignorierteItems);
+    if (Object.keys(GETEILTER_PLAN.globaleMaschinen ?? {}).length) setzeGlobaleMaschinen(GETEILTER_PLAN.globaleMaschinen);
+    if (Object.keys(GETEILTER_PLAN.modulConfig ?? {}).length) applyModulConfig(GETEILTER_PLAN.modulConfig);
+  }, [setzeIgnorierteItems, setzeGlobaleMaschinen, applyModulConfig]);
 
   const onPlanLoad = (neueItems) => {
     setItems(neueItems.map((it, i) => ({ ...it, key: keyRef.current + i + 1 })));
@@ -331,10 +327,17 @@ function RechnerTab({ sprache, onReset }) {
   const updateBrennstoffWahl = (maschinenId, brennstoffId) =>
     setBrennstoffWahl(prev => ({ ...prev, [maschinenId]: brennstoffId }));
 
+  // Der Link traegt den kompletten Zustand — dieselbe Form, die auch der
+  // JSON-Export ausgibt (utils/planShare.js).
+  const aktuellerPlanZustand = () => planZustand({
+    items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
+    ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId,
+  });
+
   const teilePlan  = () => {
-    const encoded = encodePlan(items);
+    const encoded = encodePlan(aktuellerPlanZustand());
     if (!encoded) return;
-    const url = window.location.origin + '?plan=' + encoded;
+    const url = window.location.origin + window.location.pathname + '?plan=' + encoded;
     navigator.clipboard.writeText(url).then(() => {
       setLinkKopiert(true);
       setTimeout(() => setLinkKopiert(false), 1500);
@@ -481,6 +484,7 @@ function RechnerTab({ sprache, onReset }) {
             currentItems={items}
             onPlanLoad={onPlanLoad}
             sprache={sprache}
+            ueberspringeInitialLoad={!!GETEILTER_PLAN}
           />
         </div>
         <SnapshotManager sprache={sprache} onReset={onReset} />
@@ -695,9 +699,14 @@ function RechnerTab({ sprache, onReset }) {
           combined={combined}
           maschinenAuswahl={maschinenAuswahl}
           maschinenOverrides={maschinenOverrides}
+          globaleMaschinen={globaleMaschinen}
           beaconConfigs={beaconConfigs}
           items={items}
+          minerOverrides={minerOverrides}
+          ergiebigkeiten={ergiebigkeiten}
           brennstoffWahl={brennstoffWahl}
+          ignorierteItems={ignorierteItems}
+          bandId={bandId}
           onClose={() => setZeigeExport(false)}
           sprache={sprache}
           foerderband={foerderband?.id !== 'keins' ? foerderband : null}

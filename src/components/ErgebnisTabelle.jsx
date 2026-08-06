@@ -2,10 +2,11 @@ import { useMemo, Fragment, useState, useEffect, useRef } from 'react';
 import { REZEPTE_MAP, MASCHINEN } from '../data/recipes';
 import WithTooltip from './WithTooltip';
 import {
-  maschinenAnzahl, berechneStromverbrauch, analysiereProduktion,
+  analysiereProduktion,
   MASCHINEN_LABEL, MASCHINEN_LABEL_EN, getVerfuegbareMaschinen, BEACON_MODUL_EFFEKTE,
   getVulcanusExtraMaschinen,
 } from '../utils/berechnung';
+import { berechnePlanKennzahlen } from '../utils/planErgebnis';
 import { ABSTRACT_TO_MACHINE_ID } from '../data/gamedata-adapter';
 import { useForschung } from '../context/ForschungContext';
 import { useTechtree } from '../context/TechtreeContext';
@@ -17,14 +18,11 @@ import { usePlaneten } from '../context/PlanetenContext';
 import { PLANETEN_MAP } from '../data/planets';
 import { BELT_FARBE } from '../data/belts';
 import { formatQualityFaktor } from '../data/quality';
-import { MASCHINEN_DETAIL_NAME, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG, ENERGIEQUELLEN } from '../data/machines';
+import { MASCHINEN_DETAIL_NAME } from '../data/machines';
 import { getItemName, istFluid } from '../data/gamedata-adapter';
-import { berechneMinerMitBrennstoff, fasseMinerZusammen, hatAbbauQuelle } from '../utils/minerBerechnung';
 import {
-  brennstoffBedarfProSekunde, brennstoffRateProSekunde, getBrennstoffeFuer,
-  getBrennstoffFuer,
+  brennstoffRateProSekunde, getBrennstoffeFuer, getBrennstoffFuer,
 } from '../utils/brennstoff';
-import { verschmutzungProMinute } from '../utils/modulEffekte';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -1148,11 +1146,23 @@ export default function ErgebnisTabelle({
     return () => document.removeEventListener('mousedown', close);
   }, [spaltenDropdownOffen]);
 
-  // Dieselbe maschinenAuswahl, die auch die Zeilen anzeigen — Anzeige und
-  // Stromrechnung koennen deshalb nicht mehr auseinanderlaufen.
-  const stromDaten = useMemo(
-    () => berechneStromverbrauch(produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenAuswahl, beaconConfigs),
-    [produktion, boni, modulBoni, maschinenQualitaet.maschinenMulti, maschinenAuswahl, beaconConfigs]
+  const zielIds = useMemo(
+    () => new Set(perItem.map(p => p.id).filter(Boolean)),
+    [perItem],
+  );
+
+  // Alle Zahlen des Plans kommen aus einer Rechnung (utils/planErgebnis.js) —
+  // dieselbe, die auch der Export benutzt. Die Tabelle ergaenzt nur Namen,
+  // Einheiten und Spalten.
+  const kennzahlen = useMemo(
+    () => berechnePlanKennzahlen({
+      produktion, zielIds, ignorierteItems, maschinenAuswahl, beaconConfigs,
+      minerOverrides, ergiebigkeiten, brennstoffWahl,
+      boni, modulBoni, mQMulti: maschinenQualitaet.maschinenMulti,
+    }),
+    [produktion, zielIds, ignorierteItems, maschinenAuswahl, beaconConfigs,
+     minerOverrides, ergiebigkeiten, brennstoffWahl, boni, modulBoni,
+     maschinenQualitaet.maschinenMulti],
   );
 
   const maschinenLabels = sprache === 'de' ? MASCHINEN_LABEL : MASCHINEN_LABEL_EN;
@@ -1218,13 +1228,13 @@ export default function ErgebnisTabelle({
     // Die Auswahl kommt fertig aufgeloest herein (utils/maschinenAuswahl.js).
     // Hier steht bewusst keine eigene Fallback-Kette mehr — genau die war der
     // zweite Default-Pfad, der Anzeige und Rechnung auseinanderlaufen liess.
-    const overrideId   = istRohstoff ? null : (maschinenAuswahl[id] ?? null);
-    const beaconCfg    = istRohstoff ? null : (beaconConfigs[id] ?? null);
+    // Maschinenzahl und Verschmutzung kommen aus der gemeinsamen Rechnung.
+    const kz           = kennzahlen.proRezept[id] ?? null;
+    const overrideId   = istRohstoff ? null : (kz?.maschinenId ?? null);
+    const beaconCfg    = istRohstoff ? null : (kz?.beaconCfg ?? null);
     const beaconActive = beaconCfg?.anzahlBeacons > 0;
-    const baseAnzahl   = istRohstoff ? null : maschinenAnzahl(id, craftingRate, boni, modulBoni, mQMulti, overrideId, null);
-    const anzahl       = beaconActive
-      ? maschinenAnzahl(id, craftingRate, boni, modulBoni, mQMulti, overrideId, beaconCfg)
-      : baseAnzahl;
+    const baseAnzahl   = istRohstoff ? null : (kz?.baseAnzahl ?? null);
+    const anzahl       = istRohstoff ? null : (kz?.anzahl ?? null);
 
     const baender = foerderband?.durchsatz ? Math.ceil(displayRate / foerderband.durchsatz) : null;
     const qualitaet = istZiel ? (zielInfo.qualitaet ?? zielQualitaet) : null;
@@ -1273,19 +1283,7 @@ export default function ErgebnisTabelle({
       defaultMaschinenId,
       baender,
       wagons,
-      pollutionProMin: (() => {
-        if (istRohstoff || anzahl === null) return 0;
-        const ppm = overrideId
-          ? (MACHINE_ID_VERSCHMUTZUNG[overrideId] ?? MASCHINEN_VERSCHMUTZUNG[rezept?.maschine] ?? 0)
-          : (MASCHINEN_VERSCHMUTZUNG[rezept?.maschine] ?? 0);
-        // Module wirken auf die Verschmutzung: ueber ihren pollution-Effekt
-        // und ueber den Energieverbrauch. Gleiche Funktion wie bei den Minern.
-        const mb = modulBoni[rezept?.maschine];
-        return verschmutzungProMinute(anzahl, ppm, {
-          pollutionBonus: mb?.pollutionBonus ?? 0,
-          energyBonus:    mb?.energyBonus ?? 0,
-        });
-      })(),
+      pollutionProMin: istRohstoff ? 0 : (kz?.pollutionProMin ?? 0),
       prodBonus:      istRohstoff ? 0 : (modulBoni[rezept?.maschine]?.produktivitaet ?? 0),
       prodPfeil:      istRohstoff && prodEinsparungText ? prodEinsparungText : null,
       rateProEinheit: displayRate * einheitMulti,
@@ -1296,32 +1294,7 @@ export default function ErgebnisTabelle({
   const herstellung = eintraege.filter(e => !e.istRohstoff);
   const rohstoffeRoh = eintraege.filter(e =>  e.istRohstoff);
 
-  // ── Brennstoff der Produktions-Verbrenner ─────────────────────────────────
-  // Steht vor den Minern fest: Oefen & Co. haengen nicht von Abbaumaschinen ab.
-  const produktionsBrennstoff = brennstoffBedarfProSekunde(stromDaten.brennstoffTypen, brennstoffWahl);
-
-  // ── Miner: nachgelagert zur Produktionskette ───────────────────────────────
-  // Konsumiert nur die fertigen Rohstoff-Raten plus den Brennstoffbedarf.
-  // Ignorierte Rohstoffe bleiben aussen vor, konsistent zur bisherigen
-  // Behandlung (keine Maschinenzahl).
-  const { minerZeilen, brennstoffBedarf } = berechneMinerMitBrennstoff(
-    rohstoffeRoh
-      .filter(e => !e.istIgnoriert)
-      .map(e => ({ id: e.id, rateProSek: e.rateProSek })),
-    produktionsBrennstoff,
-    {
-      miningBonus:    boni.miningBonus ?? 0,
-      extraktorIds:   minerOverrides,
-      ergiebigkeiten,
-      // Modulkonfiguration ist je Extraktor-Typ hinterlegt; modulBoni traegt
-      // sowohl abstrakte Maschinentypen als auch Extraktor-IDs.
-      modulBoni,
-      brennstoffWahl,
-    },
-  );
-  const minerSummen = fasseMinerZusammen(minerZeilen);
-
-  // ── Brennstoff in die Rohstoffzeilen ──────────────────────────────────────
+  // ── Rohstoffzeilen: Brennstoff und Abbaumaschinen aus den Kennzahlen ──────
   // Abbaubare Brennstoffe (Kohle) sind normale Rohstoffe: ihr Bedarf wird auf
   // eine vorhandene Zeile addiert bzw. legt eine neue an und geht ganz normal
   // in die Miner-Rechnung.
@@ -1329,15 +1302,9 @@ export default function ErgebnisTabelle({
   // Kernbrennstoff, Holz) bekommen den sichtbaren Hinweis: ihr Bedarf wird
   // NICHT in die Produktionskette zurueckgefuehrt — die BFS-Struktur bleibt
   // unangetastet (Entscheidung Robin, Verbrenner-Session).
-  const brennstoffZeilen = [];
-  const brennstoffAufschlag = {};
-  for (const [itemId, rate] of Object.entries(brennstoffBedarf)) {
-    if (rate <= 0) continue;
-    if (rohstoffeRoh.some(e => e.id === itemId)) { brennstoffAufschlag[itemId] = rate; continue; }
-    brennstoffZeilen.push(macheBrennstoffZeile(itemId, rate, {
-      sprache, einheitMulti, foerderband, ohneKette: !hatAbbauQuelle(itemId),
-    }));
-  }
+  const { minerZeilen, brennstoffAufschlag, neueBrennstoffZeilen } = kennzahlen;
+  const brennstoffZeilen = neueBrennstoffZeilen.map(({ id, rateProSek, ohneKette }) =>
+    macheBrennstoffZeile(id, rateProSek, { sprache, einheitMulti, foerderband, ohneKette }));
 
   const rohstoffe = [...rohstoffeRoh, ...brennstoffZeilen].map(e => {
     const aufschlag = brennstoffAufschlag[e.id] ?? 0;
@@ -1348,27 +1315,12 @@ export default function ErgebnisTabelle({
       : { ...basis, miner: null };
   });
 
-  const gesamtVerschmutzung =
-    herstellung.reduce((s, e) => s + e.pollutionProMin, 0) + minerSummen.gesamtPollutionProMin;
-
-  // Miner-Strom fliesst in dieselbe Tabelle wie die Produktionsmaschinen —
-  // eine Zeile je Miner-Typ. Summen, Solarpanels und Dampfmaschinen werden
-  // danach aus dem zusammengefuehrten perTyp neu gerechnet.
+  // Miner-Strom steht in derselben Tabelle wie die Produktionsmaschinen —
+  // eine Zeile je Miner-Typ, Summen aus dem zusammengefuehrten perTyp.
   // Verbrenner beider Seiten (Produktion + Abbau) landen in brennstoffTypen und
   // damit ausdruecklich NICHT in gesamtKW, Solarpanels oder Dampfmaschinen.
-  const stromDatenGesamt = (() => {
-    const perTyp = { ...stromDaten.perTyp, ...minerSummen.perTyp };
-    const brennstoffTypen = { ...stromDaten.brennstoffTypen, ...minerSummen.brennstoffTypen };
-    const gesamtKW = Object.values(perTyp).reduce((s, v) => s + v.totalKW, 0);
-    return {
-      perTyp,
-      brennstoffTypen,
-      gesamtKW,
-      gesamtMW:       gesamtKW / 1000,
-      solarPanels:    Math.ceil(gesamtKW / ENERGIEQUELLEN.solarPanel.leistungKW),
-      dampfmaschinen: Math.ceil(gesamtKW / ENERGIEQUELLEN.dampfmaschine.leistungKW),
-    };
-  })();
+  const stromDatenGesamt      = kennzahlen.strom;
+  const gesamtVerschmutzung   = kennzahlen.gesamtVerschmutzung;
 
   const nichtverfuegbarLabel = (() => {
     if (aktivePlaneten.size === 0) return '';

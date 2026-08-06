@@ -37,6 +37,8 @@ import {
   getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
 } from '../src/utils/maschinenAuswahl.js';
 import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
+import { berechnePlanKennzahlen } from '../src/utils/planErgebnis.js';
+import { planZustand, encodePlan, decodePlan } from '../src/utils/planShare.js';
 import { MASCHINEN_PER_TYPE } from '../src/data/gamedata-adapter.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1109,6 +1111,127 @@ console.log(`  istElektrisch: Lichtbogenofen=${istElektrisch('electric-furnace')
 if (!s16ElektrischOk) failures.push('istElektrisch klassifiziert die Energiequellen-Typen falsch');
 if (!s16TypenOk) console.log('  ACHTUNG: unbekannter Energiequellen-Typ im Dump (s. o.).');
 
+// ═════════ Stichprobe 17: Export == App, JSON-Roundtrip ══════════════════════
+line();
+console.log('STICHPROBE 17 — Export-Vollstaendigkeit und Plan-Roundtrip');
+console.log('  Plan mit Verbrennern UND Minern: Steinofen-Schmelze plus');
+console.log('  Befeuerter Erzfoerderer fuer Kohle. Geprueft wird, dass die');
+console.log('  gemeinsame Rechnung (utils/planErgebnis.js) Abbaumaschinen und');
+console.log('  Brennstoff-Eigenbedarf enthaelt — der Export hat keine eigene mehr.');
+line();
+
+const s17Produktion = berechneProduktion('electronic-circuit', 1, {}, {});
+const s17Auswahl    = baueMaschinenAuswahl(Object.keys(s17Produktion), {
+  globaleMaschinen: { schmelzofen: 'stone-furnace' },
+});
+const s17Opts = {
+  produktion:       s17Produktion,
+  zielIds:          new Set(['electronic-circuit']),
+  maschinenAuswahl: s17Auswahl,
+  minerOverrides:   { coal: 'burner-mining-drill' },
+};
+const s17 = berechnePlanKennzahlen(s17Opts);
+
+// (a) Abbaumaschinen sind da — vorher kannte der Export sie gar nicht.
+const s17Miner = Object.keys(s17.minerZeilen).sort();
+const s17MinerOk = s17Miner.includes('iron-ore') && s17Miner.includes('copper-ore') && s17Miner.includes('coal');
+console.log(`  (a) Abbaumaschinen: ${s17Miner.map(id => `${id} ${s17.minerZeilen[id].anzahl}x ${s17.minerZeilen[id].extraktor.id}`).join(', ')}`);
+console.log(`      Eisen-, Kupfererz und Kohle vorhanden   ${s17MinerOk ? '✓' : '✗ FAIL'}`);
+if (!s17MinerOk) failures.push(`Abbaumaschinen fehlen in den Kennzahlen: ${s17Miner.join(', ')}`);
+
+// (b) Eigenbedarf des befeuerten Erzfoerderers steckt in der Kohlezeile:
+//     Kohlerate = Ofenbedarf + Eigenbedarf der Foerderer.
+const s17OfenBedarf = brennstoffBedarfProSekunde(s17.stromProduktion.brennstoffTypen, {}).coal ?? 0;
+const s17KohleGesamt = s17.rohstoffRaten.coal ?? 0;
+const s17Eigen = s17KohleGesamt - s17OfenBedarf;
+const s17FoerdererLeistung = s17.strom.brennstoffTypen['burner-mining-drill']?.leistungKW ?? 0;
+const s17EigenSoll = s17FoerdererLeistung / (4 * 1000);   // Kohle 4 MJ, effectivity 1
+const s17EigenOk = s17Eigen > 0 && Math.abs(s17Eigen - s17EigenSoll) < 1e-9;
+console.log(`\n  (b) Kohle gesamt ${fmt(s17KohleGesamt * 60, 3)}/min = Oefen ${fmt(s17OfenBedarf * 60, 3)} ` +
+            `+ Eigenbedarf Foerderer ${fmt(s17Eigen * 60, 3)} (erwartet ${fmt(s17EigenSoll * 60, 3)})   ${s17EigenOk ? '✓' : '✗ FAIL'}`);
+if (!s17EigenOk) failures.push(`Eigenbedarf der befeuerten Foerderer fehlt: ${s17Eigen} statt ${s17EigenSoll}`);
+
+// (c) Strom- und Verschmutzungssumme: Produktion + Abbau, Verbrenner draussen.
+const s17StromSoll = Object.values(s17.strom.perTyp).reduce((s, v) => s + v.totalKW, 0);
+const s17MinerStrom = Object.values(s17.minerSummen.perTyp).reduce((s, v) => s + v.totalKW, 0);
+const s17VerschmutzungSoll =
+  Object.values(s17.proRezept).reduce((s, e) => s + e.pollutionProMin, 0)
+  + s17.minerSummen.gesamtPollutionProMin;
+const s17VerbrennerImStrom = Object.keys(s17.strom.perTyp).filter(id => istVerbrenner(id));
+const s17SummenOk = Math.abs(s17.strom.gesamtKW - s17StromSoll) < 1e-9
+  && s17MinerStrom > 0
+  && Math.abs(s17.gesamtVerschmutzung - s17VerschmutzungSoll) < 1e-9
+  && s17.gesamtVerschmutzung > 0
+  && s17VerbrennerImStrom.length === 0;
+console.log(`\n  (c) Strom ${fmt(s17.strom.gesamtKW, 2)} kW (davon Abbau ${fmt(s17MinerStrom, 2)} kW), ` +
+            `Verschmutzung ${fmt(s17.gesamtVerschmutzung, 2)}/min`);
+console.log(`      Verbrenner in der Stromtabelle: ${s17VerbrennerImStrom.length} (erwartet 0)   ${s17SummenOk ? '✓' : '✗ FAIL'}`);
+console.log('      Beide Summen kommen aus derselben Funktion wie die der Tabelle.');
+if (!s17SummenOk) {
+  failures.push(`Export-Summen weichen ab: Strom ${s17.strom.gesamtKW}/${s17StromSoll}, ` +
+    `Verschmutzung ${s17.gesamtVerschmutzung}/${s17VerschmutzungSoll}, ` +
+    `Verbrenner im Strom ${s17VerbrennerImStrom.join(',')}`);
+}
+
+// (d) Roundtrip: Zustand -> Link -> Zustand, und die Kennzahlen danach gleich.
+const s17Zustand = planZustand({
+  items: [{ id: 'electronic-circuit', mengeProMin: 60, rezeptOverride: null }],
+  maschinenOverrides: { 'iron-plate': 'stone-furnace' },
+  globaleMaschinen:   { schmelzofen: 'steel-furnace' },
+  beaconConfigs:      { 'electronic-circuit': { anzahlBeacons: 2, modulTyp: 'speed-module-3', moduleProBeacon: 2 } },
+  minerOverrides:     { coal: 'burner-mining-drill' },
+  ergiebigkeiten:     { 'crude-oil': 1.5 },
+  brennstoffWahl:     { 'stone-furnace': 'wood' },
+  modulConfig:        { bergbau: { modulId: 'produktivitaet-3', anzahl: 3 } },
+  ignorierteItems:    ['copper-cable'],
+  bandId:             'rot',
+});
+const s17Zurueck = decodePlan(encodePlan(s17Zustand));
+const s17FelderGleich = s17Zurueck && ['maschinenOverrides', 'globaleMaschinen', 'beaconConfigs',
+  'minerOverrides', 'ergiebigkeiten', 'brennstoffWahl', 'modulConfig', 'ignorierteItems', 'bandId']
+  .every(f => JSON.stringify(s17Zurueck[f]) === JSON.stringify(s17Zustand[f]))
+  && s17Zurueck.items.length === 1
+  && s17Zurueck.items[0].id === 'electronic-circuit';
+
+// Derselbe Plan zweimal gerechnet — einmal aus dem Original, einmal aus dem
+// zurueckgelesenen Zustand. Gleiche Zahlen heisst: der Link traegt alles.
+const kennzahlenFuer = (z) => {
+  const produktion = berechneProduktion('electronic-circuit', 1, {}, {}, {}, new Set(z.ignorierteItems));
+  return berechnePlanKennzahlen({
+    produktion,
+    zielIds:          new Set(z.items.map(i => i.id)),
+    ignorierteItems:  new Set(z.ignorierteItems),
+    maschinenAuswahl: baueMaschinenAuswahl(Object.keys(produktion), {
+      maschinenOverrides: z.maschinenOverrides, globaleMaschinen: z.globaleMaschinen,
+    }),
+    beaconConfigs:    z.beaconConfigs,
+    minerOverrides:   z.minerOverrides,
+    ergiebigkeiten:   z.ergiebigkeiten,
+    brennstoffWahl:   z.brennstoffWahl,
+  });
+};
+const kzA = kennzahlenFuer(s17Zustand);
+const kzB = kennzahlenFuer(s17Zurueck ?? s17Zustand);
+const s17RundeOk = s17FelderGleich
+  && kzA.strom.gesamtKW === kzB.strom.gesamtKW
+  && Math.abs(kzA.gesamtVerschmutzung - kzB.gesamtVerschmutzung) < 1e-9
+  && JSON.stringify(kzA.rohstoffRaten) === JSON.stringify(kzB.rohstoffRaten);
+console.log(`\n  (d) Roundtrip Zustand -> Link -> Zustand: alle Felder gleich ${s17FelderGleich ? 'ja' : 'NEIN'}`);
+console.log(`      Kennzahlen danach: ${fmt(kzA.strom.gesamtKW, 2)} kW / ${fmt(kzA.gesamtVerschmutzung, 2)} Verschmutzung ` +
+            `vs. ${fmt(kzB.strom.gesamtKW, 2)} kW / ${fmt(kzB.gesamtVerschmutzung, 2)}   ${s17RundeOk ? '✓' : '✗ FAIL'}`);
+if (!s17RundeOk) failures.push('JSON/Link-Roundtrip stellt den Zustand nicht identisch wieder her');
+
+// (e) Alte v1-Links (blankes Item-Array) bleiben lesbar.
+const s17Alt = decodePlan(btoa(JSON.stringify([{ id: 'iron-plate', mengeProMin: 120, rezeptOverride: null }]))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''));
+const s17AltOk = s17Alt?.items?.length === 1
+  && s17Alt.items[0].id === 'iron-plate'
+  && s17Alt.items[0].mengeProMin === 120
+  && Object.keys(s17Alt.maschinenOverrides).length === 0;
+console.log(`\n  (e) Alter v1-Link (nur Produkte) liest sich weiter: ` +
+            `${s17Alt?.items?.[0]?.id} ${s17Alt?.items?.[0]?.mengeProMin}/min   ${s17AltOk ? '✓' : '✗ FAIL'}`);
+if (!s17AltOk) failures.push('v1-Teilen-Links sind nicht mehr lesbar');
+
 line();
 
 if (failures.length) {
@@ -1116,5 +1239,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip).');
 }

@@ -15,8 +15,13 @@ export function BerechnungProvider({ children }) {
     });
   }, []);
 
+  // Beim Laden eines geteilten Plans: die Auswahl komplett ersetzen.
+  const setzeIgnorierteItems = useCallback((ids) => {
+    setIgnorierteItems(new Set(ids ?? []));
+  }, []);
+
   return (
-    <BerechnungContext.Provider value={{ maschinenListe, setMaschinenListe, ignorierteItems, toggleIgnoriertesItem }}>
+    <BerechnungContext.Provider value={{ maschinenListe, setMaschinenListe, ignorierteItems, toggleIgnoriertesItem, setzeIgnorierteItems }}>
       {children}
     </BerechnungContext.Provider>
   );
