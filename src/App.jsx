@@ -43,24 +43,26 @@ import { zaehleTechStats } from './data/research';
 
 // TAB-Labels für den Fabrikplaner bleiben als Referenz stehen (inaktiv, s. FEATURES.fabrikplaner)
 // und werden nur ans TABS-Array gehängt, wenn das Feature-Flag aktiv ist.
+// Icon und Text getrennt: unter md zeigt die Navigation nur das Icon (der Text
+// steht dann im title-Attribut), ab md wieder beides wie bisher.
 const FABRIKPLANER_TAB = {
-  de: { id: 'fabrikplaner', label: '🏗️ Fabrikplaner' },
-  en: { id: 'fabrikplaner', label: '🏗️ Factory Planner' },
+  de: { id: 'fabrikplaner', icon: '🏗️', label: 'Fabrikplaner' },
+  en: { id: 'fabrikplaner', icon: '🏗️', label: 'Factory Planner' },
 };
 
 const TABS = {
   de: [
-    { id: 'rechner',      label: '⚙️ Rechner' },
-    { id: 'optimierung',  label: '🎯 Modul-Optimierung' },
-    { id: 'qualitaet',    label: '✨ Qualität' },
-    { id: 'forschung',    label: '🔬 Forschung' },
+    { id: 'rechner',      icon: '⚙️', label: 'Rechner' },
+    { id: 'optimierung',  icon: '🎯', label: 'Modul-Optimierung' },
+    { id: 'qualitaet',    icon: '✨', label: 'Qualität' },
+    { id: 'forschung',    icon: '🔬', label: 'Forschung' },
     ...(FEATURES.fabrikplaner ? [FABRIKPLANER_TAB.de] : []),
   ],
   en: [
-    { id: 'rechner',      label: '⚙️ Calculator' },
-    { id: 'optimierung',  label: '🎯 Module Optimizer' },
-    { id: 'qualitaet',    label: '✨ Quality' },
-    { id: 'forschung',    label: '🔬 Research' },
+    { id: 'rechner',      icon: '⚙️', label: 'Calculator' },
+    { id: 'optimierung',  icon: '🎯', label: 'Module Optimizer' },
+    { id: 'qualitaet',    icon: '✨', label: 'Quality' },
+    { id: 'forschung',    icon: '🔬', label: 'Research' },
     ...(FEATURES.fabrikplaner ? [FABRIKPLANER_TAB.en] : []),
   ],
 };
@@ -763,16 +765,88 @@ function FabrikPlanerTab({ sprache }) {
   );
 }
 
+// ── Kopfzeilen-Bedienelemente ────────────────────────────────────────────────
+// Als eigene Komponenten, weil sie an zwei Stellen stehen: ab md in der
+// Leiste rechts, darunter im Mehr-Menue. Gleiche Komponente heisst gleicher
+// Zustand und gleiches Verhalten — kein zweiter Satz Knoepfe daneben.
+
+function ModusUmschalter({ techtreeModus, setTechtreeModus, sprache }) {
+  return (
+    <div
+      className="flex rounded-lg border border-gray-700 overflow-hidden text-xs font-bold"
+      title={techtreeModus
+        ? (sprache === 'de' ? 'Forschungsboni aktiv – beste erforschte Maschinen' : 'Research bonuses active – best researched machines')
+        : (sprache === 'de' ? 'Alle Maschinen frei wählbar – keine Forschungsboni' : 'All machines freely selectable – no research bonuses')}
+    >
+      <button
+        onClick={() => setTechtreeModus(true)}
+        className={`px-2.5 py-1 transition-colors ${techtreeModus ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
+      >
+        {sprache === 'de' ? '🔬 Techtree' : '🔬 Tech Tree'}
+      </button>
+      <button
+        onClick={() => setTechtreeModus(false)}
+        className={`px-2.5 py-1 transition-colors ${!techtreeModus ? 'bg-gray-600/40 text-gray-200' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
+      >
+        {sprache === 'de' ? '🏭 Frei' : '🏭 Free'}
+      </button>
+    </div>
+  );
+}
+
+function SprachUmschalter({ sprache, setSprache }) {
+  return (
+    <div className="flex rounded-lg border border-gray-700 overflow-hidden text-xs font-bold">
+      <button
+        onClick={() => setSprache('de')}
+        className={`px-2.5 py-1 transition-colors ${sprache === 'de' ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
+      >
+        DE
+      </button>
+      <button
+        onClick={() => setSprache('en')}
+        className={`px-2.5 py-1 transition-colors ${sprache === 'en' ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
+      >
+        EN
+      </button>
+    </div>
+  );
+}
+
+function ForschungsZaehler({ anzahlErforscht, erforschtLabel }) {
+  return (
+    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-900/30 border border-green-700/40 text-xs">
+      <span className="text-green-400 font-bold">{anzahlErforscht}</span>
+      <span className="text-green-600">{erforschtLabel}</span>
+    </div>
+  );
+}
+
 function AppInner({ onReset }) {
   const [aktuellerTab, setAktuellerTab]         = useState('rechner');
   const [zeigeEinstellungen, setZeigeEinstellungen] = useState(false);
   const [zeigeInfo, setZeigeInfo]               = useState(false);
+  // Nur unter md sichtbar: sammelt Planeten, Modus, Sprache, Zaehler und Info.
+  const [mehrOffen, setMehrOffen]               = useState(false);
+  const mehrRef = useRef(null);
 
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') setZeigeEinstellungen(false); };
+    const handler = (e) => {
+      if (e.key !== 'Escape') return;
+      setZeigeEinstellungen(false);
+      setMehrOffen(false);
+    };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, []);
+
+  // Mehr-Menue schliesst bei Klick daneben — gleiches Muster wie SnapshotManager.
+  useEffect(() => {
+    if (!mehrOffen) return;
+    const close = (e) => { if (!mehrRef.current?.contains(e.target)) setMehrOffen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [mehrOffen]);
 
   const { erforscht, infiniteLevels } = useForschung();
   const { sprache, setSprache } = useSprache();
@@ -799,79 +873,59 @@ function AppInner({ onReset }) {
     <div className="h-screen flex flex-col bg-gray-950 text-white font-sans">
       <DokumentKopf />
       <ItemTooltip />
-      <header className="flex-shrink-0 bg-gray-900 border-b border-gray-800 px-6 py-4 flex items-center gap-6">
-        <div className="flex items-center gap-3">
+      {/* Unter md: kompaktes Logo, Icon-Navigation und ein Mehr-Menue. Ab md
+          exakt das bisherige Layout. `min-w-0` an den flexiblen Kindern, damit
+          nichts den Header ueber die Viewport-Breite hinausdrueckt. */}
+      <header className="flex-shrink-0 bg-gray-900 border-b border-gray-800 px-3 md:px-6 py-3 md:py-4 flex items-center gap-2 md:gap-6">
+        {/* min-w-0 laesst den Logo-Block schrumpfen. Unter md nimmt er dabei
+            die ganze Verkleinerung auf (die Navigation ist dort shrink-0) und
+            kuerzt den Titel per truncate; ab md schrumpfen beide gemeinsam wie
+            bisher, der Titel bleibt vollstaendig. */}
+        <div className="flex items-center gap-2 md:gap-3 min-w-0 md:min-w-auto">
           <button
             onClick={() => setZeigeEinstellungen(true)}
-            className="text-3xl hover:opacity-75 transition-opacity cursor-pointer leading-none"
+            className="text-2xl md:text-3xl hover:opacity-75 transition-opacity cursor-pointer leading-none flex-shrink-0"
             title={sprache === 'de' ? 'Einstellungen' : 'Settings'}
           >⚙️</button>
-          <div>
-            <h1 className="text-xl font-bold text-amber-400 leading-tight">FactoryPlanner</h1>
-            <p className="text-xs text-gray-500">{subtitle}</p>
+          <div className="min-w-0 md:min-w-auto">
+            <h1 className="text-base md:text-xl font-bold text-amber-400 leading-tight truncate">FactoryPlanner</h1>
+            <p className="hidden md:block text-xs text-gray-500">{subtitle}</p>
           </div>
         </div>
 
-        <nav className="flex gap-1 ml-6">
+        {/* Unter md behaelt die Navigation ihre Breite und der Logo-Block
+            daneben schrumpft (truncate) — sonst schnitte der letzte Tab ab.
+            Ab md wieder schrumpfbar und ohne eigenen Scrollbereich, also
+            unveraendert zum bisherigen Verhalten. */}
+        <nav className="flex gap-0.5 md:gap-1 md:ml-6 flex-shrink-0 md:shrink overflow-x-auto md:overflow-x-visible">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setAktuellerTab(tab.id)}
+              title={tab.label}
               className={`
-                px-4 py-2 rounded-lg text-sm font-medium transition-colors
+                flex-shrink-0 md:shrink px-2.5 md:px-4 py-2 rounded-lg text-sm font-medium transition-colors
                 ${wirksamerTab === tab.id
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                   : 'text-gray-400 hover:text-white hover:bg-gray-800'}
               `}
             >
-              {tab.label}
+              {/* Zwei getrennte Faelle statt Icon + zuschaltbarem Text: ab md
+                  steht "⚙️ Rechner" wieder als EIN Textknoten da. Aufgeteilt
+                  rendert die Emoji-Glyphe breiter und die Tabs waeren auf dem
+                  Desktop um ~20 px gewachsen. */}
+              <span className="md:hidden" aria-hidden="true">{tab.icon}</span>
+              <span className="hidden md:inline">{`${tab.icon} ${tab.label}`}</span>
             </button>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3">
+        {/* ab md: Leiste wie bisher */}
+        <div className="ml-auto hidden md:flex items-center gap-3">
           <PlanetenAuswahl />
-
-          <div
-            className="flex rounded-lg border border-gray-700 overflow-hidden text-xs font-bold"
-            title={techtreeModus
-              ? (sprache === 'de' ? 'Forschungsboni aktiv – beste erforschte Maschinen' : 'Research bonuses active – best researched machines')
-              : (sprache === 'de' ? 'Alle Maschinen frei wählbar – keine Forschungsboni' : 'All machines freely selectable – no research bonuses')}
-          >
-            <button
-              onClick={() => setTechtreeModus(true)}
-              className={`px-2.5 py-1 transition-colors ${techtreeModus ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
-            >
-              {sprache === 'de' ? '🔬 Techtree' : '🔬 Tech Tree'}
-            </button>
-            <button
-              onClick={() => setTechtreeModus(false)}
-              className={`px-2.5 py-1 transition-colors ${!techtreeModus ? 'bg-gray-600/40 text-gray-200' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
-            >
-              {sprache === 'de' ? '🏭 Frei' : '🏭 Free'}
-            </button>
-          </div>
-
-          <div className="flex rounded-lg border border-gray-700 overflow-hidden text-xs font-bold">
-            <button
-              onClick={() => setSprache('de')}
-              className={`px-2.5 py-1 transition-colors ${sprache === 'de' ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
-            >
-              DE
-            </button>
-            <button
-              onClick={() => setSprache('en')}
-              className={`px-2.5 py-1 transition-colors ${sprache === 'en' ? 'bg-amber-500/30 text-amber-300' : 'text-gray-500 hover:text-white hover:bg-gray-800'}`}
-            >
-              EN
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-900/30 border border-green-700/40 text-xs">
-            <span className="text-green-400 font-bold">{anzahlErforscht}</span>
-            <span className="text-green-600">{erforschtLabel}</span>
-          </div>
-
+          <ModusUmschalter techtreeModus={techtreeModus} setTechtreeModus={setTechtreeModus} sprache={sprache} />
+          <SprachUmschalter sprache={sprache} setSprache={setSprache} />
+          <ForschungsZaehler anzahlErforscht={anzahlErforscht} erforschtLabel={erforschtLabel} />
           <button
             onClick={() => setZeigeInfo(true)}
             title={sprache === 'de' ? 'Was ist anders' : 'What is different'}
@@ -879,6 +933,54 @@ function AppInner({ onReset }) {
           >
             i
           </button>
+        </div>
+
+        {/* unter md: dieselben Bedienelemente im Mehr-Menue */}
+        <div className="ml-auto md:hidden relative flex-shrink-0" ref={mehrRef}>
+          <button
+            onClick={() => setMehrOffen(v => !v)}
+            aria-expanded={mehrOffen}
+            aria-label={sprache === 'de' ? 'Mehr' : 'More'}
+            title={sprache === 'de' ? 'Mehr' : 'More'}
+            className={`w-9 h-9 flex items-center justify-center rounded-lg border transition-colors text-lg leading-none ${
+              mehrOffen
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-gray-800 text-gray-300 border-gray-700 hover:text-white'
+            }`}
+          >
+            ☰
+          </button>
+
+          {mehrOffen && (
+            <div className="absolute right-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-1.5rem)] flex flex-col gap-3 p-3 rounded-xl bg-gray-900 border border-gray-700 shadow-xl">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wide text-gray-500">
+                  {sprache === 'de' ? 'Planeten' : 'Planets'}
+                </span>
+                <PlanetenAuswahl />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wide text-gray-500">
+                  {sprache === 'de' ? 'Modus' : 'Mode'}
+                </span>
+                <ModusUmschalter techtreeModus={techtreeModus} setTechtreeModus={setTechtreeModus} sprache={sprache} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] uppercase tracking-wide text-gray-500">
+                  {sprache === 'de' ? 'Sprache' : 'Language'}
+                </span>
+                <SprachUmschalter sprache={sprache} setSprache={setSprache} />
+              </div>
+              <ForschungsZaehler anzahlErforscht={anzahlErforscht} erforschtLabel={erforschtLabel} />
+              <button
+                onClick={() => { setZeigeInfo(true); setMehrOffen(false); }}
+                className="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-gray-700 text-gray-300 hover:text-amber-300 hover:border-amber-500/40 transition-colors text-sm"
+              >
+                <span className="w-5 h-5 flex items-center justify-center rounded-full border border-gray-600 text-xs font-bold leading-none">i</span>
+                {sprache === 'de' ? 'Was ist anders' : 'What is different'}
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
