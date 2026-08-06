@@ -1,10 +1,43 @@
 <!doctype html>
+<!--
+  lang, title und description werden zur Laufzeit von src/components/DokumentKopf.jsx
+  auf die gewaehlte Sprache umgestellt. Die Werte hier sind der Stand, den ein
+  Scraper ohne JavaScript sieht (Google, Reddit, Discord, Forum-Vorschauen) —
+  deshalb Deutsch, passend zur Standardsprache der App. Wer den Launch auf
+  Englisch fahren will, tauscht die vier DE-Zeilen unten gegen die EN-Fassung
+  aus dem Kommentar daneben.
+-->
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>FactoryPlanner – Factorio Produktionsrechner</title>
+    <!-- EN: Production calculator for Factorio (vanilla + Space Age). All values and names are generated straight from the game files. -->
+    <meta name="description" content="Produktionsrechner für Factorio (Vanilla + Space Age). Alle Werte und Namen kommen direkt aus den Spieldateien: Maschinen, Module, Forschung, Verschmutzung und Brennstoffbedarf." />
+
+    <!-- Open Graph: Vorschaukarte in Reddit, Discord, Foren. Scraper fuehren kein
+         JavaScript aus — diese Tags muessen deshalb statisch hier stehen. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FactoryPlanner" />
+    <meta property="og:url" content="https://factory-planner-nine.vercel.app/" />
+    <meta property="og:title" content="FactoryPlanner – Factorio Produktionsrechner" />
+    <meta property="og:description" content="Produktionsrechner für Factorio (Vanilla + Space Age). Alle Werte und Namen kommen direkt aus den Spieldateien: Maschinen, Module, Forschung, Verschmutzung und Brennstoffbedarf." />
+    <!-- Echter App-Screenshot (Rechner-Tab), Seitenverhaeltnis 1.91:1 wie von
+         Reddit/Discord/Facebook erwartet. Neu erzeugen: Fenster oeffnen,
+         Ergebnistabelle zeigen, Ausschnitt 1060x555 speichern. -->
+    <meta property="og:image" content="https://factory-planner-nine.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1060" />
+    <meta property="og:image:height" content="555" />
+    <meta property="og:image:alt" content="FactoryPlanner: Produktionstabelle mit Maschinenzahl, Stromverbrauch und Brennstoffbedarf" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:locale:alternate" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="FactoryPlanner – Factorio Produktionsrechner" />
+    <meta name="twitter:description" content="Produktionsrechner für Factorio (Vanilla + Space Age). Alle Werte und Namen kommen direkt aus den Spieldateien." />
+    <meta name="twitter:image" content="https://factory-planner-nine.vercel.app/og-image.png" />
   </head>
   <body>
     <div id="root"></div>

@@ -25,6 +25,7 @@ import { BerechnungProvider, useBerechnung } from './context/BerechnungContext';
 import { TechtreeProvider, useTechtree } from './context/TechtreeContext';
 import { TooltipProvider } from './context/TooltipContext';
 import ItemTooltip from './components/ItemTooltip';
+import DokumentKopf from './components/DokumentKopf';
 import EinstellungenModal from './components/EinstellungenModal';
 import SnapshotManager from './components/SnapshotManager';
 import PlanetenAuswahl from './components/PlanetenAuswahl';
@@ -286,7 +287,7 @@ function RechnerTab({ sprache, onReset }) {
   const { effektiveBoni: boni, freigeschalteteRezepte }   = useForschung();
   const { modulBoni, modulConfig, applyModulConfig }       = useModul();
   const { zielQualitaet, maschinenQualitaet, getQualityFaktorFuerMaschine } = useQuality();
-  const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem, setzeIgnorierteItems } = useBerechnung();
+  const { setMaschinenListe, ignorierteItems, toggleIgnoriertesItem, setzeIgnorierteItems, setPlanTitel } = useBerechnung();
   const { techtreeModus, globaleMaschinen, setGlobaleMaschine, setzeGlobaleMaschinen } = useTechtree();
   const { aktivePlaneten }                                = usePlaneten();
 
@@ -426,6 +427,24 @@ function RechnerTab({ sprache, onReset }) {
   useEffect(() => {
     setMaschinenListe(maschinenFuerPlaner);
   }, [maschinenFuerPlaner, setMaschinenListe]);
+
+  // Kurzfassung des Plans für den Seitentitel (siehe DokumentKopf).
+  // Rezeptnamen kommen wie ueberall aus den generierten Locale-Daten.
+  const planTitel = useMemo(() => {
+    const teile = items
+      .filter(i => i.id && i.mengeProMin > 0)
+      .map(i => {
+        const r = REZEPTE_MAP[i.rezeptOverride ?? i.id] ?? REZEPTE_MAP[i.id];
+        const name = sprache === 'de' ? (r?.name ?? i.id) : (r?.nameEn ?? i.id);
+        return `${name} ${i.mengeProMin}/min`;
+      });
+    if (!teile.length) return '';
+    return teile.length > 2 ? `${teile[0]} +${teile.length - 1}` : teile.join(' + ');
+  }, [items, sprache]);
+
+  useEffect(() => {
+    setPlanTitel(planTitel);
+  }, [planTitel, setPlanTitel]);
 
   const aktiveMaschinen = useMemo(() => {
     const maschinen = new Set();
@@ -774,6 +793,7 @@ function AppInner({ onReset }) {
 
   return (
     <div className="h-screen flex flex-col bg-gray-950 text-white font-sans">
+      <DokumentKopf />
       <ItemTooltip />
       <header className="flex-shrink-0 bg-gray-900 border-b border-gray-800 px-6 py-4 flex items-center gap-6">
         <div className="flex items-center gap-3">
