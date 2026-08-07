@@ -23,7 +23,7 @@ import { getItemName, istFluid } from '../data/gamedata-adapter';
 import {
   brennstoffRateProSekunde, getBrennstoffeFuer, getBrennstoffFuer,
 } from '../utils/brennstoff';
-import { getRezeptWahlInfo, VORGABE_ROHSTOFF } from '../utils/rezeptAuswahl';
+import { getRezeptWahlInfo, rezeptFuerSchluessel, VORGABE_ROHSTOFF } from '../utils/rezeptAuswahl';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -1241,6 +1241,7 @@ export default function ErgebnisTabelle({
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
   brennstoffWahl = {}, onBrennstoffWahlChange = null,
   rezeptWahlKontext = null, onRezeptWahlChange = null,
+  rezeptAuswahl = {},
 }) {
   // effektiveBoni ist ein useMemo im ForschungContext und behaelt seine
   // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
@@ -1289,11 +1290,11 @@ export default function ErgebnisTabelle({
   // Einheiten und Spalten.
   const kennzahlen = useMemo(
     () => berechnePlanKennzahlen({
-      produktion, zielIds, ignorierteItems, maschinenAuswahl, beaconConfigs,
+      produktion, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
       minerOverrides, ergiebigkeiten, brennstoffWahl,
       boni, modulBoni, mQMulti: maschinenQualitaet.maschinenMulti,
     }),
-    [produktion, zielIds, ignorierteItems, maschinenAuswahl, beaconConfigs,
+    [produktion, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
      minerOverrides, ergiebigkeiten, brennstoffWahl, boni, modulBoni,
      maschinenQualitaet.maschinenMulti],
   );
@@ -1343,7 +1344,9 @@ export default function ErgebnisTabelle({
   const istVulcanus = aktivePlaneten.has('vulcanus');
 
   const eintraege = Object.entries(produktion).map(([id, rateProSek]) => {
-    const rezept         = REZEPTE_MAP[id];
+    // Dieselbe Auswahl wie die Rechnung: Fluessiggas ist eine Herstellungszeile,
+    // sobald ein Rezept dahintersteht — auch wenn es anders heisst als das Item.
+    const rezept         = rezeptFuerSchluessel(id, rezeptAuswahl);
     const istRohstoffNativ = !rezept || rezept.zeit === 0;
     const hatRezept      = !istRohstoffNativ;
 
@@ -1380,7 +1383,9 @@ export default function ErgebnisTabelle({
     };
 
     // In Frei-Modus: global selectors replace per-row dropdowns → no dropdown needed
-    const alleMaschinen        = !istRohstoff ? getVerfuegbareMaschinen(id) : [];
+    // Gefragt wird nach dem tatsaechlichen Rezept, nicht nach dem Zeilen-Schluessel:
+    // made_in steht am Rezept (oil-refinery), nicht am Item (petroleum-gas).
+    const alleMaschinen        = !istRohstoff ? getVerfuegbareMaschinen(rezept.id) : [];
     const baseMaschinen        = techtreeModus ? alleMaschinen : [];
     const vulcanusExtra        = vulcanusErsatzId ? getVulcanusExtraMaschinen(rezept.maschine) : null;
     const verfuegbareMaschinen = (vulcanusExtra && !baseMaschinen.some(m => m.id === vulcanusExtra.id))
@@ -1394,9 +1399,16 @@ export default function ErgebnisTabelle({
       ? (sprache === 'de' ? selectedMaschineObj.nameDe : selectedMaschineObj.nameEn)
       : null;
 
+    // Zeilenname: der Schluessel selbst. Ist er eine Rezept-ID (Zielzeile),
+    // steht der Rezeptname da wie bisher; ist er eine Item-ID, der Itemname —
+    // die Zeile "Fluessiggas" heisst nicht "Erweiterte Oelverarbeitung", nur
+    // weil sie darueber aufgeloest wird. Welches Rezept es ist, zeigt die
+    // Auswahl unter dem Namen.
+    const zeilenRezept = REZEPTE_MAP[id];
+
     return {
       id,
-      name:                sprache === 'de' ? (rezept?.name ?? getItemName(id, 'de')) : (rezept?.nameEn ?? getItemName(id, 'en')),
+      name:                sprache === 'de' ? (zeilenRezept?.name ?? getItemName(id, 'de')) : (zeilenRezept?.nameEn ?? getItemName(id, 'en')),
       rateProSek:          displayRate,
       rateProMin:          displayRate * 60,
       craftingRate,
@@ -1420,7 +1432,7 @@ export default function ErgebnisTabelle({
       prodBonus:      istRohstoff ? 0 : (modulBoni[rezept?.maschine]?.produktivitaet ?? 0),
       prodPfeil:      istRohstoff && prodEinsparungText ? prodEinsparungText : null,
       rateProEinheit: displayRate * einheitMulti,
-      istVerfuegbar:  istRohstoff ? true : istRezeptVerfuegbar(id),
+      istVerfuegbar:  istRohstoff ? true : istRezeptVerfuegbar(rezept.id),
       // Zielprodukte haben ihre eigene Rezeptauswahl ueber dem Plan; hier
       // waeren es zwei Bedienelemente fuer dieselbe Entscheidung.
       rezeptWahlInfo: (rezeptWahlKontext && !istZiel)
@@ -1472,7 +1484,7 @@ export default function ErgebnisTabelle({
 
   // Analysis (computed inline — only runs when eintraege changes)
   const analyseData = herstellung.length > 0
-    ? analysiereProduktion(herstellung, boni, modulBoni, mQMulti, sprache)
+    ? analysiereProduktion(herstellung, boni, modulBoni, mQMulti, sprache, rezeptAuswahl)
     : null;
   // Roten Zeilen-Border nur für echte Engpässe, nicht für Auslastungshinweise.
   const bottleneckId = analyseData?.bottleneck?.typ === 'engpass'

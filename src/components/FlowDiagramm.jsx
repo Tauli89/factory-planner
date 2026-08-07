@@ -1,6 +1,7 @@
 import { useMemo, useRef, useEffect, useState } from 'react';
 import { sankey as createSankey, sankeyLinkHorizontal } from 'd3-sankey';
-import { REZEPTE_MAP } from '../data/recipes';
+import { REZEPTE_MAP, ergibtFuer } from '../data/recipes';
+import { rezeptFuerSchluessel } from '../utils/rezeptAuswahl';
 import { getItemName } from '../data/gamedata-adapter';
 import Icon from './Icon';
 import { useSprache } from '../context/SprachContext';
@@ -56,6 +57,7 @@ export default function FlowDiagramm({
   combined = {},
   perItem  = [],
   ignorierteItems = new Set(),
+  rezeptAuswahl = {},
 }) {
   const { sprache }          = useSprache();
   const tx                   = TX[sprache];
@@ -90,12 +92,12 @@ export default function FlowDiagramm({
     const rawLinks = [];
 
     for (const id of ids) {
-      const rezept = REZEPTE_MAP[id];
+      const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
       if (!rezept || rezept.zeit === 0 || ignorierteItems.has(id)) continue;
       const rate = combined[id];
       for (const zutat of rezept.zutaten) {
         if (!idxMap.has(zutat.id)) continue;
-        const val = (zutat.menge / rezept.ergibt) * rate * 60;
+        const val = (zutat.menge / ergibtFuer(rezept, id)) * rate * 60;
         if (val > 0) rawLinks.push({ srcId: zutat.id, tgtId: id, value: val });
       }
     }
@@ -106,13 +108,16 @@ export default function FlowDiagramm({
     const nodes = ids
       .filter(id => usedIds.has(id))
       .map(id => {
-        const rezept = REZEPTE_MAP[id];
+        const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
         const istRohstoff = !rezept || rezept.zeit === 0 || ignorierteItems.has(id);
+        // Knotenname bleibt der Schluessel: die Zeile "Fluessiggas" heisst nicht
+        // "Erweiterte Oelverarbeitung", nur weil sie darueber aufgeloest wird.
+        const zeilenRezept = REZEPTE_MAP[id];
         return {
           id,
           name: sprache === 'de'
-            ? (rezept?.name   ?? getItemName(id, 'de'))
-            : (rezept?.nameEn ?? getItemName(id, 'en')),
+            ? (zeilenRezept?.name   ?? getItemName(id, 'de'))
+            : (zeilenRezept?.nameEn ?? getItemName(id, 'en')),
           istRohstoff,
           istZiel:    zielIds.has(id),
           rateProMin: combined[id] * 60,
@@ -145,7 +150,7 @@ export default function FlowDiagramm({
     } catch {
       return null;
     }
-  }, [combined, ignorierteItems, zielIds, sprache, cw]);
+  }, [combined, ignorierteItems, zielIds, sprache, cw, rezeptAuswahl]);
 
   // ── Empty state ─────────────────────────────────────────────────────────────
 

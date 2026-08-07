@@ -20,8 +20,8 @@
  * exakt denselben Rechenweg prüft wie die App.
  */
 
-import { REZEPTE_MAP }               from '../data/recipes.js';
 import { maschinenAnzahl, berechneStromverbrauch } from './berechnung.js';
+import { rezeptFuerSchluessel }      from './rezeptAuswahl.js';
 import { ENERGIEQUELLEN, MASCHINEN_VERSCHMUTZUNG, MACHINE_ID_VERSCHMUTZUNG } from '../data/machines.js';
 import { berechneMinerMitBrennstoff, fasseMinerZusammen, hatAbbauQuelle } from './minerBerechnung.js';
 import { brennstoffBedarfProSekunde } from './brennstoff.js';
@@ -31,7 +31,8 @@ import { verschmutzungProMinute }     from './modulEffekte.js';
  * @param {object}  produktion        itemId/rezeptId → Rate in Items/Sekunde (aus der BFS)
  * @param {Set}     zielIds           Items, die als Ziel gesetzt sind (nie Rohstoff)
  * @param {Set}     ignorierteItems   Zeilen, die als Rohstoff behandelt werden
- * @param {object}  maschinenAuswahl  rezeptId → konkrete Maschine (utils/maschinenAuswahl.js)
+ * @param {object}  rezeptAuswahl     Schlüssel → Rezept-ID (utils/rezeptAuswahl.js)
+ * @param {object}  maschinenAuswahl  Schlüssel → konkrete Maschine (utils/maschinenAuswahl.js)
  * @param {object}  beaconConfigs     rezeptId → Beacon-Konfiguration
  * @param {object}  minerOverrides    itemId → Extraktor-ID
  * @param {object}  ergiebigkeiten    itemId → Faktor (nur Fluid-Vorkommen)
@@ -44,6 +45,7 @@ export function berechnePlanKennzahlen({
   produktion = {},
   zielIds = new Set(),
   ignorierteItems = new Set(),
+  rezeptAuswahl = {},
   maschinenAuswahl = {},
   beaconConfigs = {},
   minerOverrides = {},
@@ -59,7 +61,10 @@ export function berechnePlanKennzahlen({
   const ignoriert     = new Set();
 
   for (const [id, rateProSek] of Object.entries(produktion)) {
-    const rezept       = REZEPTE_MAP[id];
+    // Was hinter einer Zeile steckt, sagt die Rezeptauswahl — nicht mehr die
+    // Gleichheit von Schlüssel und Rezept-ID. Sonst bliebe Flüssiggas eine
+    // Rohstoffzeile, obwohl die BFS es längst über die Raffinerie auflöst.
+    const rezept       = rezeptFuerSchluessel(id, rezeptAuswahl);
     const istRohstoffNativ = !rezept || rezept.zeit === 0;
     const istZiel      = zielIds.has(id);
     const istIgnoriert = !istRohstoffNativ && !istZiel && ignorierteItems.has(id);
@@ -72,9 +77,9 @@ export function berechnePlanKennzahlen({
 
     const maschinenId = maschinenAuswahl[id] ?? null;
     const beaconCfg   = beaconConfigs[id] ?? null;
-    const baseAnzahl  = maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenId, null);
+    const baseAnzahl  = maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenId, null, rezeptAuswahl);
     const anzahl      = beaconCfg?.anzahlBeacons > 0
-      ? maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenId, beaconCfg)
+      ? maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenId, beaconCfg, rezeptAuswahl)
       : baseAnzahl;
 
     // Verschmutzung folgt derselben Auswahl wie Anzahl und Strom.
@@ -87,7 +92,7 @@ export function berechnePlanKennzahlen({
     });
 
     proRezept[id] = {
-      id, rateProSek, maschinenId, maschinenTyp: rezept.maschine,
+      id, rezeptId: rezept.id, rateProSek, maschinenId, maschinenTyp: rezept.maschine,
       anzahl, baseAnzahl, beaconCfg, pollutionProMin,
     };
   }
@@ -98,7 +103,7 @@ export function berechnePlanKennzahlen({
   for (const [id, e] of Object.entries(proRezept)) produktionOhneIgnorierte[id] = e.rateProSek;
 
   const stromProduktion = berechneStromverbrauch(
-    produktionOhneIgnorierte, boni, modulBoni, mQMulti, maschinenAuswahl, beaconConfigs,
+    produktionOhneIgnorierte, boni, modulBoni, mQMulti, maschinenAuswahl, beaconConfigs, rezeptAuswahl,
   );
   const produktionsBrennstoff = brennstoffBedarfProSekunde(stromProduktion.brennstoffTypen, brennstoffWahl);
 

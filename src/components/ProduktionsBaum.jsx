@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
-import { REZEPTE_MAP } from '../data/recipes';
+import { REZEPTE_MAP, ergibtFuer } from '../data/recipes';
 import { maschinenAnzahl, MASCHINEN_LABEL, MASCHINEN_LABEL_EN } from '../utils/berechnung';
+import { rezeptFuerSchluessel } from '../utils/rezeptAuswahl';
 import { useForschung } from '../context/ForschungContext';
 import { useSprache } from '../context/SprachContext';
 import { useModul } from '../context/ModulContext';
@@ -20,11 +21,12 @@ function istFluidItem(id) {
   return item?.category === 'fluid' || item?.subgroup === 'fluid';
 }
 
-function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl, pfad) {
+function buildBaumKnoten(id, rateProSek, rezeptAuswahl, modulBoni, boni, mQMulti, maschinenAuswahl, pfad) {
   if (pfad.has(id)) return null;
 
-  const rezeptId    = rezeptOverrides[id] ?? id;
-  const rezept      = REZEPTE_MAP[rezeptId];
+  // Dieselbe Auswahl wie Tabelle und BFS (utils/rezeptAuswahl.js), und
+  // derselbe Teiler: der Nettoertrag DIESES Produkts, nicht results[0].
+  const rezept      = rezeptFuerSchluessel(id, rezeptAuswahl);
   const istRohstoff = !rezept || rezept.zeit === 0;
 
   const kinder = [];
@@ -32,12 +34,13 @@ function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMul
     const modulBonus       = modulBoni[rezept.maschine];
     const produktivitaet   = modulBonus?.produktivitaet ?? 0;
     const ingredientFaktor = 1 / (1 + produktivitaet);
+    const proZyklus        = ergibtFuer(rezept, id);
     const neuePfad         = new Set([...pfad, id]);
 
     for (const zutat of rezept.zutaten) {
       if (zutat.id === id) continue;
-      const zutatRate = (zutat.menge / rezept.ergibt) * rateProSek * ingredientFaktor;
-      const kind = buildBaumKnoten(zutat.id, zutatRate, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl, neuePfad);
+      const zutatRate = (zutat.menge / proZyklus) * rateProSek * ingredientFaktor;
+      const kind = buildBaumKnoten(zutat.id, zutatRate, rezeptAuswahl, modulBoni, boni, mQMulti, maschinenAuswahl, neuePfad);
       if (kind) kinder.push(kind);
     }
   }
@@ -45,7 +48,7 @@ function buildBaumKnoten(id, rateProSek, rezeptOverrides, modulBoni, boni, mQMul
   const overrideId = maschinenAuswahl[id] ?? null;
   const anzahl = istRohstoff
     ? null
-    : maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId);
+    : maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, overrideId, null, rezeptAuswahl);
 
   return {
     id,
@@ -142,7 +145,7 @@ function BaumZeile({ knoten, sprache, maschinenLabels, eingeklappt, onToggle, tx
   );
 }
 
-export default function ProduktionsBaum({ perItem, maschinenAuswahl = {}, rezeptOverrides = {} }) {
+export default function ProduktionsBaum({ perItem, maschinenAuswahl = {}, rezeptAuswahl = {} }) {
   // effektiveBoni statt boni: im Frei-Modus 0, sonst der Forschungsstand.
   const { effektiveBoni: boni } = useForschung();
   const { modulBoni }      = useModul();
@@ -165,7 +168,7 @@ export default function ProduktionsBaum({ perItem, maschinenAuswahl = {}, rezept
         baum: buildBaumKnoten(
           p.id,
           (p.mengeProMin / 60) * (p.qualityFaktor ?? 1),
-          rezeptOverrides,
+          rezeptAuswahl,
           modulBoni,
           boni,
           mQMulti,
@@ -173,7 +176,7 @@ export default function ProduktionsBaum({ perItem, maschinenAuswahl = {}, rezept
           new Set(),
         ),
       })),
-    [perItem, rezeptOverrides, modulBoni, boni, mQMulti, maschinenAuswahl],
+    [perItem, rezeptAuswahl, modulBoni, boni, mQMulti, maschinenAuswahl],
   );
 
   const alleIds = useMemo(() => {

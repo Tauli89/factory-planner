@@ -7,7 +7,7 @@ import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
 import { kuratierteMaschine } from '../data/curated/machines.js';
 import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
 import { getEnergieQuelle, istElektrisch } from './brennstoff.js';
-import { waehleRezept } from './rezeptAuswahl.js';
+import { waehleRezept, baueRezeptKontext, rezeptFuerSchluessel } from './rezeptAuswahl.js';
 
 // ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
 // Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
@@ -107,18 +107,6 @@ export function getVulcanusExtraMaschinen(maschinenType) {
 export const BFS_MAX_EBENEN = 200;
 
 /**
- * Rezept-Auswahl der BFS: die Rezeptwahl der Zielzeilen (`rezeptOverrides`)
- * steht über der Wahl in der Ergebnistabelle, weil sie direkt am Ziel hängt.
- * Beide landen in derselben Map, die utils/rezeptAuswahl.js liest.
- */
-function baueKontext(rezeptOverrides, rezeptWahlKontext) {
-  return {
-    ...(rezeptWahlKontext ?? {}),
-    rezeptWahl: { ...(rezeptWahlKontext?.rezeptWahl ?? {}), ...rezeptOverrides },
-  };
-}
-
-/**
  * Berechnet alle benötigten Produktionsraten (BFS, kein exponentielles Rekursion-Problem).
  * modulBoni:      { [maschinenType]: { speedBonus, produktivitaet } }
  * rezeptOverrides: { [itemOderRezeptId]: rezeptId } – alternatives Rezept pro Produkt
@@ -133,7 +121,7 @@ function baueKontext(rezeptOverrides, rezeptWahlKontext) {
  */
 export function berechneProduktion(rootId, rootRate, akkumulator = {}, modulBoni = {}, rezeptOverrides = {}, ignorierteItems = null, optionen = {}) {
   const { rezeptWahlKontext = null, ueberschuss = null, zyklen = null } = optionen;
-  const kontext = baueKontext(rezeptOverrides, rezeptWahlKontext);
+  const kontext = baueRezeptKontext(rezeptOverrides, rezeptWahlKontext);
 
   // Je Eintrag zusätzlich der Pfad: die Items, über die dieser Bedarf
   // hereinkommt. Treffen mehrere Zweige auf dasselbe Item, wird die Vereinigung
@@ -193,9 +181,16 @@ export function berechneProduktion(rootId, rootRate, akkumulator = {}, modulBoni
  * modulBoni:              { [maschinenType]: { speedBonus, produktivitaet } }
  * maschinenQualitaetMulti: Geschwindigkeitsmultiplikator durch Maschinenqualität (Standard: 1.0)
  *                          Höhere Qualität = schnellere Maschine = weniger Maschinen benötigt
+ * rezeptAuswahl:          Schlüssel → Rezept-ID (utils/rezeptAuswahl.js)
+ *
+ * `id` ist der Schlüssel des Produktions-Akkumulators, nicht zwingend eine
+ * Rezept-ID. Vorher stand hier `REZEPTE_MAP[id]` — bei gesetzter Rezeptwahl
+ * rechnete die Maschinenzahl deshalb mit dem Zielrezept weiter, während die
+ * Zutaten schon aus dem gewählten kamen: 10.000 Flüssiggas/min über die
+ * Erweiterte Ölverarbeitung ergaben 19 statt 16 Raffinerien.
  */
-export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenOverrideId = null, beaconConfig = null) {
-  const rezept = REZEPTE_MAP[id];
+export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenOverrideId = null, beaconConfig = null, rezeptAuswahl = {}) {
+  const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
   if (!rezept || rezept.zeit === 0) return null;
 
   let geschwindigkeit;
@@ -236,9 +231,8 @@ export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, 
     ? (BEACON_MODUL_EFFEKTE[beaconConfig.modulTyp]?.productivity ?? 0)
       * beaconConfig.anzahlBeacons * beaconConfig.moduleProBeacon * 0.5
     : 0;
-  // Wie in berechneProduktion: die Menge DIESES Produkts je Zyklus. Heute
-  // identisch zu `ergibt` (der Schlüssel zeigt immer auf den Hauptausgang),
-  // aber dieselbe Quelle wie die Zutatenrechnung statt einer zweiten Formel.
+  // Wie in berechneProduktion: der Nettoertrag DIESES Produkts je Zyklus —
+  // dieselbe Quelle wie die Zutatenrechnung statt einer zweiten Formel.
   const effektiverOutput = ergibtFuer(rezept, id) * (1 + produktivitaet + beaconProd);
 
   const basisRate = (effektiverOutput / rezept.zeit) * geschwindigkeit;
@@ -252,8 +246,8 @@ export function maschinenAnzahl(id, mengeProSekunde, boni = {}, modulBoni = {}, 
 }
 
 // Private: output items/sec from ONE machine, mirrors maschinenAnzahl logic without ceil
-function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, maschinenOverrideId, beaconConfig) {
-  const rezept = REZEPTE_MAP[id];
+function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, maschinenOverrideId, beaconConfig, rezeptAuswahl = {}) {
+  const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
   if (!rezept || rezept.zeit === 0) return null;
 
   let speed;
@@ -300,17 +294,17 @@ function getMachineRatePerSec(id, boni, modulBoni, maschinenQualitaetMulti, masc
  *   void (Offshore-Pumpe) verbraucht die 60 kW des Prototyps nirgends und
  *     zählt deshalb gar nicht — siehe istElektrisch() in utils/brennstoff.js.
  */
-export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenAuswahl = {}, beaconConfigs = {}) {
+export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, maschinenQualitaetMulti = 1, maschinenAuswahl = {}, beaconConfigs = {}, rezeptAuswahl = {}) {
   const perTyp          = {}; // maschinenKey → { anzahl, kwProMaschine, totalKW, name, abstractTyp }
   const brennstoffTypen = {}; // maschinenId  → { anzahl, kwProMaschine, leistungKW, effectivity, name }
 
   for (const [id, rateProSek] of Object.entries(produktion)) {
-    const rezept = REZEPTE_MAP[id];
+    const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
     if (!rezept || rezept.zeit === 0) continue;
 
     const overrideId = maschinenAuswahl[id] ?? ABSTRACT_STANDARD_ID[rezept.maschine] ?? null;
     const beaconCfg  = beaconConfigs[id] ?? null;
-    const anzahl = maschinenAnzahl(id, rateProSek, boni, modulBoni, maschinenQualitaetMulti, overrideId, beaconCfg);
+    const anzahl = maschinenAnzahl(id, rateProSek, boni, modulBoni, maschinenQualitaetMulti, overrideId, beaconCfg, rezeptAuswahl);
     if (!anzahl) continue;
 
     let maschinenKey, kwProMaschine, name;
@@ -388,13 +382,13 @@ export function berechneStromverbrauch(produktion, boni = {}, modulBoni = {}, ma
  * herstellungEintraege: gefilterte eintraege aus ErgebnisTabelle (nur !istRohstoff)
  * Gibt zurück: { effizienzScore, bottleneck, vorschlaege }
  */
-export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMulti, sprache) {
+export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMulti, sprache, rezeptAuswahl = {}) {
   const iDE = sprache !== 'en';
 
   const details = herstellungEintraege
     .filter(e => e.anzahl !== null && e.anzahl > 0)
     .map(e => {
-      const machineRate = getMachineRatePerSec(e.id, boni, modulBoni, mQMulti, e.selectedMaschinenId, e.beaconCfg);
+      const machineRate = getMachineRatePerSec(e.id, boni, modulBoni, mQMulti, e.selectedMaschinenId, e.beaconCfg, rezeptAuswahl);
       if (!machineRate) return null;
 
       const exactMachines  = e.craftingRate / machineRate;
@@ -402,7 +396,7 @@ export function analysiereProduktion(herstellungEintraege, boni, modulBoni, mQMu
       const utilization    = exactMachines / actualMachines;
       const wastedMachines = actualMachines - exactMachines;
 
-      const rezept = REZEPTE_MAP[e.id];
+      const rezept = rezeptFuerSchluessel(e.id, rezeptAuswahl);
       const currentBaseSpeed = (e.selectedMaschinenId && getMachine(e.selectedMaschinenId))
         ? getMachine(e.selectedMaschinenId).crafting_speed
         : (MASCHINENGESCHWINDIGKEIT[rezept?.maschine] ?? 1.0);

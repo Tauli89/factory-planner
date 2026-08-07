@@ -8,6 +8,9 @@ import {
   berechneProduktion, maschinenAnzahl, berechneStromverbrauch, getVerfuegbareRezepte,
 } from '../utils/berechnung';
 import { baueMaschinenAuswahl } from '../utils/maschinenAuswahl';
+import {
+  baueRezeptAuswahl, baueRezeptKontext, rezeptFuerSchluessel, waehleRezept,
+} from '../utils/rezeptAuswahl';
 import { REZEPTE_MAP } from '../data/recipes';
 import { FOERDERBAENDER, FOERDERBAENDER_MAP } from '../data/belts';
 import { useForschung } from '../context/ForschungContext';
@@ -74,15 +77,18 @@ function berechneKombiniert(items, modulBoni, getQualityFaktorFuerMaschine, ziel
   for (const item of items) {
     if (item.id && item.rezeptOverride) rezeptOverrides[item.id] = item.rezeptOverride;
   }
+  // Der Vergleich hat keine eigene Tabellen-Rezeptwahl; es gilt die Wahl der
+  // Zielzeilen plus die Vorgabe aus den Daten — dieselbe Quelle wie im Rechner.
+  const rezeptWahlKontext = baueRezeptKontext(rezeptOverrides);
   const active = items.filter(i => i.id && i.mengeProMin > 0);
-  if (!active.length) return { combined: {}, perItem: [], rezeptOverrides };
+  if (!active.length) return { combined: {}, perItem: [], rezeptOverrides, rezeptAuswahl: {} };
   const perItemList = active.map(item => {
-    const effektivRezeptId = item.rezeptOverride ?? item.id;
-    const rezept = REZEPTE_MAP[effektivRezeptId] ?? REZEPTE_MAP[item.id];
+    const rezept = waehleRezept(item.id, rezeptWahlKontext) ?? REZEPTE_MAP[item.id];
     const maschinenType = rezept?.maschine;
     const qualityFaktor = getQualityFaktorFuerMaschine(maschinenType);
     const craftingRateSek = (item.mengeProMin / 60) * qualityFaktor;
-    const produktion = berechneProduktion(item.id, craftingRateSek, {}, modulBoni, rezeptOverrides);
+    const produktion = berechneProduktion(item.id, craftingRateSek, {}, modulBoni, rezeptOverrides,
+      null, { rezeptWahlKontext });
     return { key: item.key, id: item.id, mengeProMin: item.mengeProMin, qualityFaktor, qualitaet: zielQualitaet, produktion };
   });
   const combined = {};
@@ -91,7 +97,8 @@ function berechneKombiniert(items, modulBoni, getQualityFaktorFuerMaschine, ziel
       combined[id] = (combined[id] ?? 0) + rate;
     }
   }
-  return { combined, perItem: perItemList, rezeptOverrides };
+  const rezeptAuswahl = baueRezeptAuswahl(Object.keys(combined), rezeptWahlKontext);
+  return { combined, perItem: perItemList, rezeptOverrides, rezeptAuswahl };
 }
 
 function SetupKonfigurator({ items, setItems, sprache, tx, keyRef }) {
@@ -293,12 +300,12 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
 
   const mQMulti = maschinenQualitaet?.maschinenMulti ?? 1;
 
-  const { combined: combinedA, perItem: perItemA } = useMemo(
+  const { combined: combinedA, perItem: perItemA, rezeptAuswahl: rezeptAuswahlA } = useMemo(
     () => berechneKombiniert(itemsA, modulBoni, getQualityFaktorFuerMaschine, zielQualitaet),
     [itemsA, modulBoni, getQualityFaktorFuerMaschine, zielQualitaet],
   );
 
-  const { combined: combinedB, perItem: perItemB } = useMemo(
+  const { combined: combinedB, perItem: perItemB, rezeptAuswahl: rezeptAuswahlB } = useMemo(
     () => berechneKombiniert(itemsB, modulBoni, getQualityFaktorFuerMaschine, zielQualitaet),
     [itemsB, modulBoni, getQualityFaktorFuerMaschine, zielQualitaet],
   );
@@ -316,62 +323,62 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
        freigeschalteteRezepte, aktivePlaneten]);
 
   const maschinenAuswahlA = useMemo(
-    () => baueMaschinenAuswahl(Object.keys(combinedA), { ...auswahlKontext, maschinenOverrides: maschinenOverridesA }),
-    [combinedA, maschinenOverridesA, auswahlKontext],
+    () => baueMaschinenAuswahl(Object.keys(combinedA), { ...auswahlKontext, maschinenOverrides: maschinenOverridesA, rezeptAuswahl: rezeptAuswahlA }),
+    [combinedA, maschinenOverridesA, auswahlKontext, rezeptAuswahlA],
   );
   const maschinenAuswahlB = useMemo(
-    () => baueMaschinenAuswahl(Object.keys(combinedB), { ...auswahlKontext, maschinenOverrides: maschinenOverridesB }),
-    [combinedB, maschinenOverridesB, auswahlKontext],
+    () => baueMaschinenAuswahl(Object.keys(combinedB), { ...auswahlKontext, maschinenOverrides: maschinenOverridesB, rezeptAuswahl: rezeptAuswahlB }),
+    [combinedB, maschinenOverridesB, auswahlKontext, rezeptAuswahlB],
   );
 
-  const buildAnzahlMap = (combined, maschinenAuswahl, beaconConfigs) => {
+  const buildAnzahlMap = (combined, maschinenAuswahl, beaconConfigs, rezeptAuswahl) => {
     const result = {};
     for (const [id, rate] of Object.entries(combined)) {
-      const rezept = REZEPTE_MAP[id];
+      const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
       if (!rezept || rezept.zeit === 0) continue;
-      result[id] = maschinenAnzahl(id, rate, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null);
+      result[id] = maschinenAnzahl(id, rate, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null, rezeptAuswahl);
     }
     return result;
   };
 
   const anzahlMapA = useMemo(
-    () => buildAnzahlMap(combinedA, maschinenAuswahlA, beaconConfigsA),
-    [combinedA, maschinenAuswahlA, beaconConfigsA, boni, modulBoni, mQMulti],
+    () => buildAnzahlMap(combinedA, maschinenAuswahlA, beaconConfigsA, rezeptAuswahlA),
+    [combinedA, maschinenAuswahlA, beaconConfigsA, rezeptAuswahlA, boni, modulBoni, mQMulti],
   );
   const anzahlMapB = useMemo(
-    () => buildAnzahlMap(combinedB, maschinenAuswahlB, beaconConfigsB),
-    [combinedB, maschinenAuswahlB, beaconConfigsB, boni, modulBoni, mQMulti],
+    () => buildAnzahlMap(combinedB, maschinenAuswahlB, beaconConfigsB, rezeptAuswahlB),
+    [combinedB, maschinenAuswahlB, beaconConfigsB, rezeptAuswahlB, boni, modulBoni, mQMulti],
   );
 
   const aktiveMaschinenA = useMemo(() => {
     const s = new Set();
-    for (const id of Object.keys(combinedA)) { const r = REZEPTE_MAP[id]; if (r?.zeit > 0) s.add(r.maschine); }
+    for (const id of Object.keys(combinedA)) { const r = rezeptFuerSchluessel(id, rezeptAuswahlA); if (r?.zeit > 0) s.add(r.maschine); }
     return s;
-  }, [combinedA]);
+  }, [combinedA, rezeptAuswahlA]);
 
   const aktiveMaschinenB = useMemo(() => {
     const s = new Set();
-    for (const id of Object.keys(combinedB)) { const r = REZEPTE_MAP[id]; if (r?.zeit > 0) s.add(r.maschine); }
+    for (const id of Object.keys(combinedB)) { const r = rezeptFuerSchluessel(id, rezeptAuswahlB); if (r?.zeit > 0) s.add(r.maschine); }
     return s;
-  }, [combinedB]);
+  }, [combinedB, rezeptAuswahlB]);
 
   const stromA = useMemo(
-    () => berechneStromverbrauch(combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA),
-    [combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA],
+    () => berechneStromverbrauch(combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA, rezeptAuswahlA),
+    [combinedA, boni, modulBoni, mQMulti, maschinenAuswahlA, beaconConfigsA, rezeptAuswahlA],
   );
   const stromB = useMemo(
-    () => berechneStromverbrauch(combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB),
-    [combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB],
+    () => berechneStromverbrauch(combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB, rezeptAuswahlB),
+    [combinedB, boni, modulBoni, mQMulti, maschinenAuswahlB, beaconConfigsB, rezeptAuswahlB],
   );
 
   const gesamtMaschinenA = Object.values(anzahlMapA).reduce((s, v) => s + (v ?? 0), 0);
   const gesamtMaschinenB = Object.values(anzahlMapB).reduce((s, v) => s + (v ?? 0), 0);
 
   const rohstoffRateA = Object.entries(combinedA)
-    .filter(([id]) => !REZEPTE_MAP[id] || REZEPTE_MAP[id].zeit === 0)
+    .filter(([id]) => rezeptFuerSchluessel(id, rezeptAuswahlA) === null)
     .reduce((s, [, r]) => s + r * 60, 0);
   const rohstoffRateB = Object.entries(combinedB)
-    .filter(([id]) => !REZEPTE_MAP[id] || REZEPTE_MAP[id].zeit === 0)
+    .filter(([id]) => rezeptFuerSchluessel(id, rezeptAuswahlB) === null)
     .reduce((s, [, r]) => s + r * 60, 0);
 
   const foerderbandProp = (() => {
@@ -463,6 +470,7 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
                 produktion={combinedA}
                 perItem={perItemA}
                 foerderband={foerderbandProp}
+                rezeptAuswahl={rezeptAuswahlA}
                 maschinenAuswahl={maschinenAuswahlA}
                 onMaschinenOverrideChange={(id, mid) => setMaschinenOverridesA(prev => ({ ...prev, [id]: mid }))}
                 beaconConfigs={beaconConfigsA}
@@ -494,6 +502,7 @@ export default function VergleichsAnsicht({ initialA, onBeenden, onSetupBUeberne
                 produktion={combinedB}
                 perItem={perItemB}
                 foerderband={foerderbandProp}
+                rezeptAuswahl={rezeptAuswahlB}
                 maschinenAuswahl={maschinenAuswahlB}
                 onMaschinenOverrideChange={(id, mid) => setMaschinenOverridesB(prev => ({ ...prev, [id]: mid }))}
                 beaconConfigs={beaconConfigsB}

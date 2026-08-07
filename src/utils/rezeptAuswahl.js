@@ -226,3 +226,33 @@ export function baueRezeptAuswahl(itemIds, kontext = {}) {
   }
   return auswahl;
 }
+
+/**
+ * Kontext aus den beiden Wahlquellen der App. Die Rezeptwahl der Zielzeilen
+ * (`rezeptOverrides`, das Dropdown über dem Plan) steht über der Wahl in der
+ * Ergebnistabelle, weil sie direkt am Ziel hängt.
+ */
+export function baueRezeptKontext(rezeptOverrides = {}, rezeptWahlKontext = null) {
+  return {
+    ...(rezeptWahlKontext ?? {}),
+    rezeptWahl: { ...(rezeptWahlKontext?.rezeptWahl ?? {}), ...rezeptOverrides },
+  };
+}
+
+/**
+ * Rezept hinter einem Schlüssel des Produktions-Akkumulators.
+ *
+ * Der Akkumulator ist eine flache Map „Schlüssel → Rate"; der Schlüssel ist
+ * eine Item-ID (Kette) oder eine Rezept-ID (Zielzeile). Welches Rezept
+ * dahintersteht, sagt ausschließlich die fertige Auswahl — nicht mehr die
+ * Gleichheit von Schlüssel und Rezept-ID. Fehlt der Schlüssel in der Auswahl,
+ * gilt das gleichnamige Rezept wie bisher.
+ *
+ * `null` heißt Rohstoffzeile.
+ */
+export function rezeptFuerSchluessel(schluessel, rezeptAuswahl = {}) {
+  const rezeptId = rezeptAuswahl[schluessel] ?? schluessel;
+  if (rezeptId === VORGABE_ROHSTOFF) return null;
+  const rezept = REZEPTE_MAP[rezeptId];
+  return rezept && rezept.zeit > 0 ? rezept : null;
+}

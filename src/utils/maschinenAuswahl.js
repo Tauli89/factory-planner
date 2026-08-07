@@ -20,9 +20,10 @@
  * exakt denselben Weg prüft wie die App (analog zu berechneMiner).
  */
 
-import { REZEPTE_MAP, MASCHINEN }  from '../data/recipes.js';
+import { MASCHINEN }               from '../data/recipes.js';
 import { ABSTRACT_STANDARD_ID }    from '../data/machines.js';
 import { getBesteMaschineId }      from './berechnung.js';
+import { rezeptFuerSchluessel }    from './rezeptAuswahl.js';
 
 /**
  * Wahl, die für einen ganzen Maschinentyp gilt — ohne den Schluss-Rückfall,
@@ -65,29 +66,34 @@ export function getGlobaleMaschinenId(maschinenTyp, kontext = {}) {
  *   aus den Einstellungen → Vulcanus-Ersatz → bester Forschungsstand
  *   (nur Techtree-Modus) → Standard-Vertreter des Typs.
  *
- * @param {string} rezeptId
+ * `schluessel` ist der Schlüssel der Zeile (Item- oder Rezept-ID); welches
+ * Rezept dahintersteht, sagt `rezeptAuswahl`. Die Overrides bleiben am
+ * Schlüssel hängen — das ist die Zeile, die der Nutzer vor sich sieht.
+ *
+ * @param {string} schluessel
  * @param {object} kontext  maschinenOverrides, globaleMaschinen,
  *                          defaultMaschinenPerType, techtreeModus,
- *                          freigeschalteteRezepte, istVulcanus
+ *                          freigeschalteteRezepte, istVulcanus, rezeptAuswahl
  */
-export function getEffektiveMaschinenId(rezeptId, kontext = {}) {
+export function getEffektiveMaschinenId(schluessel, kontext = {}) {
   const {
     maschinenOverrides = {}, techtreeModus = false,
-    freigeschalteteRezepte = null, istVulcanus = false,
+    freigeschalteteRezepte = null, istVulcanus = false, rezeptAuswahl = {},
   } = kontext;
 
-  const rezept = REZEPTE_MAP[rezeptId];
+  const rezept = rezeptFuerSchluessel(schluessel, rezeptAuswahl);
   if (!rezept || rezept.zeit === 0) return null;
 
   const typ = rezept.maschine;
   // Vulcanus hat keinen Lichtbogenofen; die Gießerei ist dort der Ersatz.
   const vulcanusErsatz = (istVulcanus && typ === MASCHINEN.SCHMELZOFEN) ? 'foundry' : null;
   // Im Techtree-Modus zählt zusätzlich, was der Forschungsstand hergibt.
+  // Gefragt wird nach dem tatsächlichen Rezept, nicht nach dem Schlüssel.
   const besteMaschine = (techtreeModus && freigeschalteteRezepte)
-    ? getBesteMaschineId(rezeptId, freigeschalteteRezepte)
+    ? getBesteMaschineId(rezept.id, freigeschalteteRezepte)
     : null;
 
-  return maschinenOverrides[rezeptId]
+  return maschinenOverrides[schluessel]
       ?? vorwahlFuerTyp(typ, kontext)
       ?? vulcanusErsatz
       ?? besteMaschine
@@ -96,12 +102,12 @@ export function getEffektiveMaschinenId(rezeptId, kontext = {}) {
 }
 
 /**
- * Auswahl für einen ganzen Plan: rezeptId → konkrete Maschinen-ID.
+ * Auswahl für einen ganzen Plan: Zeilen-Schlüssel → konkrete Maschinen-ID.
  * Rohstoff-Zeilen kommen nicht vor.
  */
-export function baueMaschinenAuswahl(rezeptIds, kontext = {}) {
+export function baueMaschinenAuswahl(schluessel, kontext = {}) {
   const auswahl = {};
-  for (const id of rezeptIds) {
+  for (const id of schluessel) {
     const maschinenId = getEffektiveMaschinenId(id, kontext);
     if (maschinenId) auswahl[id] = maschinenId;
   }

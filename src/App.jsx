@@ -34,6 +34,9 @@ import { EinstellungenProvider, useEinstellungen } from './context/Einstellungen
 import { PlanetenProvider, usePlaneten } from './context/PlanetenContext';
 import { berechneProduktion, maschinenAnzahl, getVerfuegbareRezepte } from './utils/berechnung';
 import { baueMaschinenAuswahl, getGlobaleMaschinenId } from './utils/maschinenAuswahl';
+import {
+  baueRezeptAuswahl, baueRezeptKontext, rezeptFuerSchluessel, waehleRezept,
+} from './utils/rezeptAuswahl';
 import { encodePlan, decodePlan, planZustand } from './utils/planShare';
 import { getExtraktorenFuer, getStandardExtraktor } from './utils/minerBerechnung';
 import { REZEPTE_MAP, MASCHINEN } from './data/recipes';
@@ -365,17 +368,28 @@ function RechnerTab({ sprache, onReset }) {
     return map;
   }, [items]);
 
+  // Die eine Rezept-Auswahl des Plans: Schluessel → Rezept-ID bzw. "__rohstoff__".
+  // Anzeige (Tabelle) und Rechnung (BFS, Maschinenzahl, Strom) lesen
+  // ausschliesslich utils/rezeptAuswahl.js mit diesem Kontext — kein zweiter
+  // Default-Pfad. Die Wahl der Zielzeilen steht darin ueber der Tabellenwahl.
+  const rezeptWahlKontext = useMemo(
+    () => baueRezeptKontext(rezeptOverrides, { rezeptWahl, techtreeModus, freigeschalteteRezepte }),
+    [rezeptOverrides, rezeptWahl, techtreeModus, freigeschalteteRezepte],
+  );
+
   const { combined, perItem } = useMemo(() => {
     const active = items.filter(i => i.id && i.mengeProMin > 0);
     if (!active.length) return { combined: {}, perItem: [] };
 
     const perItemList = active.map(item => {
-      const effektivRezeptId = item.rezeptOverride ?? item.id;
-      const rezept        = REZEPTE_MAP[effektivRezeptId] ?? REZEPTE_MAP[item.id];
+      const rezept        = waehleRezept(item.id, rezeptWahlKontext) ?? REZEPTE_MAP[item.id];
       const maschinenType = rezept?.maschine;
       const qualityFaktor = getQualityFaktorFuerMaschine(maschinenType);
       const craftingRateSek = (item.mengeProMin / 60) * qualityFaktor;
-      const produktion = berechneProduktion(item.id, craftingRateSek, {}, modulBoni, rezeptOverrides, ignorierteItems);
+      const produktion = berechneProduktion(
+        item.id, craftingRateSek, {}, modulBoni, rezeptOverrides, ignorierteItems,
+        { rezeptWahlKontext },
+      );
       return {
         key:         item.key,
         id:          item.id,
@@ -393,18 +407,15 @@ function RechnerTab({ sprache, onReset }) {
       }
     }
     return { combined, perItem: perItemList };
-  }, [items, modulBoni, zielQualitaet, getQualityFaktorFuerMaschine, rezeptOverrides, ignorierteItems]);
+  }, [items, modulBoni, zielQualitaet, getQualityFaktorFuerMaschine, rezeptOverrides,
+      ignorierteItems, rezeptWahlKontext]);
 
-  // Die eine Rezept-Auswahl des Plans: itemId → Rezept-ID bzw. "__rohstoff__".
-  // Anzeige (Tabelle) und Rechnung (BFS) lesen ausschliesslich utils/rezeptAuswahl.js
-  // mit diesem Kontext — kein zweiter Default-Pfad.
-  const rezeptWahlKontext = useMemo(() => ({
-    rezeptWahl,
-    techtreeModus,
-    freigeschalteteRezepte,
-  }), [rezeptWahl, techtreeModus, freigeschalteteRezepte]);
+  const rezeptAuswahl = useMemo(
+    () => baueRezeptAuswahl(Object.keys(combined), rezeptWahlKontext),
+    [combined, rezeptWahlKontext],
+  );
 
-  // Die eine Maschinen-Auswahl des Plans: rezeptId → konkrete Factorio-ID.
+  // Die eine Maschinen-Auswahl des Plans: Schluessel → konkrete Factorio-ID.
   // Anzeige (Tabelle, Baum, Selects) und Rechnung (Anzahl, Strom, Brennstoff,
   // Export) lesen ausschliesslich diese Map — kein zweiter Default-Pfad.
   const maschinenAuswahlKontext = useMemo(() => ({
@@ -414,8 +425,9 @@ function RechnerTab({ sprache, onReset }) {
     techtreeModus,
     freigeschalteteRezepte,
     istVulcanus: aktivePlaneten.has('vulcanus'),
+    rezeptAuswahl,
   }), [maschinenOverrides, globaleMaschinen, einstellungen.defaultMaschinenPerType,
-       techtreeModus, freigeschalteteRezepte, aktivePlaneten]);
+       techtreeModus, freigeschalteteRezepte, aktivePlaneten, rezeptAuswahl]);
 
   const maschinenAuswahl = useMemo(
     () => baueMaschinenAuswahl(Object.keys(combined), maschinenAuswahlKontext),
@@ -427,23 +439,20 @@ function RechnerTab({ sprache, onReset }) {
     if (!Object.keys(combined).length) return [];
     const mQMulti = maschinenQualitaet?.maschinenMulti ?? 1;
     return Object.entries(combined)
-      .filter(([id]) => {
-        const r = REZEPTE_MAP[id];
-        return r && r.zeit > 0;
-      })
+      .filter(([id]) => rezeptFuerSchluessel(id, rezeptAuswahl) !== null)
       .map(([id, rateProSek]) => {
-        const r = REZEPTE_MAP[id];
+        const r = rezeptFuerSchluessel(id, rezeptAuswahl);
         return {
           id,
           name:       r.name,
           nameEn:     r.nameEn,
           maschine:   r.maschine,
-          anzahl:     maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null),
+          anzahl:     maschinenAnzahl(id, rateProSek, boni, modulBoni, mQMulti, maschinenAuswahl[id] ?? null, beaconConfigs[id] ?? null, rezeptAuswahl),
           rateProMin: rateProSek * 60,
           rateProSek,
         };
       });
-  }, [combined, boni, modulBoni, maschinenQualitaet, maschinenAuswahl, beaconConfigs]);
+  }, [combined, boni, modulBoni, maschinenQualitaet, maschinenAuswahl, beaconConfigs, rezeptAuswahl]);
 
   useEffect(() => {
     setMaschinenListe(maschinenFuerPlaner);
@@ -470,7 +479,7 @@ function RechnerTab({ sprache, onReset }) {
   const aktiveMaschinen = useMemo(() => {
     const maschinen = new Set();
     for (const id of Object.keys(combined)) {
-      const rezept = REZEPTE_MAP[id];
+      const rezept = rezeptFuerSchluessel(id, rezeptAuswahl);
       if (rezept && rezept.zeit > 0) { maschinen.add(rezept.maschine); continue; }
       // Rohstoff: den gewählten Extraktor aufnehmen, damit er in der
       // Modulkonfiguration auftaucht. Ignorierte Rohstoffe bleiben aussen vor,
@@ -483,7 +492,7 @@ function RechnerTab({ sprache, onReset }) {
       if (gewaehlt && (gewaehlt.module_slots ?? 0) > 0) maschinen.add(gewaehlt.id);
     }
     return maschinen;
-  }, [combined, minerOverrides, ignorierteItems]);
+  }, [combined, minerOverrides, ignorierteItems, rezeptAuswahl]);
 
   const foerderband = FOERDERBAENDER_MAP[bandId] ?? null;
   const hasResult   = Object.keys(combined).length > 0;
@@ -711,13 +720,14 @@ function RechnerTab({ sprache, onReset }) {
               onBrennstoffWahlChange={updateBrennstoffWahl}
               rezeptWahlKontext={rezeptWahlKontext}
               onRezeptWahlChange={updateRezeptWahl}
+              rezeptAuswahl={rezeptAuswahl}
             />
           )}
           {ansicht === 'baum' && (
             <ProduktionsBaum
               perItem={perItem}
               maschinenAuswahl={maschinenAuswahl}
-              rezeptOverrides={rezeptOverrides}
+              rezeptAuswahl={rezeptAuswahl}
             />
           )}
           {ansicht === 'flow' && (
@@ -725,6 +735,7 @@ function RechnerTab({ sprache, onReset }) {
               combined={combined}
               perItem={perItem}
               ignorierteItems={ignorierteItems}
+              rezeptAuswahl={rezeptAuswahl}
             />
           )}
         </section>
@@ -739,6 +750,7 @@ function RechnerTab({ sprache, onReset }) {
       {zeigeExport && (
         <ExportModal
           combined={combined}
+          rezeptAuswahl={rezeptAuswahl}
           maschinenAuswahl={maschinenAuswahl}
           maschinenOverrides={maschinenOverrides}
           globaleMaschinen={globaleMaschinen}

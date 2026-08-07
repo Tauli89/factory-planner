@@ -2,11 +2,11 @@ import { useState, useMemo } from 'react';
 import { useSprache } from '../context/SprachContext';
 import { useForschung } from '../context/ForschungContext';
 import { useTechtree } from '../context/TechtreeContext';
-import { REZEPTE_MAP } from '../data/recipes';
 import { DURCH_TECH_GESPERRTE_REZEPTE } from '../data/gamedata-adapter';
 import { MODULE_MAP, MODUL_ICON_PATH, MODUL_RECIPE_ID } from '../data/modules';
 import ProduktAuswahl from './ProduktAuswahl';
 import { MASCHINEN_LABEL, MASCHINEN_LABEL_EN, berechneProduktion } from '../utils/berechnung';
+import { waehleRezept } from '../utils/rezeptAuswahl';
 import {
   OPTIMIERUNGSZIELE,
   ZIEL_LABELS,
@@ -202,7 +202,9 @@ export default function ModulOptimierung() {
 
     function rohstoffSumme(prod) {
       return Object.entries(prod)
-        .filter(([id]) => !REZEPTE_MAP[id] || REZEPTE_MAP[id].zeit === 0)
+        // Rohstoff heisst: die Rezeptauswahl loest dieses Item nicht auf —
+        // dieselbe Quelle wie die BFS, nicht mehr die Gleichheit der IDs.
+        .filter(([id]) => waehleRezept(id) === null)
         .reduce((sum, [, rate]) => sum + rate, 0);
     }
 

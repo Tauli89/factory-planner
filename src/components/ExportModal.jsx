@@ -129,7 +129,7 @@ function transport(rateProSek, foerderband, isFluidItem) {
  * Verschmutzungssumme sind dieselben Zahlen, die die App anzeigt.
  */
 function buildExportData({
-  combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+  combined, rezeptAuswahl = {}, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
   minerOverrides, ergiebigkeiten, brennstoffWahl = {},
   boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
 }) {
@@ -148,7 +148,7 @@ function buildExportData({
     produktion: combined,
     zielIds:    new Set(items.map(i => i.id).filter(Boolean)),
     ignorierteItems,
-    maschinenAuswahl, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl,
+    rezeptAuswahl, maschinenAuswahl, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl,
     boni, modulBoni, mQMulti,
   });
 
@@ -530,7 +530,7 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 // ── Main Modal ────────────────────────────────────────────────────────────────
 
 export default function ExportModal({
-  combined, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
+  combined, rezeptAuswahl = {}, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
   beaconConfigs = {}, items,
   minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {}, rezeptWahl = {},
   ignorierteItems = new Set(), bandId = null,
@@ -552,11 +552,11 @@ export default function ExportModal({
 
   const data = useMemo(
     () => buildExportData({
-      combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+      combined, rezeptAuswahl, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
       minerOverrides, ergiebigkeiten, brennstoffWahl,
       boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
     }),
-    [combined, maschinenAuswahl, beaconConfigs, items, ignorierteItems, minerOverrides,
+    [combined, rezeptAuswahl, maschinenAuswahl, beaconConfigs, items, ignorierteItems, minerOverrides,
      ergiebigkeiten, brennstoffWahl, boni, modulBoni, modulConfig, mQMulti, sprache, foerderband],
   );
 

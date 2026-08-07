@@ -36,10 +36,10 @@ import {
 import {
   getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
 } from '../src/utils/maschinenAuswahl.js';
-import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
+import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId, maschinenAnzahl } from '../src/utils/berechnung.js';
 import {
   getEffektiveRezeptId, getVorgabeRezeptId, getRezeptKandidaten, getRezeptWahlInfo,
-  waehleRezept, REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
+  waehleRezept, baueRezeptAuswahl, REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
 } from '../src/utils/rezeptAuswahl.js';
 import { REZEPT_VORGABEN } from '../src/data/curated/rezeptVorgaben.js';
 import { REZEPTE_MAP as REZEPTE_MAP_APP, ITEM_TO_REZEPTE_IDS, ergibtFuer } from '../src/data/recipes.js';
@@ -1739,6 +1739,82 @@ console.log(`\n  (f) Regressionsschutz: EC 60/min → ${Object.keys(s22Ref).leng
 console.log(`      Identisch zu Stichprobe 1 — die Aufloesung fasst diese Kette nicht an.`);
 if (!s22fOk) failures.push('Aufloesung hat die EC-Kette veraendert');
 
+// ═════════ Stichprobe 23: Maschinenzahl folgt dem gewaehlten Rezept ═════════
+line();
+console.log('STICHPROBE 23 — Maschinenzahl, Strom und Zeilen folgen der Rezeptwahl');
+console.log('  maschinenAnzahl() bekam den Produktions-Schluessel und schlug ihn');
+console.log('  in REZEPTE_MAP nach. Bei gesetzter Rezeptwahl rechnete sie damit');
+console.log('  weiter mit dem ZIELrezept, waehrend die Zutaten aus dem gewaehlten');
+console.log('  kamen — und Fluessiggas blieb eine Rohstoffzeile trotz Aufloesung.');
+line();
+
+// (a) Der Beleg aus dem Nachtrag der Analyse.
+//     10.000 Fluessiggas/min ueber Erweiterte Oelverarbeitung:
+//     10.000 / 55 = 181,8 Zyklen/min; Oelraffinerie 5 s, speed 1 → 12 Zyklen/min
+//     → 181,8 / 12 = 15,15 → 16 Raffinerien.
+//     Mit dem Zielrezept (basic-oil-processing, 45 je Zyklus) waeren es 19.
+const s23Wahl = { 'basic-oil-processing': 'advanced-oil-processing' };
+const s23Rate = 10000 / 60;
+const s23Auswahl = baueRezeptAuswahl(['basic-oil-processing'], { rezeptWahl: s23Wahl });
+const s23Neu = maschinenAnzahl('basic-oil-processing', s23Rate, {}, {}, 1, 'oil-refinery', null, s23Auswahl);
+const s23Alt = maschinenAnzahl('basic-oil-processing', s23Rate, {}, {}, 1, 'oil-refinery', null, {});
+const s23Raffinerie = machinesGen.machines['oil-refinery'];
+const s23ZyklenProMin = 60 / REZEPTE_MAP_APP['advanced-oil-processing'].zeit * s23Raffinerie.crafting_speed;
+const s23Soll = Math.ceil((10000 / 55) / s23ZyklenProMin);
+const s23aOk = s23Neu === s23Soll && s23Neu === 16 && s23Alt === 19;
+console.log(`  (a) 10.000 Fluessiggas/min ueber Erweiterte Oelverarbeitung:`);
+console.log(`      ${fmt(10000 / 55, 1)} Zyklen/min / ${s23ZyklenProMin} je Raffinerie = ` +
+            `${fmt((10000 / 55) / s23ZyklenProMin, 2)} → ${s23Neu} Raffinerien (erwartet ${s23Soll})`);
+console.log(`      Ohne die Wahl im Aufruf: ${s23Alt} — genau die Abweichung aus dem Nachtrag.   ${s23aOk ? '✓' : '✗ FAIL'}`);
+if (!s23aOk) failures.push(`Maschinenzahl folgt nicht der Rezeptwahl: ${s23Neu} statt ${s23Soll} (alt ${s23Alt})`);
+
+// (b) Ein voller Plan: Fluessiggas ist Herstellungszeile mit Raffinerien und
+//     Strom, nicht mehr Rohstoff. Das ist das Abschluss-Kriterium in Zahlen.
+const s23Prod    = berechneProduktion('processing-unit', 1, {}, {});
+const s23PlanAus = baueRezeptAuswahl(Object.keys(s23Prod), {});
+const s23Masch   = baueMaschinenAuswahl(Object.keys(s23Prod), {
+  defaultMaschinenPerType: {}, rezeptAuswahl: s23PlanAus,
+});
+const s23K = berechnePlanKennzahlen({
+  produktion: s23Prod, zielIds: new Set(['processing-unit']),
+  rezeptAuswahl: s23PlanAus, maschinenAuswahl: s23Masch,
+});
+const s23Gas = s23K.proRezept['petroleum-gas'];
+const s23GasZyklen = (s23Prod['petroleum-gas'] * 60) / 55;
+const s23GasSoll = Math.ceil(s23GasZyklen / s23ZyklenProMin);
+const s23bOk = s23Gas != null
+  && s23Gas.rezeptId === 'advanced-oil-processing'
+  && s23Gas.maschinenId === 'oil-refinery'
+  && s23Gas.anzahl === s23GasSoll
+  && s23K.rohstoffBasis['petroleum-gas'] == null
+  && s23K.rohstoffBasis['crude-oil'] > 0;
+console.log(`\n  (b) Integrierter Schaltkreis 60/min im vollen Plan:`);
+console.log(`      Fluessiggas: ${s23Gas?.anzahl}× ${s23Gas?.maschinenId} ueber ${s23Gas?.rezeptId} ` +
+            `(erwartet ${s23GasSoll}× oil-refinery)`);
+console.log(`      Rohstoffzeilen: Fluessiggas ${s23K.rohstoffBasis['petroleum-gas'] == null ? 'weg' : 'noch da'}, ` +
+            `Rohoel ${fmt((s23K.rohstoffBasis['crude-oil'] ?? 0) * 60, 2)}/min   ${s23bOk ? '✓' : '✗ FAIL'}`);
+if (!s23bOk) failures.push(`Fluessiggas ist keine Herstellungszeile: ${JSON.stringify(s23Gas)}`);
+
+// (c) Der Strom der Raffinerien landet in der Summe. oil-refinery ist
+//     elektrisch, also in perTyp und damit in gesamtKW.
+const s23Raff = s23K.strom.perTyp['oil-refinery'];
+const s23RaffKW = (s23Raff?.anzahl ?? 0) * s23Raffinerie.energy_usage_kw;
+const s23cOk = s23Raff != null && s23Raff.anzahl >= s23GasSoll
+  && Math.abs(s23Raff.totalKW - s23RaffKW) < 1e-6 && s23K.strom.gesamtKW > s23RaffKW;
+console.log(`\n  (c) Strom: ${s23Raff?.anzahl}× Oelraffinerie à ${s23Raffinerie.energy_usage_kw} kW = ` +
+            `${fmt(s23Raff?.totalKW ?? 0, 1)} kW, Plansumme ${fmt(s23K.strom.gesamtKW, 1)} kW   ${s23cOk ? '✓' : '✗ FAIL'}`);
+if (!s23cOk) failures.push('Raffinerie-Strom kommt nicht in der Summe an');
+
+// (d) Regressionsschutz: ohne Rezeptwahl faellt alles auf das gleichnamige
+//     Rezept zurueck — Stichprobe 1 rechnet unveraendert.
+const s23Ref = maschinenAnzahl('electronic-circuit', 1, {}, {}, 1, 'assembling-machine-2', null, {});
+const s23RefMitAuswahl = maschinenAnzahl('electronic-circuit', 1, {}, {}, 1, 'assembling-machine-2', null,
+  baueRezeptAuswahl(['electronic-circuit'], {}));
+const s23dOk = s23Ref === s23RefMitAuswahl && s23Ref === 1;
+console.log(`\n  (d) Regressionsschutz: EC 60/min → ${s23Ref} Assembler ohne Auswahl, ` +
+            `${s23RefMitAuswahl} mit Auswahl   ${s23dOk ? '✓' : '✗ FAIL'}`);
+if (!s23dOk) failures.push(`Maschinenzahl weicht mit/ohne Auswahl ab: ${s23Ref} vs ${s23RefMitAuswahl}`);
+
 line();
 
 if (failures.length) {
@@ -1746,5 +1822,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl + Aufloesung).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl + Aufloesung + Maschinenzahl).');
 }
