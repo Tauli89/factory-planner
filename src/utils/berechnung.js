@@ -7,6 +7,7 @@ import modulesGen   from '../data/generated/modules.json' with { type: 'json' };
 import { kuratierteMaschine } from '../data/curated/machines.js';
 import { energieFaktor as energieFaktorVon } from './modulEffekte.js';
 import { getEnergieQuelle, istElektrisch } from './brennstoff.js';
+import { waehleRezept } from './rezeptAuswahl.js';
 
 // ── Beacon-Modul-Effekte ─────────────────────────────────────────────────────
 // Beacons übertragen Modul-Effekte auf umliegende Maschinen. Physikalisch
@@ -98,32 +99,87 @@ export function getVulcanusExtraMaschinen(maschinenType) {
   return { id: 'foundry', nameDe: m.name.de, nameEn: m.name.en, speed: m.crafting_speed, energyUsage: m.energy_usage_kw };
 }
 
+// Netz gegen eine Kette, die trotz Pfad-Schutz nicht endet. Der Pfad-Schutz
+// allein garantiert die Terminierung schon (jeder Pfad wächst streng und ist
+// durch die Zahl der Items beschränkt); diese Grenze fängt nur ab, dass ein
+// künftiger Umbau die App im Browser einfriert — Muster wie
+// FIXPUNKT_MAX_ITERATIONEN in utils/minerBerechnung.js.
+export const BFS_MAX_EBENEN = 200;
+
+/**
+ * Rezept-Auswahl der BFS: die Rezeptwahl der Zielzeilen (`rezeptOverrides`)
+ * steht über der Wahl in der Ergebnistabelle, weil sie direkt am Ziel hängt.
+ * Beide landen in derselben Map, die utils/rezeptAuswahl.js liest.
+ */
+function baueKontext(rezeptOverrides, rezeptWahlKontext) {
+  return {
+    ...(rezeptWahlKontext ?? {}),
+    rezeptWahl: { ...(rezeptWahlKontext?.rezeptWahl ?? {}), ...rezeptOverrides },
+  };
+}
+
 /**
  * Berechnet alle benötigten Produktionsraten (BFS, kein exponentielles Rekursion-Problem).
  * modulBoni:      { [maschinenType]: { speedBonus, produktivitaet } }
  * rezeptOverrides: { [itemOderRezeptId]: rezeptId } – alternatives Rezept pro Produkt
+ * optionen:       { rezeptWahlKontext, ueberschuss, zyklen }
+ *   rezeptWahlKontext  techtreeModus / freigeschalteteRezepte / rezeptWahl
+ *   ueberschuss        Map, die mit den Nebenausgängen gefüllt wird (Items/s)
+ *   zyklen             Array, in dem abgeschnittene Kreisläufe protokolliert werden
+ *
+ * `ueberschuss` und `zyklen` sind Ausgabe-Objekte des Aufrufers — dasselbe
+ * Muster wie `akkumulator`, der seit jeher hineingereicht und gefüllt wird.
+ * Die Rückgabe bleibt deshalb der Akkumulator; kein Aufrufer bricht.
  */
-export function berechneProduktion(rootId, rootRate, akkumulator = {}, modulBoni = {}, rezeptOverrides = {}, ignorierteItems = null) {
-  let pending = { [rootId]: rootRate };
+export function berechneProduktion(rootId, rootRate, akkumulator = {}, modulBoni = {}, rezeptOverrides = {}, ignorierteItems = null, optionen = {}) {
+  const { rezeptWahlKontext = null, ueberschuss = null, zyklen = null } = optionen;
+  const kontext = baueKontext(rezeptOverrides, rezeptWahlKontext);
+
+  // Je Eintrag zusätzlich der Pfad: die Items, über die dieser Bedarf
+  // hereinkommt. Treffen mehrere Zweige auf dasselbe Item, wird die Vereinigung
+  // mitgeführt — sie schneidet genau dann, wenn im Item-Graphen wirklich ein
+  // Kreis liegt (ein Item ist gleichzeitig Vorfahr und Nachfahr).
+  let pending = { [rootId]: { rate: rootRate, pfad: new Set() } };
+  let ebene = 0;
   while (Object.keys(pending).length > 0) {
+    if (++ebene > BFS_MAX_EBENEN) {
+      zyklen?.push({ item: null, ueber: null, rateProSek: 0, grund: 'iterationsgrenze' });
+      break;
+    }
     const nextPending = {};
-    for (const [id, rate] of Object.entries(pending)) {
+    for (const [id, { rate, pfad }] of Object.entries(pending)) {
       akkumulator[id] = (akkumulator[id] ?? 0) + rate;
       if (ignorierteItems?.has(id)) continue;
-      const rezeptId = rezeptOverrides[id] ?? id;
-      const rezept   = REZEPTE_MAP[rezeptId];
+      const rezept = waehleRezept(id, kontext);
       if (!rezept || rezept.zeit === 0) continue;
-      // Teiler ist die Menge DIESES Produkts, nicht die des ersten Ausgangs.
-      // Bei einem Rezept mit einem Ausgang ist das derselbe Wert wie bisher;
-      // bei mehreren (Erweiterte Ölverarbeitung) war der alte Teiler falsch.
+      // Teiler ist der Nettoertrag DIESES Produkts, nicht die Menge des ersten
+      // Ausgangs. Bei einem Rezept mit einem Ausgang ohne Katalysator und ohne
+      // Wahrscheinlichkeit ist das derselbe Wert wie bisher.
       const proZyklus      = ergibtFuer(rezept, id);
       const modulBonus     = modulBoni[rezept.maschine];
       const produktivitaet = modulBonus?.produktivitaet ?? 0;
       const ingredientFaktor = 1 / (1 + produktivitaet);
+      const eigenerPfad = new Set(pfad).add(id);
       for (const zutat of rezept.zutaten) {
         if (zutat.id === id) continue; // skip self-referential ingredients (e.g. pentapod-egg)
         const zutatRate = (zutat.menge / proZyklus) * rate * ingredientFaktor;
-        nextPending[zutat.id] = (nextPending[zutat.id] ?? 0) + zutatRate;
+        if (eigenerPfad.has(zutat.id)) {
+          // Kreislauf: dieser Zweig endet hier, statt sich aufzuhängen.
+          // Er wird protokolliert und nicht stillschweigend fallengelassen.
+          zyklen?.push({ item: zutat.id, ueber: id, rateProSek: zutatRate, grund: 'kreislauf' });
+          continue;
+        }
+        const eintrag = nextPending[zutat.id] ?? (nextPending[zutat.id] = { rate: 0, pfad: new Set() });
+        eintrag.rate += zutatRate;
+        for (const p of eigenerPfad) eintrag.pfad.add(p);
+      }
+      // Nebenausgänge. Produktivität kürzt sich heraus: sie senkt die Zyklenzahl
+      // und hebt den Ertrag je Zyklus um denselben Faktor.
+      if (ueberschuss) {
+        for (const neben of rezept.ausgaenge ?? []) {
+          if (neben.id === id || !(neben.mengeNetto > 0)) continue;
+          ueberschuss[neben.id] = (ueberschuss[neben.id] ?? 0) + (neben.mengeNetto / proZyklus) * rate;
+        }
       }
     }
     pending = nextPending;

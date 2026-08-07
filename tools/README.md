@@ -104,6 +104,15 @@ mit auf, es ist also nicht optional.
 | 19 | Wahrscheinlichkeiten je Ausgang + Katalysator-Anteil, gegen den Rohdump | still verworfene `shared_`/`independent_probability` |
 | 20 | Teiler = Menge des angeforderten Produkts, nicht `results[0]` | Mehrfach-Ausgang-Rezepte, die die Zutaten um den falschen Faktor rechnen |
 | 21 | Rezeptwahl je Item: Vorgabe-Regel, kuratierte Liste, Techtree-Gate, Link v3 | Vorgaben, die bestehende Pläne still umrechnen; Anzeige ≠ Rechnung |
+| 22 | Kette bis zum Rohöl, Überschuss-Mengen, Terminierung bei Kreisläufen | eingefrorene App bei zyklischen Rezeptwahlen; verlorene Nebenausgänge |
+
+Stichprobe 22 sichert die Auflösung selbst. Teil (a) ist der Abschluss-Fall aus
+dem Auftrag (Integrierter Schaltkreis 60/min → Rohöl 5181,82/min), Teil (d) die
+Terminierung: drei Pläne mit echten Kreisläufen — Kohleverflüssigung
+(Selbstbezug), Wasser→Dampf→Schwefelsäure→Wasser und der 3er-Kreis der
+Asteroiden-Wiederaufbereitung — müssen in endlicher Zeit fertig werden. Ohne
+den Pfad-Schutz friert die App bei allen dreien ein; die Analyse hat bei
+Suchtiefe 6 bereits 107 verschiedene Zyklen gezählt.
 
 Stichprobe 21 sichert `utils/rezeptAuswahl.js` — die eine Quelle für „über
 welches Rezept wird dieses Item hergestellt". Teil (a) ist der eigentliche

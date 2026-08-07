@@ -163,9 +163,9 @@ function buildRezepte() {
     //   mengeNetto  Erwartungswert: (Menge − Katalysator) × Wahrscheinlichkeit.
     //               Kovarex gibt 41 U-235 aus und verlangt 40 → netto 1;
     //               Uranverarbeitung liefert 1 × 0,007 = 0,007 U-235 je Zyklus.
-    // Konsumiert wird heute nur `menge` (siehe ergibtFuer). `mengeNetto` steht
-    // bereit für die Auflösung der Mehrfach-Ausgang-Ketten — die Umstellung der
-    // Aufrufer ist ein eigener Schritt, weil sie Zahlen ändert.
+    // `mengeNetto` ist seit Stufe 1 der Teiler (siehe ergibtFuer): über viele
+    // Zyklen ist der Erwartungswert der tatsächliche Durchsatz — dieselbe Logik,
+    // die die App bei der Bergbau-Produktivität schon anwendet.
     const ausgaenge = (r.results ?? []).map(res => ({
       id:                 res.item,
       menge:              res.amount,
@@ -196,25 +196,36 @@ function buildRezepte() {
 }
 
 /**
- * Menge, die ein Zyklus dieses Rezepts von `produktId` liefert.
+ * Menge, die ein Zyklus dieses Rezepts von `produktId` NETTO liefert.
  *
  * Ohne diese Funktion war der Teiler immer `results[0]`: wer im Rezept-Dropdown
  * „Erweiterte Ölverarbeitung" für Flüssiggas wählte, bekam den Schweröl-Wert 25
  * als Teiler statt der 55 Flüssiggas — Rohöl und Maschinenzahl lagen damit um
  * den Faktor 2,2 zu hoch.
  *
+ * Netto heißt: Katalysator-Anteil abgezogen, Wahrscheinlichkeit eingerechnet.
+ *   Kovarex gibt 41 U-235 aus und verlangt 40 herein → 1 je Zyklus.
+ *   Uranverarbeitung liefert 1 U-235 mit p = 0,007 → 0,007 je Zyklus.
+ *   Fünfbein-Ei: 2 raus, 1 wieder hinein → 1 je Zyklus.
+ * Das passt zum Selbstbezugs-Guard der BFS, der die Zutat desselben Items
+ * überspringt: der Katalysator wird weder als Bedarf noch als Ertrag gezählt.
+ *
  * `produktId` darf eine Item- ODER eine Rezept-ID sein: die Zielauswahl der App
  * arbeitet mit Rezept-IDs (ProduktAuswahl listet Rezepte), die BFS mit
  * Item-IDs. REZEPT_ZU_ITEM_ID übersetzt, wo nötig.
  *
- * Fällt bewusst auf `ergibt` zurück, wenn das Produkt nicht zu diesem Rezept
- * gehört: dann rechnet der Aufrufer wie bisher, statt durch 0 zu teilen.
+ * Rückfälle, damit nie durch 0 geteilt wird:
+ *   netto ≤ 0 (reiner Katalysator, z. B. heißes Fluorketon im Quantenprozessor)
+ *     → Rohmenge. Der Wert ist dann zu optimistisch, aber endlich; als Vorgabe
+ *       kommen diese Rezepte nicht vor (src/data/curated/rezeptVorgaben.js).
+ *   Produkt gehört nicht zu diesem Rezept → `ergibt` wie bisher.
  */
 export function ergibtFuer(rezept, produktId) {
   if (!rezept) return 1;
   const itemId  = REZEPT_ZU_ITEM_ID[produktId] ?? produktId;
   const treffer = rezept.ausgaenge?.find(a => a.id === itemId);
-  if (treffer && treffer.menge > 0) return treffer.menge;
+  if (treffer?.mengeNetto > 0) return treffer.mengeNetto;
+  if (treffer?.menge > 0)      return treffer.menge;
   return rezept.ergibt || 1;
 }
 

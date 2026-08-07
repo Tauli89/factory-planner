@@ -39,7 +39,7 @@ import {
 import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
 import {
   getEffektiveRezeptId, getVorgabeRezeptId, getRezeptKandidaten, getRezeptWahlInfo,
-  REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
+  waehleRezept, REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
 } from '../src/utils/rezeptAuswahl.js';
 import { REZEPT_VORGABEN } from '../src/data/curated/rezeptVorgaben.js';
 import { REZEPTE_MAP as REZEPTE_MAP_APP, ITEM_TO_REZEPTE_IDS, ergibtFuer } from '../src/data/recipes.js';
@@ -1284,7 +1284,9 @@ if (!s18EggOk) {
 const s18Sci = s18Plan('agricultural-science-pack');
 const s18SciMaschinen = new Set(Object.values(s18Sci.k.proRezept).map(e => e.maschinenId));
 const s18SciBiokammern = s18Sci.k.strom.brennstoffTypen['biochamber']?.anzahl ?? 0;
-// 7 Biokammern x 500 kW / (nutrients 2 MJ x 1000) = 1.75/s = 105/min
+// Biokammern x 500 kW / (nutrients 2 MJ x 1000). Seit Stufe 1 rechnet der
+// Teiler netto: das Fuenfbein-Ei gibt 2 aus und verlangt 1 herein, also 1 je
+// Zyklus statt 2 — aus 7 Biokammern und 105 Naehrstoffen/min wurden 11 und 165.
 const s18NutrientsSoll = (s18SciBiokammern * 500) / (2 * 1000);
 const s18SciOk = s18SciMaschinen.size === 1 && s18SciMaschinen.has('biochamber')
   && s18SciBiokammern > 0
@@ -1485,18 +1487,23 @@ console.log(`\n  (c) Regressionsschutz Ein-Ausgang: EC 60/min → Eisenplatte ` 
 console.log(`      Identisch zu Stichprobe 1 — ergibtFuer liefert dort denselben Wert wie ergibt.`);
 if (!s20RefOk) failures.push('Teiler-Fix hat die Ein-Ausgang-Kette veraendert');
 
-// (d) mengeNetto liegt bereit, wird aber noch nicht konsumiert.
-//     Festhalten, damit die Umstellung in Stufe 1 bewusst passiert.
+// (d) Seit Stufe 1 ist mengeNetto der Teiler: Katalysator abgezogen,
+//     Wahrscheinlichkeit eingerechnet. Das ist der Erwartungswert je Zyklus
+//     und damit der tatsaechliche Durchsatz ueber viele Zyklen.
 const kovarex20 = REZEPTE_MAP_APP['kovarex-enrichment-process'];
 const kov20 = kovarex20?.ausgaenge.find(a => a.id === 'uranium-235');
 const uran20 = REZEPTE_MAP_APP['uranium-processing']?.ausgaenge.find(a => a.id === 'uranium-235');
+const s20TeilerKov  = ergibtFuer(kovarex20, 'uranium-235');
+const s20TeilerUran = ergibtFuer(REZEPTE_MAP_APP['uranium-processing'], 'uranium-235');
+const s20TeilerEi   = ergibtFuer(REZEPTE_MAP_APP['pentapod-egg'], 'pentapod-egg');
 const s20dOk = kov20?.menge === 41 && kov20?.mengeNetto === 1
-  && uran20?.menge === 1 && Math.abs(uran20?.mengeNetto - 0.007) < 1e-9;
-console.log(`\n  (d) mengeNetto steht bereit, Teiler nutzt weiter die Rohmenge:`);
-console.log(`      Kovarex U-235      menge ${kov20?.menge}, mengeNetto ${kov20?.mengeNetto}`);
-console.log(`      Uranverarbeitung   menge ${uran20?.menge}, mengeNetto ${fmt(uran20?.mengeNetto ?? 0, 4)}`);
-console.log(`      Umstellung der Aufrufer ist Stufe 1 — sie aendert Zahlen.   ${s20dOk ? '✓' : '✗ FAIL'}`);
-if (!s20dOk) failures.push('mengeNetto falsch berechnet');
+  && uran20?.menge === 1 && Math.abs(uran20?.mengeNetto - 0.007) < 1e-9
+  && s20TeilerKov === 1 && Math.abs(s20TeilerUran - 0.007) < 1e-9 && s20TeilerEi === 1;
+console.log(`\n  (d) Teiler ist der Nettoertrag je Zyklus:`);
+console.log(`      Kovarex U-235      menge ${kov20?.menge}, Teiler ${s20TeilerKov} (40 Katalysator abgezogen)`);
+console.log(`      Uranverarbeitung   menge ${uran20?.menge}, Teiler ${fmt(s20TeilerUran, 4)} (p = 0,007)`);
+console.log(`      Fuenfbein-Ei       menge 2, Teiler ${s20TeilerEi} (1 geht wieder hinein)   ${s20dOk ? '✓' : '✗ FAIL'}`);
+if (!s20dOk) failures.push(`mengeNetto nicht als Teiler wirksam: ${s20TeilerKov}/${s20TeilerUran}/${s20TeilerEi}`);
 
 // ═════════ Stichprobe 21: Rezeptwahl je Item ════════════════════════════════
 line();
@@ -1624,6 +1631,114 @@ console.log(`\n  (h) Plan-Version ${s21Zustand.v}: Roundtrip traegt ` +
             `bleibt lesbar (leere Map = Vorgabe)   ${s21hOk ? '✓' : '✗ FAIL'}`);
 if (!s21hOk) failures.push('planShare v3 traegt die Rezeptwahl nicht oder bricht alte Links');
 
+// ═════════ Stichprobe 22: Ketten ueber Mehrfach-Ausgang-Rezepte ═════════════
+line();
+console.log('STICHPROBE 22 — Aufloesung, Zyklenschutz und Ueberschuss');
+console.log('  Die BFS benutzt jetzt die Rezeptwahl statt REZEPTE_MAP[itemId].');
+console.log('  Damit werden Ketten laenger — und Kreislaeufe erreichbar. Prueft');
+console.log('  Zahlen, Terminierung und die Nebenausgaenge.');
+line();
+
+// (a) Der Abschluss-Fall aus dem Auftrag: Integrierter Schaltkreis 60/min.
+//     Fluessiggas ist keine Rohstoffzeile mehr, die Kette laeuft bis zum Rohoel.
+//     2850 Fluessiggas/min / 55 je Zyklus = 51,818 Zyklen/min
+//       → Rohoel 100 je Zyklus = 5181,82   Wasser 50 je Zyklus = 2590,91
+//     Dazu die 1050 Wasser/min der Schwefelsaeure → 3640,91 gesamt.
+const s22Ueberschuss = {};
+const s22Zyklen = [];
+const s22 = berechneProduktion('processing-unit', 1, {}, {}, {}, null,
+  { ueberschuss: s22Ueberschuss, zyklen: s22Zyklen });
+const s22Gas    = (s22['petroleum-gas'] ?? 0) * 60;
+const s22Rohoel = (s22['crude-oil'] ?? 0) * 60;
+const s22Wasser = (s22['water'] ?? 0) * 60;
+const s22Zyk    = s22Gas / 55;
+const s22RohoelSoll = s22Zyk * 100;
+const s22WasserSoll = s22Zyk * 50 + 1050;
+const s22aOk = Math.abs(s22Gas - 2850) < 1e-6
+  && Math.abs(s22Rohoel - s22RohoelSoll) < 1e-6
+  && Math.abs(s22Wasser - s22WasserSoll) < 1e-6
+  && waehleRezept('petroleum-gas', {})?.id === 'advanced-oil-processing';
+console.log(`  (a) Integrierter Schaltkreis 60/min:`);
+console.log(`      Fluessiggas ${fmt(s22Gas, 2)}/min ueber ${waehleRezept('petroleum-gas', {})?.id} ` +
+            `(${fmt(s22Zyk, 3)} Zyklen/min)`);
+console.log(`      Rohoel ${fmt(s22Rohoel, 2)}/min (erwartet ${fmt(s22RohoelSoll, 2)}), ` +
+            `Wasser ${fmt(s22Wasser, 2)}/min (erwartet ${fmt(s22WasserSoll, 2)})`);
+console.log(`      Vorher endete die Kette bei Fluessiggas — Rohoel kam gar nicht vor.   ${s22aOk ? '✓' : '✗ FAIL'}`);
+if (!s22aOk) failures.push(`Oelkette nicht aufgeloest: Rohoel ${s22Rohoel} statt ${s22RohoelSoll}`);
+
+// (b) Nebenausgaenge stehen als Ueberschuss da, nicht bei den Rohstoffen.
+const s22Schwer = (s22Ueberschuss['heavy-oil'] ?? 0) * 60;
+const s22Leicht = (s22Ueberschuss['light-oil'] ?? 0) * 60;
+const s22bOk = Math.abs(s22Schwer - s22Zyk * 25) < 1e-6
+  && Math.abs(s22Leicht - s22Zyk * 45) < 1e-6
+  && s22['heavy-oil'] == null && s22['light-oil'] == null;
+console.log(`\n  (b) Ueberschuss: Schweroel +${fmt(s22Schwer, 2)}/min (erwartet ${fmt(s22Zyk * 25, 2)}), ` +
+            `Leichtoel +${fmt(s22Leicht, 2)}/min (erwartet ${fmt(s22Zyk * 45, 2)})`);
+console.log(`      Getrennt vom Produktions-Akkumulator — kein Rohstoff, kein Bedarf.   ${s22bOk ? '✓' : '✗ FAIL'}`);
+if (!s22bOk) failures.push(`Ueberschuss falsch: Schweroel ${s22Schwer}, Leichtoel ${s22Leicht}`);
+
+// (c) Regressionsschutz Gruppe A: die sieben Items mit Abbauweg bleiben in
+//     einem echten Plan Rohstoff. Ohne das brechen die Stichproben 11 und 13.
+const s22RohSoll = ['water', 'iron-ore', 'copper-ore', 'coal'];
+const s22cFehler = s22RohSoll.filter(id => s22[id] == null || waehleRezept(id, {}) !== null);
+const s22cOk = s22cFehler.length === 0;
+console.log(`\n  (c) Im selben Plan bleiben Rohstoffe: ${s22RohSoll.join(', ')} — ` +
+            `${s22cFehler.length} Abweichung(en)   ${s22cOk ? '✓' : '✗ FAIL'}`);
+if (!s22cOk) failures.push(`Gruppe A nicht mehr Rohstoff: ${s22cFehler.join(', ')}`);
+
+// (d) Terminierung. Ohne Pfad-Schutz friert die App bei diesen Plaenen ein —
+//     die Analyse hat 107 Zyklen bei Suchtiefe 6 gezaehlt.
+const s22Faelle = [
+  ['Kohleverfluessigung (Selbstbezug Schweroel)', 'coal-liquefaction', {}],
+  ['Wasser→Dampf→Schwefelsaeure→Wasser', 'sulfuric-acid',
+    { water: 'steam-condensation', steam: 'acid-neutralisation' }],
+  ['Asteroiden-Reprocessing, echter 3er-Kreis', 'metallic-asteroid-chunk',
+    { 'metallic-asteroid-chunk': 'carbonic-asteroid-reprocessing',
+      'carbonic-asteroid-chunk': 'oxide-asteroid-reprocessing',
+      'oxide-asteroid-chunk':    'metallic-asteroid-reprocessing' }],
+];
+let s22dOk = true;
+console.log('');
+for (const [name, ziel, wahl] of s22Faelle) {
+  const zyk = [];
+  const start = Date.now();
+  const plan = berechneProduktion(ziel, 1, {}, {}, {}, null,
+    { rezeptWahlKontext: { rezeptWahl: wahl }, zyklen: zyk });
+  const dauer = Date.now() - start;
+  const grenzeErreicht = zyk.some(z => z.grund === 'iterationsgrenze');
+  const ok = dauer < 2000 && Object.keys(plan).length > 0 && !grenzeErreicht;
+  s22dOk = s22dOk && ok;
+  console.log(`  (d) ${name}: ${dauer} ms, ${Object.keys(plan).length} Zeilen, ` +
+              `${zyk.length} Zweig(e) am Kreislauf beendet   ${ok ? '✓' : '✗ FAIL'}`);
+  if (!ok) failures.push(`Kreislauf terminiert nicht sauber: ${name} (${dauer} ms, Grenze=${grenzeErreicht})`);
+}
+console.log(`      Abgeschnittene Zweige werden protokolliert, nicht still verworfen.`);
+
+// (e) Ignorierte Zeilen werden nicht expandiert und erzeugen deshalb auch
+//     keinen Ueberschuss — sie werden ja gar nicht produziert.
+const s22IgnUeber = {};
+const s22Ign = berechneProduktion('processing-unit', 1, {}, {}, {},
+  new Set(['petroleum-gas']), { ueberschuss: s22IgnUeber });
+const s22eOk = s22Ign['crude-oil'] == null
+  && Math.abs((s22Ign['petroleum-gas'] ?? 0) * 60 - 2850) < 1e-6
+  && s22IgnUeber['heavy-oil'] == null && s22IgnUeber['light-oil'] == null;
+console.log(`\n  (e) Fluessiggas ignoriert: Rohoel ${s22Ign['crude-oil'] == null ? 'faellt weg' : 'bleibt'}, ` +
+            `Fluessiggas ${fmt((s22Ign['petroleum-gas'] ?? 0) * 60, 2)}/min als Rohstoff, ` +
+            `${Object.keys(s22IgnUeber).length} Ueberschuss-Eintraege   ${s22eOk ? '✓' : '✗ FAIL'}`);
+if (!s22eOk) failures.push('Ignorieren schaltet die Aufloesung nicht ab');
+
+// (f) Ein-Ausgang-Regression: die klassische EC-Kette rechnet unveraendert.
+const s22Ref = berechneProduktion('electronic-circuit', 1, {}, {});
+const s22fOk = Math.abs((s22Ref['iron-plate'] ?? 0) * 60 - 60) < 1e-9
+  && Math.abs((s22Ref['copper-cable'] ?? 0) * 60 - 180) < 1e-9
+  && Math.abs((s22Ref['copper-plate'] ?? 0) * 60 - 90) < 1e-9
+  && Object.keys(s22Ref).length === 6;
+console.log(`\n  (f) Regressionsschutz: EC 60/min → ${Object.keys(s22Ref).length} Zeilen, Eisenplatte ` +
+            `${fmt((s22Ref['iron-plate'] ?? 0) * 60, 2)}/min, Kupferkabel ` +
+            `${fmt((s22Ref['copper-cable'] ?? 0) * 60, 2)}/min   ${s22fOk ? '✓' : '✗ FAIL'}`);
+console.log(`      Identisch zu Stichprobe 1 — die Aufloesung fasst diese Kette nicht an.`);
+if (!s22fOk) failures.push('Aufloesung hat die EC-Kette veraendert');
+
 line();
 
 if (failures.length) {
@@ -1631,5 +1746,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl + Aufloesung).');
 }
