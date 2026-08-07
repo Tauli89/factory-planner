@@ -23,6 +23,7 @@ import { getItemName, istFluid } from '../data/gamedata-adapter';
 import {
   brennstoffRateProSekunde, getBrennstoffeFuer, getBrennstoffFuer,
 } from '../utils/brennstoff';
+import { getRezeptWahlInfo, VORGABE_ROHSTOFF } from '../utils/rezeptAuswahl';
 import Icon from './Icon';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -208,6 +209,10 @@ const T = {
     spaltePollutionStd:     'Verschmutzung/Std',
     pollutionTooltip:       'Verschmutzung zieht Beißer an — je höher, desto häufiger Angriffe',
     gesamtPollution:        'Gesamt-Verschmutzung',
+    rezeptWahl:             'Rezept',
+    rezeptWahlRohstoff:     'Rohstoff (nicht auflösen)',
+    rezeptWahlTip:          'Über welches Rezept dieses Item hergestellt wird. „Rohstoff" beendet die Kette hier — die Menge steht dann unter „Rohstoffe / Fluide".',
+    rezeptWahlVorgabe:      'Vorgabe',
     minerMaschine:          'Abbau',
     minerTooltip:           'Abbaumaschinen für diesen Rohstoff — inkl. Bergbau-Produktivität aus dem Techtree',
     minerModulHinweis:      (s, p, e) => `Module aktiv: Geschwindigkeit ${s} %, Produktivität ${p} %, Energie ${e} %. Konfiguration unter "Module" über der Tabelle.`,
@@ -279,6 +284,10 @@ const T = {
     spaltePollutionStd:     'Pollution/Hr',
     pollutionTooltip:       'Pollution attracts biters — the higher it is, the more frequent the attacks',
     gesamtPollution:        'Total Pollution',
+    rezeptWahl:             'Recipe',
+    rezeptWahlRohstoff:     'Raw material (do not resolve)',
+    rezeptWahlTip:          'Which recipe produces this item. "Raw material" ends the chain here — the amount then appears under "Raw materials / fluids".',
+    rezeptWahlVorgabe:      'default',
     minerMaschine:          'Mining',
     minerTooltip:           'Mining machines for this resource — includes mining productivity from the tech tree',
     minerModulHinweis:      (s, p, e) => `Modules active: speed ${s} %, productivity ${p} %, energy ${e} %. Configure under "Modules" above the table.`,
@@ -548,6 +557,47 @@ function MinerSelect({ eintrag, sprache, onChange }) {
 }
 
 /**
+ * Rezeptwahl unter dem Produktnamen — in JEDER Breite sichtbar, weil es dafür
+ * keine eigene Spalte gibt.
+ *
+ * Sie erscheint nur, wo es wirklich etwas zu wählen gibt: bei Items mit
+ * mehreren herstellenden Rezepten und bei denen, deren Rezept anders heißt als
+ * das Item (Flüssiggas). Die Vorgabe kommt aus utils/rezeptAuswahl.js und ist
+ * dieselbe Quelle, mit der gerechnet wird.
+ */
+function RezeptSelect({ eintrag, sprache, tx, onChange }) {
+  const info = eintrag.rezeptWahlInfo;
+  if (!info?.zeigen || !onChange) return null;
+
+  const wert = info.effektivId ?? VORGABE_ROHSTOFF;
+  const titel = info.begruendung
+    ? `${tx.rezeptWahlTip}\n\n${info.begruendung}`
+    : tx.rezeptWahlTip;
+
+  return (
+    <div className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-400">
+      <span className="text-gray-500">{tx.rezeptWahl}:</span>
+      <select
+        value={wert}
+        onChange={e => onChange(eintrag.id, e.target.value)}
+        title={titel}
+        className="bg-gray-800 border border-gray-600 text-gray-200 text-xs rounded px-1.5 py-0.5 max-w-[220px] focus:outline-none focus:ring-1 focus:ring-amber-400"
+      >
+        {info.kandidaten.map(r => (
+          <option key={r.id} value={r.id}>
+            {(sprache === 'de' ? r.name : r.nameEn)}
+            {r.id === info.vorgabeId ? ` (${tx.rezeptWahlVorgabe})` : ''}
+          </option>
+        ))}
+        <option value={VORGABE_ROHSTOFF}>
+          {tx.rezeptWahlRohstoff}{info.vorgabeId === null ? ` (${tx.rezeptWahlVorgabe})` : ''}
+        </option>
+      </select>
+    </div>
+  );
+}
+
+/**
  * Auswahl unter dem Produktnamen — nur unter md sichtbar, weil dort die
  * Spalten „Maschine" bzw. „Abbau" ausgeblendet sind. Ohne das war die
  * Maschine im Techtree-Modus auf dem Handy gar nicht einstellbar (P2).
@@ -787,6 +837,7 @@ function Abschnitt({
   nichtverfuegbarLabel = '', pollutionLabel = null,
   zeigeMiner = false, onMinerOverrideChange = null,
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
+  onRezeptWahlChange = null,
 }) {
   // Hooks must come before any early return
   const [openBeaconId, setOpenBeaconId] = useState(null);
@@ -948,6 +999,12 @@ function Abschnitt({
                         zeigeMiner={zeigeMiner}
                         onMaschinenOverrideChange={onMaschinenOverrideChange}
                         onMinerOverrideChange={onMinerOverrideChange}
+                      />
+                      <RezeptSelect
+                        eintrag={e}
+                        sprache={sprache}
+                        tx={tx}
+                        onChange={onRezeptWahlChange}
                       />
                     </td>
                     <td className="px-4 py-2 text-right text-green-400 whitespace-nowrap tabular-nums">
@@ -1183,6 +1240,7 @@ export default function ErgebnisTabelle({
   minerOverrides = {}, onMinerOverrideChange = null,
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
   brennstoffWahl = {}, onBrennstoffWahlChange = null,
+  rezeptWahlKontext = null, onRezeptWahlChange = null,
 }) {
   // effektiveBoni ist ein useMemo im ForschungContext und behaelt seine
   // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
@@ -1363,6 +1421,11 @@ export default function ErgebnisTabelle({
       prodPfeil:      istRohstoff && prodEinsparungText ? prodEinsparungText : null,
       rateProEinheit: displayRate * einheitMulti,
       istVerfuegbar:  istRohstoff ? true : istRezeptVerfuegbar(id),
+      // Zielprodukte haben ihre eigene Rezeptauswahl ueber dem Plan; hier
+      // waeren es zwei Bedienelemente fuer dieselbe Entscheidung.
+      rezeptWahlInfo: (rezeptWahlKontext && !istZiel)
+        ? getRezeptWahlInfo(id, rezeptWahlKontext)
+        : null,
     };
   });
 
@@ -1576,6 +1639,7 @@ export default function ErgebnisTabelle({
           einheitDecimals={einheitDecimals}
           nichtverfuegbarLabel={nichtverfuegbarLabel}
           pollutionLabel={pollutionLabel}
+          onRezeptWahlChange={onRezeptWahlChange}
         />
       </div>
 
@@ -1583,6 +1647,7 @@ export default function ErgebnisTabelle({
         titel={tx.rohstoffe}
         eintraege={rohstoffe}
         zeigeMiner
+        onRezeptWahlChange={onRezeptWahlChange}
         onMinerOverrideChange={onMinerOverrideChange}
         ergiebigkeiten={ergiebigkeiten}
         onErgiebigkeitChange={onErgiebigkeitChange}

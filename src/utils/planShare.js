@@ -13,14 +13,21 @@
  * würde die App des Empfängers umstellen statt einen Plan zu zeigen. Wer diese
  * Werte vergleicht, muss sie beim Empfänger gleich setzen.
  *
- * `decodePlan` liest beide Formate: ein blankes Array ist ein v1-Link.
- * Alte Links bleiben damit gültig und ergeben denselben Zustand wie bisher.
+ * Version 3 ergänzt `rezeptWahl` (itemId → Rezept-ID bzw. "__rohstoff__"):
+ * die Entscheidung, über welches Rezept ein Zwischenprodukt aufgelöst wird.
+ * Ohne sie zeigte ein Link, in dem Flüssiggas über die Erweiterte
+ * Ölverarbeitung läuft, beim Empfänger wieder eine Rohstoffzeile.
+ *
+ * `decodePlan` liest alle drei Formate: ein blankes Array ist ein v1-Link,
+ * ein Objekt ohne `rezeptWahl` ein v2-Link. Alte Links bleiben damit gültig
+ * und ergeben denselben Zustand wie bisher — eine fehlende `rezeptWahl` ist
+ * die leere Map, und die bedeutet "Vorgabe", also unverändertes Verhalten.
  *
  * Bewusst als reine Funktionen ohne React, damit tools/verify-samples.mjs den
  * Roundtrip prüfen kann.
  */
 
-export const PLAN_VERSION = 2;
+export const PLAN_VERSION = 3;
 
 const LEERER_ZUSTAND = {
   items: [],
@@ -30,6 +37,7 @@ const LEERER_ZUSTAND = {
   minerOverrides:     {},
   ergiebigkeiten:     {},
   brennstoffWahl:     {},
+  rezeptWahl:         {},
   modulConfig:        {},
   ignorierteItems:    [],
   bandId:             null,
@@ -105,8 +113,8 @@ function normalisiereBeacons(obj) {
  */
 export function planZustand({
   items = [], maschinenOverrides = {}, globaleMaschinen = {}, beaconConfigs = {},
-  minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {}, modulConfig = {},
-  ignorierteItems = [], bandId = null,
+  minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {}, rezeptWahl = {},
+  modulConfig = {}, ignorierteItems = [], bandId = null,
 } = {}) {
   return {
     v: PLAN_VERSION,
@@ -119,6 +127,7 @@ export function planZustand({
     minerOverrides:     { ...minerOverrides },
     ergiebigkeiten:     { ...ergiebigkeiten },
     brennstoffWahl:     { ...brennstoffWahl },
+    rezeptWahl:         { ...rezeptWahl },
     modulConfig:        { ...modulConfig },
     ignorierteItems:    [...ignorierteItems],
     bandId:             bandId ?? null,
@@ -142,6 +151,7 @@ export function normalisierePlanZustand(roh) {
     minerOverrides:     normalisiereIdMap(roh.minerOverrides),
     ergiebigkeiten:     normalisiereZahlMap(roh.ergiebigkeiten),
     brennstoffWahl:     normalisiereIdMap(roh.brennstoffWahl),
+    rezeptWahl:         normalisiereIdMap(roh.rezeptWahl),
     modulConfig:        normalisiereModulConfig(roh.modulConfig),
     ignorierteItems:    Array.isArray(roh.ignorierteItems)
       ? roh.ignorierteItems.filter(id => typeof id === 'string')

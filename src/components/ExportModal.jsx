@@ -416,6 +416,7 @@ function genJSON(data, zustand, spalten, foerderband, shareUrl) {
       minerOverrides:     zustand.minerOverrides,
       ergiebigkeiten:     zustand.ergiebigkeiten,
       brennstoffWahl:     zustand.brennstoffWahl,
+      rezeptWahl:         zustand.rezeptWahl,
       modulConfig:        zustand.modulConfig,
       ignorierteItems:    zustand.ignorierteItems,
     },
@@ -531,7 +532,7 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 export default function ExportModal({
   combined, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
   beaconConfigs = {}, items,
-  minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {},
+  minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {}, rezeptWahl = {},
   ignorierteItems = new Set(), bandId = null,
   onClose, sprache, foerderband = null,
 }) {
@@ -563,10 +564,10 @@ export default function ExportModal({
   const zustand = useMemo(
     () => planZustand({
       items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
-      ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId,
+      ergiebigkeiten, brennstoffWahl, rezeptWahl, modulConfig, ignorierteItems, bandId,
     }),
     [items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
-     ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId],
+     ergiebigkeiten, brennstoffWahl, rezeptWahl, modulConfig, ignorierteItems, bandId],
   );
   const shareUrl = useMemo(() => {
     const encoded = encodePlan(zustand);

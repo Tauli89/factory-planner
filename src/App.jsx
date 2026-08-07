@@ -257,6 +257,9 @@ function RechnerTab({ sprache, onReset }) {
   // Brennstoff je Verbrenner-Maschine (maschinenId → Item-ID). Leer = Vorauswahl
   // aus den Daten (Kohle, wo zulässig) — siehe utils/brennstoff.js.
   const [brennstoffWahl, setBrennstoffWahl]         = useState(() => ladeInitialObjekt('brennstoffWahl'));
+  // Rezept je Item der Kette (itemId → Rezept-ID oder "__rohstoff__"). Leer =
+  // Vorgabe aus den Daten — siehe utils/rezeptAuswahl.js.
+  const [rezeptWahl, setRezeptWahl]                 = useState(() => ladeInitialObjekt('rezeptWahl'));
   const [bandId, setBandId]                         = useState(
     () => GETEILTER_PLAN?.bandId ?? einstellungen.standardBandId ?? 'keins');
   const [zeigeModule, setZeigeModule]               = useState(false);
@@ -280,8 +283,9 @@ function RechnerTab({ sprache, onReset }) {
       minerOverrides,
       ergiebigkeiten,
       brennstoffWahl,
+      rezeptWahl,
     }));
-  }, [items, maschinenOverrides, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl]);
+  }, [items, maschinenOverrides, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl, rezeptWahl]);
 
   useEffect(() => {
     try { localStorage.setItem(LS_ANSICHT, ansicht); } catch { /* ignore */ }
@@ -333,11 +337,14 @@ function RechnerTab({ sprache, onReset }) {
   const updateBrennstoffWahl = (maschinenId, brennstoffId) =>
     setBrennstoffWahl(prev => ({ ...prev, [maschinenId]: brennstoffId }));
 
+  const updateRezeptWahl = (itemId, rezeptId) =>
+    setRezeptWahl(prev => ({ ...prev, [itemId]: rezeptId }));
+
   // Der Link traegt den kompletten Zustand — dieselbe Form, die auch der
   // JSON-Export ausgibt (utils/planShare.js).
   const aktuellerPlanZustand = () => planZustand({
     items, maschinenOverrides, globaleMaschinen, beaconConfigs, minerOverrides,
-    ergiebigkeiten, brennstoffWahl, modulConfig, ignorierteItems, bandId,
+    ergiebigkeiten, brennstoffWahl, rezeptWahl, modulConfig, ignorierteItems, bandId,
   });
 
   const teilePlan  = () => {
@@ -387,6 +394,15 @@ function RechnerTab({ sprache, onReset }) {
     }
     return { combined, perItem: perItemList };
   }, [items, modulBoni, zielQualitaet, getQualityFaktorFuerMaschine, rezeptOverrides, ignorierteItems]);
+
+  // Die eine Rezept-Auswahl des Plans: itemId → Rezept-ID bzw. "__rohstoff__".
+  // Anzeige (Tabelle) und Rechnung (BFS) lesen ausschliesslich utils/rezeptAuswahl.js
+  // mit diesem Kontext — kein zweiter Default-Pfad.
+  const rezeptWahlKontext = useMemo(() => ({
+    rezeptWahl,
+    techtreeModus,
+    freigeschalteteRezepte,
+  }), [rezeptWahl, techtreeModus, freigeschalteteRezepte]);
 
   // Die eine Maschinen-Auswahl des Plans: rezeptId → konkrete Factorio-ID.
   // Anzeige (Tabelle, Baum, Selects) und Rechnung (Anzahl, Strom, Brennstoff,
@@ -693,6 +709,8 @@ function RechnerTab({ sprache, onReset }) {
               onErgiebigkeitChange={updateErgiebigkeit}
               brennstoffWahl={brennstoffWahl}
               onBrennstoffWahlChange={updateBrennstoffWahl}
+              rezeptWahlKontext={rezeptWahlKontext}
+              onRezeptWahlChange={updateRezeptWahl}
             />
           )}
           {ansicht === 'baum' && (
@@ -729,6 +747,7 @@ function RechnerTab({ sprache, onReset }) {
           minerOverrides={minerOverrides}
           ergiebigkeiten={ergiebigkeiten}
           brennstoffWahl={brennstoffWahl}
+          rezeptWahl={rezeptWahl}
           ignorierteItems={ignorierteItems}
           bandId={bandId}
           onClose={() => setZeigeExport(false)}

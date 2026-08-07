@@ -103,6 +103,17 @@ mit auf, es ist also nicht optional.
 | 18 | Gleba: Rezept landet in der Maschine aus `made_in`, zwei Brennstoffe | Organik-Rezepte in der falschen Verbrenner-Maschine |
 | 19 | Wahrscheinlichkeiten je Ausgang + Katalysator-Anteil, gegen den Rohdump | still verworfene `shared_`/`independent_probability` |
 | 20 | Teiler = Menge des angeforderten Produkts, nicht `results[0]` | Mehrfach-Ausgang-Rezepte, die die Zutaten um den falschen Faktor rechnen |
+| 21 | Rezeptwahl je Item: Vorgabe-Regel, kuratierte Liste, Techtree-Gate, Link v3 | Vorgaben, die bestehende Pläne still umrechnen; Anzeige ≠ Rechnung |
+
+Stichprobe 21 sichert `utils/rezeptAuswahl.js` — die eine Quelle für „über
+welches Rezept wird dieses Item hergestellt". Teil (a) ist der eigentliche
+Regressionsschutz: für alle 259 Items **mit** gleichnamigem Rezept ist die
+Vorgabe genau dieses Rezept, bestehende Pläne rechnen also unverändert. Teil (b)
+nagelt die sieben Items mit Abbauweg (Wasser, Eisenerz, Kohle …) als Rohstoff
+fest, an denen die gesamte Miner-Rechnung hängt. Teil (c) belegt die Regel am
+Paradefall Flüssiggas: unter den vier Kandidaten gewinnt die Erweiterte
+Ölverarbeitung, weil das Item dort Hauptausgang ist (55 von 25/45/55) und ihre
+Technologie tiefer im Baum steht als die der Grundlegenden Ölverarbeitung.
 
 Stichproben 8–10 kamen aus der Regressions-Session 3; 8 und 9 decken
 Fehler ab, die live aufgefallen sind, 10 die Fehlerklasse dazu.

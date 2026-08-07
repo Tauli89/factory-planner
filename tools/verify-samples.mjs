@@ -37,7 +37,12 @@ import {
   getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
 } from '../src/utils/maschinenAuswahl.js';
 import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId } from '../src/utils/berechnung.js';
-import { REZEPTE_MAP as REZEPTE_MAP_APP, ergibtFuer } from '../src/data/recipes.js';
+import {
+  getEffektiveRezeptId, getVorgabeRezeptId, getRezeptKandidaten, getRezeptWahlInfo,
+  REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
+} from '../src/utils/rezeptAuswahl.js';
+import { REZEPT_VORGABEN } from '../src/data/curated/rezeptVorgaben.js';
+import { REZEPTE_MAP as REZEPTE_MAP_APP, ITEM_TO_REZEPTE_IDS, ergibtFuer } from '../src/data/recipes.js';
 import { berechnePlanKennzahlen } from '../src/utils/planErgebnis.js';
 import { planZustand, encodePlan, decodePlan } from '../src/utils/planShare.js';
 import { MASCHINEN_PER_TYPE } from '../src/data/gamedata-adapter.js';
@@ -1493,6 +1498,132 @@ console.log(`      Uranverarbeitung   menge ${uran20?.menge}, mengeNetto ${fmt(u
 console.log(`      Umstellung der Aufrufer ist Stufe 1 — sie aendert Zahlen.   ${s20dOk ? '✓' : '✗ FAIL'}`);
 if (!s20dOk) failures.push('mengeNetto falsch berechnet');
 
+// ═════════ Stichprobe 21: Rezeptwahl je Item ════════════════════════════════
+line();
+console.log('STICHPROBE 21 — Rezeptwahl je Item (utils/rezeptAuswahl.js)');
+console.log('  Die BFS fand ein Rezept nur ueber die Gleichheit von Rezept- und');
+console.log('  Item-ID. 29 Items haben kein gleichnamiges Rezept und endeten');
+console.log('  deshalb als Rohstoff. Prueft die Vorgabe-Regel und ihre Grenzen.');
+line();
+
+// (a) Regressionsschutz: solange ein Item ein gleichnamiges Rezept hat, ist
+//     die Vorgabe genau dieses Rezept. Damit aendert sich fuer bestehende
+//     Plaene NICHTS — das ist die Bedingung, unter der Stufe 1 sicher ist.
+const s21Alle = Object.keys(ITEM_TO_REZEPTE_IDS);
+const s21MitGleichnamig = s21Alle.filter(id => REZEPTE_MAP_APP[id]);
+const s21Abweichungen = s21MitGleichnamig.filter(id => {
+  const soll = REZEPTE_MAP_APP[id].zeit > 0 ? id : null;
+  return getVorgabeRezeptId(id) !== soll;
+});
+const s21aOk = s21Abweichungen.length === 0 && s21MitGleichnamig.length > 200;
+console.log(`  (a) ${s21MitGleichnamig.length} Items mit gleichnamigem Rezept: Vorgabe == heutiges`);
+console.log(`      Verhalten, ${s21Abweichungen.length} Abweichung(en)   ${s21aOk ? '✓' : '✗ FAIL'}`);
+if (!s21aOk) failures.push(`Rezept-Vorgabe aendert bestehendes Verhalten: ${s21Abweichungen.slice(0, 5).join(', ')}`);
+
+// (b) Gruppe A aus der Analyse: Items MIT Abbauweg bleiben ohne Nutzerwahl
+//     Rohstoff. Daran haengt die gesamte Miner-Rechnung (Stichproben 11/13).
+const s21GruppeA = ['water', 'iron-ore', 'copper-ore', 'coal', 'stone', 'calcite', 'heavy-oil'];
+const s21bFehler = s21GruppeA.filter(id => !hatAbbauQuelle(id) || getVorgabeRezeptId(id) !== null);
+const s21bOk = s21bFehler.length === 0;
+console.log(`\n  (b) Items mit Abbauweg bleiben Rohstoff: ${s21GruppeA.join(', ')}`);
+console.log(`      ${s21bFehler.length} Abweichung(en)   ${s21bOk ? '✓' : '✗ FAIL'}`);
+if (!s21bOk) failures.push(`Abbaubare Items nicht mehr Rohstoff: ${s21bFehler.join(', ')}`);
+
+// (c) Die Regel am Paradefall: Flüssiggas. Vier Kandidaten, Hauptausgang bei
+//     dreien, spaeteste Technologie entscheidet, bei Gleichstand die Menge.
+const s21GasKandidaten = getRezeptKandidaten('petroleum-gas').map(r => r.id).sort();
+const s21GasVorgabe    = getVorgabeRezeptId('petroleum-gas');
+const s21GasMenge      = ergibtFuer(REZEPTE_MAP_APP['advanced-oil-processing'], 'petroleum-gas');
+const s21cOk = s21GasVorgabe === 'advanced-oil-processing'
+  && s21GasKandidaten.length === 4
+  && s21GasMenge === 55
+  && REZEPT_TECH_TIEFE['advanced-oil-processing'] > REZEPT_TECH_TIEFE['basic-oil-processing'];
+console.log(`\n  (c) Fluessiggas: Kandidaten ${s21GasKandidaten.join(', ')}`);
+console.log(`      Vorgabe ${s21GasVorgabe} (erwartet advanced-oil-processing), ${s21GasMenge} je Zyklus`);
+console.log(`      Tech-Tiefe erweitert=${REZEPT_TECH_TIEFE['advanced-oil-processing']} > ` +
+            `grundlegend=${REZEPT_TECH_TIEFE['basic-oil-processing']}   ${s21cOk ? '✓' : '✗ FAIL'}`);
+if (!s21cOk) failures.push(`Fluessiggas-Vorgabe ist ${s21GasVorgabe} statt advanced-oil-processing`);
+
+// (d) Die kuratierte Liste ist eine Bedien-Vorgabe und darf das Bestehende
+//     nicht ueberschreiben: kein Eintrag fuer ein Item mit gleichnamigem
+//     Rezept, jeder Eintrag mit Begruendung, jedes Ziel existiert.
+const s21KurFehler = [];
+for (const [itemId, eintrag] of Object.entries(REZEPT_VORGABEN)) {
+  if (REZEPTE_MAP_APP[itemId])          s21KurFehler.push(`${itemId}: hat ein gleichnamiges Rezept`);
+  if (!eintrag.begruendung?.length)     s21KurFehler.push(`${itemId}: ohne Begruendung`);
+  if (eintrag.rezeptId !== null && !REZEPTE_MAP_APP[eintrag.rezeptId]) {
+    s21KurFehler.push(`${itemId}: Ziel ${eintrag.rezeptId} existiert nicht`);
+  }
+  if (eintrag.rezeptId !== null && !(ITEM_TO_REZEPTE_IDS[itemId] ?? []).includes(eintrag.rezeptId)) {
+    s21KurFehler.push(`${itemId}: ${eintrag.rezeptId} liefert dieses Item gar nicht`);
+  }
+  if (getVorgabeRezeptId(itemId) !== eintrag.rezeptId) {
+    s21KurFehler.push(`${itemId}: kuratierte Vorgabe greift nicht`);
+  }
+}
+const s21dOk = s21KurFehler.length === 0 && Object.keys(REZEPT_VORGABEN).length > 0;
+console.log(`\n  (d) Kuratierte Vorgaben: ${Object.keys(REZEPT_VORGABEN).length} Eintraege, jeder mit`);
+console.log(`      Begruendung und existierendem Ziel, keiner ueberschreibt ein gleichnamiges`);
+console.log(`      Rezept — ${s21KurFehler.length} Abweichung(en)   ${s21dOk ? '✓' : '✗ FAIL'}`);
+for (const f of s21KurFehler.slice(0, 5)) console.log(`      ${f}`);
+if (!s21dOk) failures.push(`Kuratierte Rezept-Vorgaben fehlerhaft: ${s21KurFehler.length}`);
+
+// (e) Nutzerwahl schlaegt die Vorgabe — in beide Richtungen.
+const s21WahlGas   = getEffektiveRezeptId('petroleum-gas', { rezeptWahl: { 'petroleum-gas': 'coal-liquefaction' } });
+const s21WahlRoh   = getEffektiveRezeptId('petroleum-gas', { rezeptWahl: { 'petroleum-gas': VORGABE_ROHSTOFF } });
+const s21WahlPlast = getEffektiveRezeptId('plastic-bar',   { rezeptWahl: { 'plastic-bar': VORGABE_ROHSTOFF } });
+const s21WahlMuell = getEffektiveRezeptId('petroleum-gas', { rezeptWahl: { 'petroleum-gas': 'gibt-es-nicht' } });
+const s21eOk = s21WahlGas === 'coal-liquefaction' && s21WahlRoh === null
+  && s21WahlPlast === null && s21WahlMuell === 'advanced-oil-processing';
+console.log(`\n  (e) Nutzerwahl: Fluessiggas→Kohleverfluessigung=${s21WahlGas}, →Rohstoff=${s21WahlRoh},`);
+console.log(`      Kunststoff→Rohstoff=${s21WahlPlast}, unbekanntes Rezept faellt auf die Vorgabe` +
+            ` zurueck=${s21WahlMuell}   ${s21eOk ? '✓' : '✗ FAIL'}`);
+if (!s21eOk) failures.push(`Rezept-Nutzerwahl greift nicht: ${s21WahlGas}/${s21WahlRoh}/${s21WahlPlast}/${s21WahlMuell}`);
+
+// (f) Techtree-Modus: gesperrte Rezepte sind keine Kandidaten. Ohne jede
+//     Forschung bleibt fuer Fluessiggas nichts uebrig → Rohstoff wie bisher.
+const s21TechLeer = { techtreeModus: true, freigeschalteteRezepte: new Set() };
+const s21TechBasic = { techtreeModus: true, freigeschalteteRezepte: new Set(['basic-oil-processing']) };
+const s21fOk = getRezeptKandidaten('petroleum-gas', s21TechLeer).length === 0
+  && getVorgabeRezeptId('petroleum-gas', s21TechLeer) === null
+  && getVorgabeRezeptId('petroleum-gas', s21TechBasic) === 'basic-oil-processing';
+console.log(`\n  (f) Techtree-Modus ohne Forschung: ${getRezeptKandidaten('petroleum-gas', s21TechLeer).length} Kandidaten` +
+            ` → Rohstoff; nur "Grundlegende Oelverarbeitung" erforscht → ` +
+            `${getVorgabeRezeptId('petroleum-gas', s21TechBasic)}   ${s21fOk ? '✓' : '✗ FAIL'}`);
+if (!s21fOk) failures.push('Techtree-Gate der Rezeptwahl greift nicht');
+
+// (g) Anzeige und Rechnung lesen dieselbe Quelle: getRezeptWahlInfo zeigt
+//     genau das Rezept, mit dem getEffektiveRezeptId rechnet. Und die Auswahl
+//     erscheint nur, wo es wirklich etwas zu waehlen gibt.
+const s21gFehler = s21Alle.filter(id => {
+  const info = getRezeptWahlInfo(id);
+  return info.effektivId !== getEffektiveRezeptId(id);
+});
+const s21EC = getRezeptWahlInfo('electronic-circuit');
+const s21Gas = getRezeptWahlInfo('petroleum-gas');
+const s21gOk = s21gFehler.length === 0 && s21EC.zeigen === false && s21Gas.zeigen === true;
+console.log(`\n  (g) Anzeige == Rechnung fuer alle ${s21Alle.length} Items: ${s21gFehler.length} Abweichung(en).`);
+console.log(`      Auswahl sichtbar bei Fluessiggas=${s21Gas.zeigen}, ` +
+            `nicht bei Elektronischem Schaltkreis=${s21EC.zeigen}   ${s21gOk ? '✓' : '✗ FAIL'}`);
+if (!s21gOk) failures.push(`Rezept-Anzeige weicht von der Rechnung ab: ${s21gFehler.slice(0, 5).join(', ')}`);
+
+// (h) Plan-Link v3 traegt die Rezeptwahl; ein v2-Link ohne sie bleibt lesbar
+//     und ergibt die leere Map — also die Vorgabe und damit altes Verhalten.
+const s21Zustand = planZustand({
+  items: [{ id: 'processing-unit', mengeProMin: 60, rezeptOverride: null }],
+  rezeptWahl: { 'petroleum-gas': 'advanced-oil-processing', 'light-oil': VORGABE_ROHSTOFF },
+});
+const s21Rund = decodePlan(encodePlan(s21Zustand));
+const s21V2 = decodePlan(encodePlan({ ...s21Zustand, v: 2, rezeptWahl: undefined }));
+const s21hOk = s21Zustand.v === 3
+  && s21Rund?.rezeptWahl?.['petroleum-gas'] === 'advanced-oil-processing'
+  && s21Rund?.rezeptWahl?.['light-oil'] === VORGABE_ROHSTOFF
+  && s21V2 !== null && Object.keys(s21V2.rezeptWahl).length === 0;
+console.log(`\n  (h) Plan-Version ${s21Zustand.v}: Roundtrip traegt ` +
+            `${Object.keys(s21Rund?.rezeptWahl ?? {}).length} Eintraege; ein Link ohne rezeptWahl ` +
+            `bleibt lesbar (leere Map = Vorgabe)   ${s21hOk ? '✓' : '✗ FAIL'}`);
+if (!s21hOk) failures.push('planShare v3 traegt die Rezeptwahl nicht oder bricht alte Links');
+
 line();
 
 if (failures.length) {
@@ -1500,5 +1631,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl).');
 }
