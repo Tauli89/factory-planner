@@ -377,9 +377,14 @@ function RechnerTab({ sprache, onReset }) {
     [rezeptOverrides, rezeptWahl, techtreeModus, freigeschalteteRezepte],
   );
 
-  const { combined, perItem } = useMemo(() => {
+  const { combined, perItem, ueberschuss, zyklenHinweise } = useMemo(() => {
     const active = items.filter(i => i.id && i.mengeProMin > 0);
-    if (!active.length) return { combined: {}, perItem: [] };
+    if (!active.length) return { combined: {}, perItem: [], ueberschuss: {}, zyklenHinweise: [] };
+
+    // Beide Ausgabe-Objekte sammeln ueber alle Zielprodukte hinweg, genau wie
+    // `combined` — ein Plan, eine Ueberschuss-Bilanz.
+    const ueberschuss    = {};
+    const zyklenHinweise = [];
 
     const perItemList = active.map(item => {
       const rezept        = waehleRezept(item.id, rezeptWahlKontext) ?? REZEPTE_MAP[item.id];
@@ -388,7 +393,7 @@ function RechnerTab({ sprache, onReset }) {
       const craftingRateSek = (item.mengeProMin / 60) * qualityFaktor;
       const produktion = berechneProduktion(
         item.id, craftingRateSek, {}, modulBoni, rezeptOverrides, ignorierteItems,
-        { rezeptWahlKontext },
+        { rezeptWahlKontext, ueberschuss, zyklen: zyklenHinweise },
       );
       return {
         key:         item.key,
@@ -406,7 +411,7 @@ function RechnerTab({ sprache, onReset }) {
         combined[id] = (combined[id] ?? 0) + rate;
       }
     }
-    return { combined, perItem: perItemList };
+    return { combined, perItem: perItemList, ueberschuss, zyklenHinweise };
   }, [items, modulBoni, zielQualitaet, getQualityFaktorFuerMaschine, rezeptOverrides,
       ignorierteItems, rezeptWahlKontext]);
 
@@ -721,6 +726,8 @@ function RechnerTab({ sprache, onReset }) {
               rezeptWahlKontext={rezeptWahlKontext}
               onRezeptWahlChange={updateRezeptWahl}
               rezeptAuswahl={rezeptAuswahl}
+              ueberschuss={ueberschuss}
+              zyklenHinweise={zyklenHinweise}
             />
           )}
           {ansicht === 'baum' && (
@@ -751,6 +758,7 @@ function RechnerTab({ sprache, onReset }) {
         <ExportModal
           combined={combined}
           rezeptAuswahl={rezeptAuswahl}
+          ueberschuss={ueberschuss}
           maschinenAuswahl={maschinenAuswahl}
           maschinenOverrides={maschinenOverrides}
           globaleMaschinen={globaleMaschinen}

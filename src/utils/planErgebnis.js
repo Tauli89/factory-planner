@@ -29,6 +29,7 @@ import { verschmutzungProMinute }     from './modulEffekte.js';
 
 /**
  * @param {object}  produktion        itemId/rezeptId → Rate in Items/Sekunde (aus der BFS)
+ * @param {object}  ueberschuss       itemId → Items/Sekunde aus Nebenausgängen (aus der BFS)
  * @param {Set}     zielIds           Items, die als Ziel gesetzt sind (nie Rohstoff)
  * @param {Set}     ignorierteItems   Zeilen, die als Rohstoff behandelt werden
  * @param {object}  rezeptAuswahl     Schlüssel → Rezept-ID (utils/rezeptAuswahl.js)
@@ -43,6 +44,7 @@ import { verschmutzungProMinute }     from './modulEffekte.js';
  */
 export function berechnePlanKennzahlen({
   produktion = {},
+  ueberschuss = {},
   zielIds = new Set(),
   ignorierteItems = new Set(),
   rezeptAuswahl = {},
@@ -141,6 +143,24 @@ export function berechnePlanKennzahlen({
     }
   }
 
+  // ── 4b. Überschuss aus Nebenausgängen ─────────────────────────────────────
+  // Eigene Zeilen mit Vorzeichen, NICHT mit den Rohstoffen vermischt: das hier
+  // fällt an, es wird nicht gebraucht. Stufe 1 bilanziert bewusst nicht — wer
+  // den Überschuss weiterverarbeiten will, wählt ein Rezept (Leichtöl spalten).
+  // Die Produktionsanalyse sieht diese Zeilen nicht: sie bekommt nur die
+  // Herstellungszeilen und darf einen Überschuss nie als Engpass melden.
+  const ueberschussZeilen = Object.entries(ueberschuss)
+    .filter(([, rate]) => rate > 1e-12)
+    .map(([id, rateProSek]) => ({
+      id,
+      rateProSek,
+      // Wird dasselbe Item anderswo in der Kette gebraucht? Dann steht der
+      // Bedarf als eigene Zeile darüber — die App rechnet die beiden bewusst
+      // nicht gegeneinander.
+      auchBedarf: (produktion[id] ?? 0) > 0,
+    }))
+    .sort((a, b) => b.rateProSek - a.rateProSek);
+
   // ── 5. Summen über beide Seiten ───────────────────────────────────────────
   // Verbrenner beider Seiten stehen in brennstoffTypen und damit ausdrücklich
   // NICHT in gesamtKW, Solarpanels oder Dampfmaschinen.
@@ -167,6 +187,7 @@ export function berechnePlanKennzahlen({
     rohstoffRaten,
     brennstoffAufschlag,
     neueBrennstoffZeilen,
+    ueberschussZeilen,
     ignorierteRohstoffe: ignoriert,
     minerZeilen,
     minerSummen,

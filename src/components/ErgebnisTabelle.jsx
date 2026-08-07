@@ -85,6 +85,47 @@ function macheBrennstoffZeile(itemId, rateProSek, { sprache, einheitMulti, foerd
   };
 }
 
+/**
+ * Zeile für einen Nebenausgang, der ohne Abnehmer anfällt.
+ *
+ * Bewusst eine eigene Zeile mit Vorzeichen statt einer Verrechnung mit den
+ * Rohstoffen: Stufe 1 bilanziert keine Kreisläufe. „Hier bleiben 1295 Schweröl
+ * übrig, entscheide selbst" ist die ehrliche Darstellung — wer will, wählt für
+ * das Item ein Rezept, das es weiterverarbeitet.
+ */
+function macheUeberschussZeile(itemId, rateProSek, { sprache, einheitMulti, foerderband, auchBedarf }) {
+  return {
+    id:   itemId,
+    name: getItemName(itemId, sprache === 'de' ? 'de' : 'en'),
+    rateProSek,
+    rateProMin:     rateProSek * 60,
+    rateProEinheit: rateProSek * einheitMulti,
+    craftingRate:   rateProSek,
+    istRohstoff: true,
+    istIgnoriert: false,
+    hatRezept: false,
+    istZiel: false,
+    qualitaet: null,
+    anzahl: null,
+    baseAnzahl: null,
+    beaconCfg: null,
+    beaconActive: false,
+    maschine: null,
+    verfuegbareMaschinen: [],
+    selectedMaschinenId: null,
+    selectedMaschinenLabel: null,
+    defaultMaschinenId: null,
+    ...transportSpalten(rateProSek, foerderband),
+    pollutionProMin: 0,
+    prodBonus: 0,
+    prodPfeil: null,
+    istVerfuegbar: true,
+    miner: null,
+    istUeberschuss: true,
+    ueberschussAuchBedarf: auchBedarf,
+  };
+}
+
 function mitBrennstoffAufschlag(eintrag, aufschlag, einheitMulti, foerderband) {
   const rateProSek = eintrag.rateProSek + aufschlag;
   return {
@@ -209,6 +250,13 @@ const T = {
     spaltePollutionStd:     'Verschmutzung/Std',
     pollutionTooltip:       'Verschmutzung zieht Beißer an — je höher, desto häufiger Angriffe',
     gesamtPollution:        'Gesamt-Verschmutzung',
+    ueberschuss:            'Überschuss',
+    ueberschussTip:         'Nebenausgänge, die in dieser Kette anfallen, aber niemand abnimmt. Sie werden nicht gegen den Bedarf verrechnet — wähle für das Item ein Rezept, das es weiterverarbeitet (z. B. „Leichtöl zu Flüssiggas spalten").',
+    ueberschussAuchBedarf:  'wird oben auch gebraucht — nicht verrechnet',
+    zyklusHinweis:          'Kreislauf erkannt',
+    zyklusHinweisText:      (item, ueber, rate) =>
+      `${item} über ${ueber}: ${rate} — dieser Zweig endet hier, sonst würde die Kette im Kreis laufen.`,
+    zyklusGrenze:           'Die Kette wurde nach der maximalen Suchtiefe abgebrochen.',
     rezeptWahl:             'Rezept',
     rezeptWahlRohstoff:     'Rohstoff (nicht auflösen)',
     rezeptWahlTip:          'Über welches Rezept dieses Item hergestellt wird. „Rohstoff" beendet die Kette hier — die Menge steht dann unter „Rohstoffe / Fluide".',
@@ -284,6 +332,13 @@ const T = {
     spaltePollutionStd:     'Pollution/Hr',
     pollutionTooltip:       'Pollution attracts biters — the higher it is, the more frequent the attacks',
     gesamtPollution:        'Total Pollution',
+    ueberschuss:            'Surplus',
+    ueberschussTip:         'By-products this chain produces that nothing consumes. They are not netted against demand — pick a recipe for the item that processes it further (e.g. "Light oil cracking").',
+    ueberschussAuchBedarf:  'also needed above — not netted',
+    zyklusHinweis:          'Cycle detected',
+    zyklusHinweisText:      (item, ueber, rate) =>
+      `${item} via ${ueber}: ${rate} — this branch ends here, otherwise the chain would loop.`,
+    zyklusGrenze:           'The chain was cut off at the maximum search depth.',
     rezeptWahl:             'Recipe',
     rezeptWahlRohstoff:     'Raw material (do not resolve)',
     rezeptWahlTip:          'Which recipe produces this item. "Raw material" ends the chain here — the amount then appears under "Raw materials / fluids".',
@@ -827,7 +882,7 @@ function StromverbrauchAbschnitt({
 }
 
 function Abschnitt({
-  titel, eintraege, zeigeMaschine = false, tx, maschinenLabels,
+  titel, titelTip = null, eintraege, zeigeMaschine = false, tx, maschinenLabels,
   beitraegeMap = {}, zeigeBeitraege = false, beltFarbe,
   istQualityAktiv, sprache, onMaschinenOverrideChange = null,
   beaconConfigs = {}, onBeaconConfigChange = null,
@@ -890,7 +945,9 @@ function Abschnitt({
 
   return (
     <div>
-      <h2 className="text-amber-400 font-bold text-lg mb-3 border-b border-gray-700 pb-1">{titel}</h2>
+      <h2 className="text-amber-400 font-bold text-lg mb-3 border-b border-gray-700 pb-1" title={titelTip ?? undefined}>
+        {titel}{titelTip && <span className="ml-1.5 text-xs text-gray-500 cursor-help align-middle">?</span>}
+      </h2>
       <div className="overflow-x-auto rounded-lg border border-gray-700">
         <table className="w-full text-sm text-left">
           <thead className="bg-gray-800 text-gray-400 uppercase text-xs">
@@ -981,6 +1038,12 @@ function Abschnitt({
                           )}
                         </span>
                       </WithTooltip>
+                      {e.ueberschussAuchBedarf && (
+                        <span
+                          className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded border border-cyan-700/50 bg-cyan-900/30 text-cyan-300/90 align-middle cursor-help"
+                          title={tx.ueberschussTip}
+                        >{tx.ueberschussAuchBedarf}</span>
+                      )}
                       {e.brennstoffOhneKette && (
                         <span
                           className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded border border-orange-700/50 bg-orange-900/30 text-orange-300/90 align-middle cursor-help"
@@ -1007,8 +1070,8 @@ function Abschnitt({
                         onChange={onRezeptWahlChange}
                       />
                     </td>
-                    <td className="px-4 py-2 text-right text-green-400 whitespace-nowrap tabular-nums">
-                      {fmtNum(e.rateProEinheit ?? e.rateProMin, einheitDecimals, sprache)}
+                    <td className={`px-4 py-2 text-right whitespace-nowrap tabular-nums ${e.istUeberschuss ? 'text-cyan-300' : 'text-green-400'}`}>
+                      {e.istUeberschuss ? '+' : ''}{fmtNum(e.rateProEinheit ?? e.rateProMin, einheitDecimals, sprache)}
                       {e.prodPfeil && (
                         <span
                           className="ml-1 text-xs text-green-500/70 whitespace-nowrap"
@@ -1241,7 +1304,7 @@ export default function ErgebnisTabelle({
   ergiebigkeiten = {}, onErgiebigkeitChange = null,
   brennstoffWahl = {}, onBrennstoffWahlChange = null,
   rezeptWahlKontext = null, onRezeptWahlChange = null,
-  rezeptAuswahl = {},
+  rezeptAuswahl = {}, ueberschuss = {}, zyklenHinweise = [],
 }) {
   // effektiveBoni ist ein useMemo im ForschungContext und behaelt seine
   // Referenz zwischen Renders. Das fruehere Objekt-Literal im Render-Body
@@ -1290,11 +1353,11 @@ export default function ErgebnisTabelle({
   // Einheiten und Spalten.
   const kennzahlen = useMemo(
     () => berechnePlanKennzahlen({
-      produktion, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
+      produktion, ueberschuss, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
       minerOverrides, ergiebigkeiten, brennstoffWahl,
       boni, modulBoni, mQMulti: maschinenQualitaet.maschinenMulti,
     }),
-    [produktion, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
+    [produktion, ueberschuss, zielIds, ignorierteItems, rezeptAuswahl, maschinenAuswahl, beaconConfigs,
      minerOverrides, ergiebigkeiten, brennstoffWahl, boni, modulBoni,
      maschinenQualitaet.maschinenMulti],
   );
@@ -1464,6 +1527,14 @@ export default function ErgebnisTabelle({
       ? { ...basis, miner, pollutionProMin: miner.pollutionProMin }
       : { ...basis, miner: null };
   });
+
+  // ── Ueberschuss: dritter Abschnitt, weder Herstellung noch Rohstoff ───────
+  // Er geht bewusst NICHT in analysiereProduktion (nur `herstellung` geht dort
+  // hinein): ein Nebenausgang ohne Abnehmer ist kein Engpass und keine
+  // schlechte Auslastung — die Raffinerie laeuft zu 100 %, auch wenn Schweroel
+  // uebrig bleibt.
+  const ueberschussZeilen = kennzahlen.ueberschussZeilen.map(({ id, rateProSek, auchBedarf }) =>
+    macheUeberschussZeile(id, rateProSek, { sprache, einheitMulti, foerderband, auchBedarf }));
 
   // Miner-Strom steht in derselben Tabelle wie die Produktionsmaschinen —
   // eine Zeile je Miner-Typ, Summen aus dem zusammengefuehrten perTyp.
@@ -1679,6 +1750,44 @@ export default function ErgebnisTabelle({
         einheitDecimals={einheitDecimals}
         nichtverfuegbarLabel={nichtverfuegbarLabel}
       />
+
+      {ueberschussZeilen.length > 0 && (
+        <div>
+          <Abschnitt
+            titel={tx.ueberschuss}
+            titelTip={tx.ueberschussTip}
+            eintraege={ueberschussZeilen}
+            tx={tx}
+            maschinenLabels={maschinenLabels}
+            beltFarbe={beltFarbe}
+            istQualityAktiv={istQualityAktiv}
+            sprache={sprache}
+            spalten={spalten}
+            einheitLabel={einheitLabel}
+            einheitDecimals={einheitDecimals}
+            nichtverfuegbarLabel={nichtverfuegbarLabel}
+          />
+        </div>
+      )}
+
+      {zyklenHinweise.length > 0 && (
+        <div className="rounded-lg border border-amber-700/50 bg-amber-900/20 px-4 py-3 text-sm">
+          <div className="font-semibold text-amber-300 mb-1">⟳ {tx.zyklusHinweis}</div>
+          <ul className="text-amber-200/80 text-xs flex flex-col gap-0.5">
+            {zyklenHinweise.slice(0, 5).map((z, i) => (
+              <li key={i}>
+                {z.grund === 'iterationsgrenze'
+                  ? tx.zyklusGrenze
+                  : tx.zyklusHinweisText(
+                      getItemName(z.item, sprache === 'de' ? 'de' : 'en'),
+                      getItemName(z.ueber, sprache === 'de' ? 'de' : 'en'),
+                      `${fmtNum(z.rateProSek * einheitMulti, einheitDecimals, sprache)} ${einheitLabel}`,
+                    )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Der Abschnitt haengt nicht mehr allein am Strom: ein reiner
           Gleba-Plan laeuft nur mit Verbrennern (gesamtKW 0) und haette sonst

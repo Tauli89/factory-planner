@@ -36,7 +36,7 @@ import {
 import {
   getGlobaleMaschinenId, getEffektiveMaschinenId, baueMaschinenAuswahl,
 } from '../src/utils/maschinenAuswahl.js';
-import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId, maschinenAnzahl } from '../src/utils/berechnung.js';
+import { berechneProduktion, berechneStromverbrauch, getBesteMaschineId, maschinenAnzahl, analysiereProduktion } from '../src/utils/berechnung.js';
 import {
   getEffektiveRezeptId, getVorgabeRezeptId, getRezeptKandidaten, getRezeptWahlInfo,
   waehleRezept, baueRezeptAuswahl, REZEPT_TECH_TIEFE, VORGABE_ROHSTOFF,
@@ -1815,6 +1815,71 @@ console.log(`\n  (d) Regressionsschutz: EC 60/min → ${s23Ref} Assembler ohne A
             `${s23RefMitAuswahl} mit Auswahl   ${s23dOk ? '✓' : '✗ FAIL'}`);
 if (!s23dOk) failures.push(`Maschinenzahl weicht mit/ohne Auswahl ab: ${s23Ref} vs ${s23RefMitAuswahl}`);
 
+// ═════════ Stichprobe 24: Ueberschuss-Zeilen ════════════════════════════════
+line();
+console.log('STICHPROBE 24 — Ueberschuss als eigene Zeilen');
+console.log('  Nebenausgaenge ohne Abnehmer sind weder Herstellung noch');
+console.log('  Rohstoff. Sie bekommen eigene Zeilen mit Vorzeichen und duerfen');
+console.log('  die Produktionsanalyse nicht als Engpass erreichen.');
+line();
+
+const s24Ueber = {};
+const s24Prod  = berechneProduktion('processing-unit', 1, {}, {}, {}, null, { ueberschuss: s24Ueber });
+const s24Aus   = baueRezeptAuswahl(Object.keys(s24Prod), {});
+const s24K = berechnePlanKennzahlen({
+  produktion: s24Prod, ueberschuss: s24Ueber, zielIds: new Set(['processing-unit']),
+  rezeptAuswahl: s24Aus,
+  maschinenAuswahl: baueMaschinenAuswahl(Object.keys(s24Prod), { defaultMaschinenPerType: {}, rezeptAuswahl: s24Aus }),
+});
+
+// (a) Die Zeilen stehen da, mit den Mengen aus dem Worked Example.
+const s24Zeilen = Object.fromEntries(s24K.ueberschussZeilen.map(z => [z.id, z.rateProSek * 60]));
+const s24Zyklen = (s24Prod['petroleum-gas'] * 60) / 55;
+const s24aOk = Math.abs((s24Zeilen['heavy-oil'] ?? 0) - s24Zyklen * 25) < 1e-6
+  && Math.abs((s24Zeilen['light-oil'] ?? 0) - s24Zyklen * 45) < 1e-6
+  && s24K.ueberschussZeilen.length === 2;
+console.log(`  (a) Integrierter Schaltkreis 60/min → ${s24K.ueberschussZeilen.length} Ueberschuss-Zeilen:`);
+for (const z of s24K.ueberschussZeilen) {
+  console.log(`      ${z.id.padEnd(14)} +${fmt(z.rateProSek * 60, 2)}/min` +
+              (z.auchBedarf ? '   (wird auch gebraucht)' : ''));
+}
+console.log(`      Erwartet Schweroel ${fmt(s24Zyklen * 25, 2)}, Leichtoel ${fmt(s24Zyklen * 45, 2)}   ${s24aOk ? '✓' : '✗ FAIL'}`);
+if (!s24aOk) failures.push(`Ueberschuss-Zeilen falsch: ${JSON.stringify(s24Zeilen)}`);
+
+// (b) Nicht mit den Rohstoffen vermischt: Schweroel und Leichtoel tauchen weder
+//     in rohstoffRaten noch in proRezept auf.
+const s24bOk = s24K.rohstoffRaten['heavy-oil'] == null && s24K.rohstoffRaten['light-oil'] == null
+  && s24K.proRezept['heavy-oil'] == null && s24K.proRezept['light-oil'] == null;
+console.log(`\n  (b) Getrennt gefuehrt: Schweroel/Leichtoel weder in rohstoffRaten noch in` +
+            ` proRezept   ${s24bOk ? '✓' : '✗ FAIL'}`);
+if (!s24bOk) failures.push('Ueberschuss ist mit Rohstoffen oder Herstellung vermischt');
+
+// (c) Kein Engpass: analysiereProduktion bekommt nur die Herstellungszeilen.
+//     Ein Ueberschuss darf niemals als Engpass oder schlechte Auslastung
+//     gemeldet werden — die Raffinerie laeuft zu 100 %, auch wenn was uebrig bleibt.
+const s24Herstellung = Object.values(s24K.proRezept).map(e => ({
+  id: e.id, name: e.id, anzahl: e.anzahl, craftingRate: e.rateProSek,
+  selectedMaschinenId: e.maschinenId, beaconCfg: e.beaconCfg, verfuegbareMaschinen: [],
+}));
+const s24Analyse = analysiereProduktion(s24Herstellung, {}, {}, 1, 'de', s24Aus);
+const s24UeberIds = new Set(s24K.ueberschussZeilen.map(z => z.id));
+const s24cOk = !s24UeberIds.has(s24Analyse.bottleneck?.rezeptId)
+  && !s24Analyse.vorschlaege.some(v => s24UeberIds.has(v.itemId));
+console.log(`\n  (c) Produktionsanalyse: Engpass ist ${s24Analyse.bottleneck?.rezeptId ?? 'keiner'}, ` +
+            `${s24Analyse.vorschlaege.length} Vorschlaege — kein Ueberschuss-Item darunter   ${s24cOk ? '✓' : '✗ FAIL'}`);
+if (!s24cOk) failures.push('Ueberschuss taucht in der Produktionsanalyse auf');
+
+// (d) Ohne Mehrfach-Ausgang kein Ueberschuss: die EC-Kette bleibt leer.
+const s24RefUeber = {};
+const s24RefProd  = berechneProduktion('electronic-circuit', 1, {}, {}, {}, null, { ueberschuss: s24RefUeber });
+const s24RefK = berechnePlanKennzahlen({
+  produktion: s24RefProd, ueberschuss: s24RefUeber, zielIds: new Set(['electronic-circuit']),
+  rezeptAuswahl: baueRezeptAuswahl(Object.keys(s24RefProd), {}),
+});
+const s24dOk = s24RefK.ueberschussZeilen.length === 0;
+console.log(`\n  (d) EC 60/min → ${s24RefK.ueberschussZeilen.length} Ueberschuss-Zeilen (erwartet 0)   ${s24dOk ? '✓' : '✗ FAIL'}`);
+if (!s24dOk) failures.push('Ein-Ausgang-Kette erzeugt Ueberschuss');
+
 line();
 
 if (failures.length) {
@@ -1822,5 +1887,5 @@ if (failures.length) {
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 } else {
-  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl + Aufloesung + Maschinenzahl).');
+  console.log('\nAlle Invarianten bestanden (Quality + Tech + Rotes Rezept + Multiplier + Idempotenz + Anti-Hardcode + Bergbau-Bonus + Icon-Referenzen + Alias-Ziele + Miner + Frei-Modus + Miner-Module + Verbrenner + Maschinen-Auswahl + Energiequellen-Typen + Export/Roundtrip + Gleba + Wahrscheinlichkeiten + Teiler + Rezeptwahl + Aufloesung + Maschinenzahl + Ueberschuss).');
 }

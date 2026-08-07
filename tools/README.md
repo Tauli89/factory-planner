@@ -106,6 +106,7 @@ mit auf, es ist also nicht optional.
 | 21 | Rezeptwahl je Item: Vorgabe-Regel, kuratierte Liste, Techtree-Gate, Link v3 | Vorgaben, die bestehende Pläne still umrechnen; Anzeige ≠ Rechnung |
 | 22 | Kette bis zum Rohöl, Überschuss-Mengen, Terminierung bei Kreisläufen | eingefrorene App bei zyklischen Rezeptwahlen; verlorene Nebenausgänge |
 | 23 | Maschinenzahl, Strom und Zeilentyp folgen der Rezeptwahl | Zutaten aus dem gewählten, Maschinen aus dem Zielrezept |
+| 24 | Überschuss-Zeilen: Mengen, Trennung von Rohstoffen, nicht in der Analyse | Nebenausgänge, die als Rohstoffbedarf oder Engpass durchschlagen |
 
 Stichprobe 23 hält den Nachtrag aus der Analyse fest: 10.000 Flüssiggas/min über
 die Erweiterte Ölverarbeitung sind **16** Ölraffinerien (181,8 Zyklen/min ÷ 12 je

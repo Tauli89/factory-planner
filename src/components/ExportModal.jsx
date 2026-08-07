@@ -41,6 +41,8 @@ const TX = {
     abbau:           'ABBAUMASCHINEN:',
     brennstoff:      'BRENNSTOFF:',
     rohstoffe:       'ROHSTOFFE (pro Minute):',
+    ueberschuss:     'UEBERSCHUSS (pro Minute, ohne Abnehmer):',
+    ueberschussAuchBedarf: '(wird oben auch gebraucht — nicht verrechnet)',
     strom:           'STROM:',
     solar:           'Solarpanel',
     dampf:           'Dampfmaschine',
@@ -74,6 +76,8 @@ const TX = {
     abbau:           'MINING MACHINES:',
     brennstoff:      'FUEL:',
     rohstoffe:       'RESOURCES (per minute):',
+    ueberschuss:     'SURPLUS (per minute, no consumer):',
+    ueberschussAuchBedarf: '(also needed above — not netted)',
     strom:           'POWER:',
     solar:           'Solar Panel',
     dampf:           'Steam Engine',
@@ -129,7 +133,7 @@ function transport(rateProSek, foerderband, isFluidItem) {
  * Verschmutzungssumme sind dieselben Zahlen, die die App anzeigt.
  */
 function buildExportData({
-  combined, rezeptAuswahl = {}, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+  combined, rezeptAuswahl = {}, ueberschuss = {}, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
   minerOverrides, ergiebigkeiten, brennstoffWahl = {},
   boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
 }) {
@@ -146,6 +150,7 @@ function buildExportData({
 
   const kennzahlen = berechnePlanKennzahlen({
     produktion: combined,
+    ueberschuss,
     zielIds:    new Set(items.map(i => i.id).filter(Boolean)),
     ignorierteItems,
     rezeptAuswahl, maschinenAuswahl, beaconConfigs, minerOverrides, ergiebigkeiten, brennstoffWahl,
@@ -228,8 +233,21 @@ function buildExportData({
       };
     });
 
+  // ── Ueberschuss: Nebenausgaenge ohne Abnehmer ─────────────────────────────
+  // Eigener Block, nicht mit den Rohstoffen vermischt: das faellt an, es wird
+  // nicht gebraucht. Verrechnet wird bewusst nicht (Stufe 1 bilanziert nicht).
+  const ueberschussListe = kennzahlen.ueberschussZeilen.map(({ id, rateProSek, auchBedarf }) => ({
+    id,
+    name:       itemName(id),
+    rateProMin: rateProSek * 60,
+    rateProSek,
+    auchBedarf,
+    ...transport(rateProSek, foerderband, istFluid(id)),
+  }));
+
   return {
     planName, herstellung, abbau, rohstoffe, brennstoff,
+    ueberschuss:         ueberschussListe,
     stromDaten:          kennzahlen.strom,
     gesamtVerschmutzung: kennzahlen.gesamtVerschmutzung,
   };
@@ -288,6 +306,15 @@ function genText(data, withEmojis, sprache, tx) {
     }
     if (data.rohstoffe.some(r => r.istBrennstoff)) {
       lines.push(`  ${withEmojis ? '🔥' : '(*)'} ${tx.brennstoffHinweis}`);
+    }
+  }
+
+  if (data.ueberschuss.length > 0) {
+    lines.push('');
+    lines.push(`${e('♻')}${tx.ueberschuss}`);
+    for (const u of data.ueberschuss) {
+      const bedarfTag = u.auchBedarf ? ` ${tx.ueberschussAuchBedarf}` : '';
+      lines.push(`  ${withEmojis ? '• ' : '- '}${u.name}: +${u.rateProMin.toFixed(1)}/min${bedarfTag}`);
     }
   }
 
@@ -391,6 +418,7 @@ function genCSV(data, tx, sprache, spalten, foerderband) {
     }
   }
   abschnitt(tx.rohstoffe, data.rohstoffe, false);
+  abschnitt(tx.ueberschuss, data.ueberschuss, false);
 
   // UTF-8 BOM so Excel opens special characters correctly
   return '﻿' + rows.join('\r\n');
@@ -459,6 +487,14 @@ function genJSON(data, zustand, spalten, foerderband, shareUrl) {
       amountPerMin:     parseFloat(r.rateProMin.toFixed(3)),
       fuelSharePerMin:  r.brennstoffAnteilProMin != null ? parseFloat(r.brennstoffAnteilProMin.toFixed(3)) : null,
       chainNotIncluded: r.ohneKette,
+    })),
+    // Nebenausgaenge ohne Abnehmer. Eigener Block, bewusst nicht gegen
+    // `resources` verrechnet — Stufe 1 bilanziert keine Kreislaeufe.
+    surplus: data.ueberschuss.map(u => ({
+      itemId:       u.id,
+      name:         u.name,
+      amountPerMin: parseFloat(u.rateProMin.toFixed(3)),
+      alsoDemanded: u.auchBedarf,
     })),
     power: {
       totalKW:      parseFloat(data.stromDaten.gesamtKW.toFixed(2)),
@@ -530,7 +566,7 @@ function PreviewPane({ content, onCopy, onDownload, kopiert, tx, hinweis }) {
 // ── Main Modal ────────────────────────────────────────────────────────────────
 
 export default function ExportModal({
-  combined, rezeptAuswahl = {}, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
+  combined, rezeptAuswahl = {}, ueberschuss = {}, maschinenAuswahl = {}, maschinenOverrides = {}, globaleMaschinen = {},
   beaconConfigs = {}, items,
   minerOverrides = {}, ergiebigkeiten = {}, brennstoffWahl = {}, rezeptWahl = {},
   ignorierteItems = new Set(), bandId = null,
@@ -552,11 +588,11 @@ export default function ExportModal({
 
   const data = useMemo(
     () => buildExportData({
-      combined, rezeptAuswahl, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
+      combined, rezeptAuswahl, ueberschuss, maschinenAuswahl, beaconConfigs, items, ignorierteItems,
       minerOverrides, ergiebigkeiten, brennstoffWahl,
       boni, modulBoni, modulConfig, mQMulti, sprache, foerderband,
     }),
-    [combined, rezeptAuswahl, maschinenAuswahl, beaconConfigs, items, ignorierteItems, minerOverrides,
+    [combined, rezeptAuswahl, ueberschuss, maschinenAuswahl, beaconConfigs, items, ignorierteItems, minerOverrides,
      ergiebigkeiten, brennstoffWahl, boni, modulBoni, modulConfig, mQMulti, sprache, foerderband],
   );
 
