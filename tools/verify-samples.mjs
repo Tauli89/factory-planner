@@ -1631,6 +1631,46 @@ console.log(`\n  (h) Plan-Version ${s21Zustand.v}: Roundtrip traegt ` +
             `bleibt lesbar (leere Map = Vorgabe)   ${s21hOk ? '✓' : '✗ FAIL'}`);
 if (!s21hOk) failures.push('planShare v3 traegt die Rezeptwahl nicht oder bricht alte Links');
 
+// (i) Eine gespeicherte Tabellenwahl, die im Techtree-Modus gar nicht mehr
+//     waehlbar ist (Moduswechsel, geteilter Link, zurueckgesetzte Forschung),
+//     darf nicht weitergerechnet werden. Sonst stand im Select "Grundlegende
+//     Oelverarbeitung" und die Zeile zeigte die 4 Chemiefabriken von
+//     light-oil-cracking — Anzeige und Rechnung liefen auseinander.
+//     Die Wahl der ZIELzeile bleibt ungated: ihr Dropdown bietet in beiden
+//     Modi alle Rezepte an.
+const s21Gesperrt = { techtreeModus: true, freigeschalteteRezepte: new Set(['basic-oil-processing']) };
+const s21TabGesperrt = getEffektiveRezeptId('petroleum-gas', {
+  ...s21Gesperrt, rezeptWahl: { 'petroleum-gas': 'light-oil-cracking' },
+});
+const s21TabFrei = getEffektiveRezeptId('petroleum-gas', {
+  rezeptWahl: { 'petroleum-gas': 'light-oil-cracking' },
+});
+const s21TabErlaubt = getEffektiveRezeptId('petroleum-gas', {
+  techtreeModus: true, freigeschalteteRezepte: new Set(['basic-oil-processing', 'light-oil-cracking']),
+  rezeptWahl: { 'petroleum-gas': 'light-oil-cracking' },
+});
+const s21ZielGesperrt = getEffektiveRezeptId('basic-oil-processing', {
+  ...s21Gesperrt, zielRezepte: { 'basic-oil-processing': 'advanced-oil-processing' },
+});
+// Und die Kernaussage: die Anzeige zeigt genau das Rezept, mit dem gerechnet wird.
+const s21InfoGesperrt = getRezeptWahlInfo('petroleum-gas', {
+  ...s21Gesperrt, rezeptWahl: { 'petroleum-gas': 'light-oil-cracking' },
+});
+const s21iOk = s21TabGesperrt === 'basic-oil-processing'
+  && s21TabFrei === 'light-oil-cracking'
+  && s21TabErlaubt === 'light-oil-cracking'
+  && s21ZielGesperrt === 'advanced-oil-processing'
+  && s21InfoGesperrt.effektivId === s21TabGesperrt
+  && s21InfoGesperrt.kandidaten.some(r => r.id === s21InfoGesperrt.effektivId);
+console.log(`\n  (i) Gesperrte Tabellenwahl: Techtree ohne light-oil-cracking → ${s21TabGesperrt} ` +
+            `(erwartet basic-oil-processing), Frei-Modus → ${s21TabFrei}, mit Forschung → ${s21TabErlaubt}`);
+console.log(`      Zielzeilen-Wahl bleibt ungated → ${s21ZielGesperrt}; das angezeigte Rezept steht in` +
+            ` den Optionen: ${s21InfoGesperrt.kandidaten.some(r => r.id === s21InfoGesperrt.effektivId)}   ${s21iOk ? '✓' : '✗ FAIL'}`);
+if (!s21iOk) {
+  failures.push(`Gesperrte Rezeptwahl wird weitergerechnet: gesperrt=${s21TabGesperrt}, ` +
+    `frei=${s21TabFrei}, erlaubt=${s21TabErlaubt}, ziel=${s21ZielGesperrt}`);
+}
+
 // ═════════ Stichprobe 22: Ketten ueber Mehrfach-Ausgang-Rezepte ═════════════
 line();
 console.log('STICHPROBE 22 — Aufloesung, Zyklenschutz und Ueberschuss');

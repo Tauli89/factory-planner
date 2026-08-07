@@ -165,17 +165,35 @@ export function getVorgabeRezeptId(itemId, kontext = {}) {
  * Effektive Rezept-ID für ein Item in der Kette. `null` heißt Rohstoff —
  * die Kette endet hier und die Abbaumaschinen-Rechnung übernimmt.
  *
+ * Zwei Wahlquellen, bewusst unterschiedlich behandelt:
+ *
+ *   `zielRezepte`  Das Dropdown über dem Plan. Es bietet in BEIDEN Modi alle
+ *                  Rezepte an — was dort sichtbar wählbar ist, muss auch
+ *                  gerechnet werden, sonst zeigt die App etwas anderes an,
+ *                  als sie rechnet.
+ *   `rezeptWahl`   Das Dropdown in der Ergebnistabelle. Seine Optionen sind im
+ *                  Techtree-Modus auf freigeschaltete Rezepte begrenzt
+ *                  (getRezeptKandidaten). Eine gespeicherte Wahl, die dort
+ *                  nicht mehr auftaucht — Moduswechsel, geteilter Link,
+ *                  zurückgesetzte Forschung — darf deshalb auch nicht mehr
+ *                  gerechnet werden: sonst steht im Select Rezept A und in der
+ *                  Zeile stehen die Maschinen von Rezept B.
+ *
  * @param {string} itemId
- * @param {object} kontext  rezeptWahl, techtreeModus, freigeschalteteRezepte
+ * @param {object} kontext  zielRezepte, rezeptWahl, techtreeModus,
+ *                          freigeschalteteRezepte
  */
 export function getEffektiveRezeptId(itemId, kontext = {}) {
-  const { rezeptWahl = {} } = kontext;
+  const { rezeptWahl = {}, zielRezepte = {} } = kontext;
+
+  // Eine Wahl, die auf ein unbekanntes Rezept zeigt (alter Link, umbenanntes
+  // Rezept), wird ignoriert statt die Kette abzuschneiden.
+  const ziel = zielRezepte[itemId];
+  if (ziel && REZEPTE_MAP[ziel]?.zeit > 0) return ziel;
 
   const wahl = rezeptWahl[itemId];
   if (wahl === VORGABE_ROHSTOFF) return null;
-  // Eine Wahl, die auf ein unbekanntes Rezept zeigt (alter Link, umbenanntes
-  // Rezept), wird ignoriert statt die Kette abzuschneiden.
-  if (wahl && REZEPTE_MAP[wahl]?.zeit > 0) return wahl;
+  if (wahl && REZEPTE_MAP[wahl]?.zeit > 0 && istVerfuegbar(wahl, kontext)) return wahl;
 
   return getVorgabeRezeptId(itemId, kontext);
 }
@@ -231,11 +249,15 @@ export function baueRezeptAuswahl(itemIds, kontext = {}) {
  * Kontext aus den beiden Wahlquellen der App. Die Rezeptwahl der Zielzeilen
  * (`rezeptOverrides`, das Dropdown über dem Plan) steht über der Wahl in der
  * Ergebnistabelle, weil sie direkt am Ziel hängt.
+ *
+ * Sie bleiben getrennt statt zusammengeführt: nur die Tabellenwahl wird am
+ * Forschungsstand gemessen — siehe getEffektiveRezeptId().
  */
 export function baueRezeptKontext(rezeptOverrides = {}, rezeptWahlKontext = null) {
   return {
     ...(rezeptWahlKontext ?? {}),
-    rezeptWahl: { ...(rezeptWahlKontext?.rezeptWahl ?? {}), ...rezeptOverrides },
+    zielRezepte: { ...rezeptOverrides },
+    rezeptWahl:  { ...(rezeptWahlKontext?.rezeptWahl ?? {}) },
   };
 }
 
